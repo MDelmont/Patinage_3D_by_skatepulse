@@ -1,0 +1,57 @@
+{
+  "id": "lunge",
+  "label": "Fente profonde",
+  "code": "Fente",
+  "type": "Glisse basse",
+  "fn": "basses.pose",
+  "args": {
+    "kind": "lunge"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "lunge",
+    "detail": "Flanc de la bottine",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "low": true
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.45,
+      "Flexion avant"
+    ],
+    [
+      1.2,
+      "Ouverture du pied arrière"
+    ],
+    [
+      2,
+      "Bottine sur la glace"
+    ],
+    [
+      5.01,
+      "Poussée"
+    ],
+    [
+      5.82,
+      "Retour sur un pied"
+    ],
+    [
+      6.51,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -151,
+    0.65,
+    3.8
+  ]
+}

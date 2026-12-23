@@ -1,0 +1,56 @@
+{
+  "id": "eagle",
+  "label": "Grand aigle",
+  "code": "Aigle",
+  "type": "Glisse sur deux pieds",
+  "fn": "glisses.pose",
+  "args": {
+    "kind": "eagle"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "eagle",
+    "detail": "Les lames suivent la même courbe",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.54,
+      "Ouverture"
+    ],
+    [
+      1.38,
+      "Double appui"
+    ],
+    [
+      2,
+      "Jambes allongées"
+    ],
+    [
+      5.01,
+      "Redressement"
+    ],
+    [
+      5.64,
+      "Retour sur un pied"
+    ],
+    [
+      6.39,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -81,
+    0.82,
+    4.27
+  ]
+}

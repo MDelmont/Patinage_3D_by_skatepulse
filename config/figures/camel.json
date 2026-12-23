@@ -1,0 +1,25 @@
+{
+  "id": "camel",
+  "label": "Pirouette allongée",
+  "code": "CSp",
+  "type": "Rotation sur place",
+  "fn": "camel.pose",
+  "duration": "DURATION",
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [0, "Avant extérieur"],
+    [1.32, "Préparation"],
+    [1.74, "Centrage"],
+    [2.05, "Extension"],
+    [2.60, "Tour 1 sur 3"],
+    [3.50, "Tour 2 sur 3"],
+    [4.40, "Tour 3 sur 3"],
+    [5.30, "Redressement"],
+    [6.50, "Arrière extérieur"]
+  ],
+  "hold": {"start": 2.60, "end": 5.30, "turns": 3, "foot": "G", "horizontal": true},
+  "center": [1.70, 2.10, 6.29, 6.74],
+  "wide": [1.45, 2.60, 5.30, 6.37],
+  "still": [3.84, -13, 0.79, 4.12]
+}

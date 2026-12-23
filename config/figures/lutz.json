@@ -1,0 +1,55 @@
+{
+  "id": "lutz",
+  "label": "Double Lutz",
+  "code": "2Lz",
+  "type": "Saut piqué",
+  "fn": "lutz.double",
+  "duration": 4.8,
+  "start": "LBO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Arrière extérieur"
+    ],
+    [
+      1.2,
+      "Préparation"
+    ],
+    [
+      1.84,
+      "Piqué droit"
+    ],
+    [
+      2.01,
+      "Deux tours"
+    ],
+    [
+      2.52,
+      "Réception"
+    ],
+    [
+      2.97,
+      "Arrière extérieur"
+    ]
+  ],
+  "flight": [
+    [
+      2,
+      2.52
+    ]
+  ],
+  "hits": [
+    [
+      1.84,
+      "D"
+    ]
+  ],
+  "still": [
+    2.28,
+    -135,
+    1.22,
+    3.98
+  ],
+  "landing": "RBO"
+}

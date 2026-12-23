@@ -1,0 +1,58 @@
+{
+  "id": "rocker",
+  "label": "Rocker",
+  "code": "Rk",
+  "type": "Pas et retournements",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "rocker"
+  },
+  "duration": 3.64,
+  "start": "LFO",
+  "end": "LBO",
+  "step": {
+    "base": "rocker",
+    "entry": "LFO",
+    "exit": "LBO",
+    "turn": "Dans la courbe",
+    "detail": "Nouveau lobe, même carre",
+    "cues": [
+      [
+        0.88,
+        "Entrée"
+      ],
+      [
+        1.82,
+        "Pivot"
+      ],
+      [
+        2.82,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.2,
+      "Flexion"
+    ],
+    [
+      1.68,
+      "Dans la courbe"
+    ],
+    [
+      1.97,
+      "Arrière extérieur"
+    ]
+  ],
+  "still": [
+    1.96,
+    -126,
+    0.85,
+    5.34
+  ]
+}

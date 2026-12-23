@@ -1,0 +1,61 @@
+{
+  "id": "yspiral",
+  "label": "Spirale en Y",
+  "code": "Y",
+  "type": "Spirale",
+  "fn": "spirales.pose",
+  "args": {
+    "kind": "yspiral"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "yspiral",
+    "detail": "Prise de la bottine",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "spiral": true,
+    "grip": {
+      "catchAt": 1.03,
+      "cuff": true
+    }
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.38,
+      "Genou ouvert"
+    ],
+    [
+      1.03,
+      "Prise de la bottine"
+    ],
+    [
+      2,
+      "Extension latérale"
+    ],
+    [
+      5.01,
+      "Repli"
+    ],
+    [
+      5.98,
+      "Lâcher"
+    ],
+    [
+      6.55,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -105,
+    0.98,
+    4.35
+  ]
+}

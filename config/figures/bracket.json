@@ -1,0 +1,58 @@
+{
+  "id": "bracket",
+  "label": "Accolade",
+  "code": "Br",
+  "type": "Pas et retournements",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "bracket"
+  },
+  "duration": 3.64,
+  "start": "LFO",
+  "end": "LBI",
+  "step": {
+    "base": "bracket",
+    "entry": "LFO",
+    "exit": "LBI",
+    "turn": "À contre-courbe",
+    "detail": "Même lobe, carre inversée",
+    "cues": [
+      [
+        0.88,
+        "Entrée"
+      ],
+      [
+        1.82,
+        "Pivot"
+      ],
+      [
+        2.82,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.2,
+      "Préparation des épaules"
+    ],
+    [
+      1.68,
+      "Contre-rotation"
+    ],
+    [
+      1.97,
+      "Arrière intérieur"
+    ]
+  ],
+  "still": [
+    1.58,
+    -65,
+    0.85,
+    5.34
+  ]
+}

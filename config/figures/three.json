@@ -1,0 +1,30 @@
+{
+  "id": "three",
+  "label": "Virage trois",
+  "code": "",
+  "type": "Demi-tour",
+  "fn": "trois.pose",
+  "duration": 4,
+  "start": "LFO",
+  "end": "LBI",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.77,
+      "Retournement"
+    ],
+    [
+      2.15,
+      "Arrière intérieur"
+    ]
+  ],
+  "still": [
+    2.42,
+    -112,
+    0.84,
+    3.94
+  ]
+}

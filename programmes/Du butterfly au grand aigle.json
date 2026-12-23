@@ -1,0 +1,15 @@
+{
+  "version": 15,
+  "figures": [
+    [
+      "butterfly",
+      "threeEdge:RBO",
+      "changeedge:RFI",
+      "eagle:RFO:2.5"
+    ],
+    [
+      "triple",
+      "toe"
+    ]
+  ]
+}

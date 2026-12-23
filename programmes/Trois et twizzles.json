@@ -1,0 +1,18 @@
+{
+  "version": 11,
+  "figures": [
+    [
+      "threeEdge",
+      "twEdge:LBI:2"
+    ],
+    [
+      "threeEdge:RBO",
+      "twEdge:RFI:4"
+    ],
+    [
+      "twEdge:LFO:1",
+      "twEdge",
+      "tw"
+    ]
+  ]
+}

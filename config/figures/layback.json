@@ -1,0 +1,99 @@
+{
+  "id": "layback",
+  "label": "Pirouette cambrée",
+  "code": "LSp",
+  "type": "Variation debout",
+  "fn": "cambree.pose",
+  "args": {
+    "high": false
+  },
+  "duration": 13.98,
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.6,
+      "Centrage"
+    ],
+    [
+      2.3,
+      "Redressement"
+    ],
+    [
+      3,
+      "Cambrure"
+    ],
+    [
+      4.32,
+      "Tour 1 sur 8"
+    ],
+    [
+      5.04,
+      "Tour 2 sur 8"
+    ],
+    [
+      5.76,
+      "Tour 3 sur 8"
+    ],
+    [
+      6.48,
+      "Tour 4 sur 8"
+    ],
+    [
+      7.2,
+      "Tour 5 sur 8"
+    ],
+    [
+      7.92,
+      "Tour 6 sur 8"
+    ],
+    [
+      8.64,
+      "Tour 7 sur 8"
+    ],
+    [
+      9.36,
+      "Tour 8 sur 8"
+    ],
+    [
+      10.08,
+      "Redressement"
+    ],
+    [
+      11.4,
+      "Ouverture"
+    ],
+    [
+      12.3,
+      "Arrière extérieur"
+    ]
+  ],
+  "hold": {
+    "start": 4.32,
+    "end": 10.08,
+    "turns": 8,
+    "foot": "G"
+  },
+  "center": [
+    1.7,
+    2.1,
+    12.09,
+    12.54
+  ],
+  "wide": [
+    2.35,
+    3,
+    11.4,
+    12.08
+  ],
+  "still": [
+    4.32,
+    163,
+    0.81,
+    4.14
+  ]
+}

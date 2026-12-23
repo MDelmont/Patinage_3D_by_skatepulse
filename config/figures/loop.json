@@ -1,0 +1,66 @@
+{
+  "id": "loop",
+  "label": "Boucle tracée",
+  "code": "Lp",
+  "type": "Pas et retournements",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "loop"
+  },
+  "duration": 4.54,
+  "start": "LFO",
+  "end": "LFO",
+  "step": {
+    "base": "loop",
+    "entry": "LFO",
+    "exit": "LFO",
+    "turn": "Sur une carre",
+    "detail": "Croisement sur une même carre",
+    "cues": [
+      [
+        0.88,
+        "Entrée"
+      ],
+      [
+        2.27,
+        "Sommet"
+      ],
+      [
+        3.72,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.02,
+      "Resserrement"
+    ],
+    [
+      1.37,
+      "Entrée dans la boucle"
+    ],
+    [
+      2.27,
+      "Sommet de la boucle"
+    ],
+    [
+      3.18,
+      "Croisement"
+    ],
+    [
+      3.57,
+      "Avant extérieur"
+    ]
+  ],
+  "still": [
+    2.14,
+    -121,
+    0.85,
+    5.34
+  ]
+}

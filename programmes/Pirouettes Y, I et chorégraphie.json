@@ -1,0 +1,12 @@
+{
+  "version": 8,
+  "figures": [
+    "ChSp:G:front:yspin-3-100-wave-2,ispin-3-100-base-0,upright-3-100-open-0",
+    "ChSp:D:front:camel-3-100-wave-0/sit-3-80-open-2,upright-3-100-reach-0",
+    [
+      "triple",
+      "toe",
+      "USp:G:front:yspin-3-100,ispin-3-100"
+    ]
+  ]
+}

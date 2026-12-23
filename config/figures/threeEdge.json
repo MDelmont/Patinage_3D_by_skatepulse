@@ -1,0 +1,58 @@
+{
+  "id": "threeEdge",
+  "label": "Trois réglable",
+  "code": "Trois",
+  "type": "Retournement",
+  "fn": "suite.pose",
+  "args": {
+    "kind": "threeEdge"
+  },
+  "duration": 4,
+  "start": "LFO",
+  "end": "LBI",
+  "step": {
+    "base": "threeEdge",
+    "entry": "LFO",
+    "exit": "LBI",
+    "turn": "Dans la courbe",
+    "detail": "Même lobe, carre inversée",
+    "cues": [
+      [
+        0.84,
+        "Entrée"
+      ],
+      [
+        2,
+        "Pivot"
+      ],
+      [
+        3.16,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.47,
+      "Allègement"
+    ],
+    [
+      1.85,
+      "Pivot dans la courbe"
+    ],
+    [
+      2.16,
+      "Arrière intérieur"
+    ]
+  ],
+  "still": [
+    1.83,
+    -112,
+    0.84,
+    5.26
+  ]
+}

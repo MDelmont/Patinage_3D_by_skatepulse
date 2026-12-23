@@ -1,0 +1,56 @@
+{
+  "id": "bauer",
+  "label": "Ina Bauer",
+  "code": "Bauer",
+  "type": "Glisse sur deux pieds",
+  "fn": "glisses.pose",
+  "args": {
+    "kind": "bauer"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "bauer",
+    "detail": "Deux courbes parallèles",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.54,
+      "Ouverture"
+    ],
+    [
+      1.38,
+      "Double appui"
+    ],
+    [
+      2,
+      "Flexion avant"
+    ],
+    [
+      5.01,
+      "Redressement"
+    ],
+    [
+      5.64,
+      "Retour sur un pied"
+    ],
+    [
+      6.39,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -124,
+    0.84,
+    4.45
+  ]
+}

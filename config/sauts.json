@@ -1,0 +1,44 @@
+{
+  "Lz": {
+    "name": "Lutz", "ids": ["1Lz","lutz","triple","4Lz"], "default": "lutz",
+    "start": "LBO", "entry": 2.00, "air": [0.39,0.52,0.62,0.69],
+    "pick": "D", "still": [1.71,-142,0.89,4.35]
+  },
+  "T": {
+    "name": "Boucle piqué", "ids": ["1T","2T","toe","4T"], "default": "toe",
+    "start": "RBO", "entry": 1.62, "air": [0.38,0.50,0.58,0.67],
+    "pick": "G", "still": [1.32,-38,0.83,4.18],
+    "link": {"from":"RBO","lead":0.24,"duration":0.16}
+  },
+  "S": {
+    "name": "Salchow", "ids": ["1S","2S","3S","4S"], "default": "2S",
+    "start": "LBI", "entry": 1.65, "air": [0.38,0.50,0.59,0.67],
+    "still": [1.22,-139,0.86,4.08],
+    "link": {"from":"LBI","lead":0.38,"duration":0.24}
+  },
+  "Lo": {
+    "name": "Boucle", "ids": ["1Lo","2Lo","3Lo","4Lo"], "default": "2Lo",
+    "start": "RBO", "entry": 1.58, "air": [0.38,0.49,0.58,0.67],
+    "still": [1.33,-48,0.84,3.98],
+    "link": {"from":"RBO","lead":0.27,"duration":0.22}
+  },
+  "F": {
+    "name": "Flip", "ids": ["1F","2F","3F","4F"], "default": "2F",
+    "start": "LBI", "entry": 1.78, "air": [0.39,0.51,0.60,0.68],
+    "pick": "D", "still": [1.47,-33,0.85,4.18],
+    "link": {"from":"LBI","lead":0.29,"duration":0.21}
+  },
+  "A": {
+    "name": "Axel", "ids": ["1A","2A","3A","4A"], "default": "2A",
+    "start": "LFO", "entry": 1.78, "air": [0.44,0.55,0.64,0.71],
+    "still": [1.78,-15,1.02,4.20],
+    "link": {"from":"RBO","lead":0.34,"duration":0.55,"step":true,
+             "alternative":{"from":"LBI","duration":0.82,"three":true}}
+  },
+  "Eu": {
+    "name": "Euler", "ids": ["Eu"], "default": "Eu",
+    "start": "RBO", "entry": 1.58, "air": [0.35],
+    "still": [1.83,-135,1.04,4.26],
+    "link": {"from":"RBO","lead":0.27,"duration":0.22}
+  }
+}

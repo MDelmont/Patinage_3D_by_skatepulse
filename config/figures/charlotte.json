@@ -1,0 +1,57 @@
+{
+  "id": "charlotte",
+  "label": "Charlotte",
+  "code": "Charlotte",
+  "type": "Spirale",
+  "fn": "spirales.pose",
+  "args": {
+    "kind": "charlotte"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "charlotte",
+    "detail": "Buste vers la jambe d’appui",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "spiral": true
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.48,
+      "Bascule"
+    ],
+    [
+      1.1,
+      "Montée de la jambe"
+    ],
+    [
+      2,
+      "Écart vertical"
+    ],
+    [
+      5.01,
+      "Redressement"
+    ],
+    [
+      6.1,
+      "Retour dans l’axe"
+    ],
+    [
+      6.55,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -153,
+    0.98,
+    4.35
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "mohawk",
+  "label": "Mohawk",
+  "code": "Mo",
+  "type": "Pas de liaison",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "mohawk"
+  },
+  "duration": 3.88,
+  "start": "LFO",
+  "end": "RBO",
+  "step": {
+    "base": "mohawk",
+    "entry": "LFO",
+    "exit": "RBO",
+    "turn": "Transfert",
+    "detail": "Même courbe, autre pied",
+    "cues": [
+      [
+        0.64,
+        "Entrée"
+      ],
+      [
+        1.94,
+        "Transfert"
+      ],
+      [
+        3.33,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.26,
+      "Ouverture des hanches"
+    ],
+    [
+      1.92,
+      "Passage des talons"
+    ],
+    [
+      1.97,
+      "Arrière extérieur"
+    ]
+  ],
+  "still": [
+    1.94,
+    -95,
+    0.85,
+    5.34
+  ],
+  "switch": 1.94
+}

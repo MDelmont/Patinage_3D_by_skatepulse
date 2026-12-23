@@ -1,0 +1,59 @@
+{
+  "id": "choctaw",
+  "label": "Choctaw",
+  "code": "Ch",
+  "type": "Pas et retournements",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "choctaw"
+  },
+  "duration": 3.88,
+  "start": "LFO",
+  "end": "RBI",
+  "step": {
+    "base": "choctaw",
+    "entry": "LFO",
+    "exit": "RBI",
+    "turn": "Transfert",
+    "detail": "Changement de pied et de carre",
+    "cues": [
+      [
+        0.88,
+        "Entrée"
+      ],
+      [
+        1.94,
+        "Transfert"
+      ],
+      [
+        3.06,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.26,
+      "Ouverture des hanches"
+    ],
+    [
+      1.92,
+      "Passage des talons"
+    ],
+    [
+      1.97,
+      "Arrière intérieur"
+    ]
+  ],
+  "still": [
+    1.94,
+    -100,
+    0.85,
+    5.34
+  ],
+  "switch": 1.94
+}

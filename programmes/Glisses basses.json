@@ -1,0 +1,12 @@
+{
+  "version": 13,
+  "figures": [
+    [
+      "hydro",
+      "threeEdge:LBI",
+      "lunge",
+      "slide",
+      "slide:LFO:3:double"
+    ]
+  ]
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Programme libre · Patinage artistique</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M4 11h10q7 0 7 8"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m5 5 11 7-11 7zM19 5v14"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M3 17v2q0 2 2 2h14q2 0 2-2v-2M12 15V3m-5 7 5 5 5-5"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M4 20 2 6q0-2 2-2h6l2 3h7q2 0 2 2M4 20h15l3-9H7z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-track" viewBox="0 0 24 24"><path d="M4 19c-6-4 14-7 11-2s-6-10 5-11"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="6" r="1.5"/></symbol>
+<symbol id="i-empty" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3m-9 0 1 15h10l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><path stroke-width="3.1" d="M8 5h.2M8 12h.2M8 19h.2M16 5h.2M16 12h.2M16 19h.2"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="5"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 5v6h6M4.6 10A8 8 0 1 1 6 17"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 4.7A1.2 1.2 0 0 1 8.3 3.6l12 7.4a1.2 1.2 0 0 1 0 2l-12 7.4a1.2 1.2 0 0 1-1.8-1.1z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+</defs></svg>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M37 5C16 9 2 28 8 34c7 7 28-6 28-14 0-5-7-5-11-3C13 23 8 41 35 42M4 28c10 9 37 2 40-12M37 5l-.5 5M37 5l-5-1"/></svg>
+  <div><small>Patinage artistique</small><h1>Programme <em>libre</em></h1></div>
+ </div>
+ <nav>
+  <label for="skins">Modèle</label><select aria-label="Modèle 3D" id="skins"></select>
+  <button id="open" title="Ouvrir un programme enregistré" aria-label="Ouvrir un programme"><svg><use href="#i-open"/></svg><span>Ouvrir</span></button>
+  <input type="file" id="importer" accept=".json,application/json" hidden>
+  <button id="save" title="Enregistrer ce programme sur l’ordinateur" aria-label="Enregistrer le programme"><svg><use href="#i-file"/></svg><span>Enregistrer</span></button>
+ </nav>
+</header>
+<main>
+<section id="theatre" aria-label="Lecteur du programme">
+ <div id="stage">
+  <canvas id="canvas" aria-label="Animation de la patineuse. Faites glisser la scène pour tourner la caméra et utilisez la molette pour zoomer."></canvas>
+  <div class="top">
+   <div id="current"><small id="counter"></small><h2 id="move"></h2></div>
+   <div class="views" role="group" aria-label="Caméra">
+    <button data-view="0" aria-pressed="true" title="Suivre la patineuse"><svg><use href="#i-cam"/></svg>Suivi</button>
+    <button data-view="1" aria-pressed="false" title="Voir le détail des appuis">Patins</button>
+    <button id="gripFocus" hidden aria-pressed="false" title="Suivre la main et le patin libre en gros plan">Prise</button>
+    <button data-view="2" aria-pressed="false" title="Prendre du recul">Large</button>
+    <button data-view="3" aria-pressed="false" title="Voir tout le parcours">Dessus</button>
+   </div>
+  </div>
+  <button id="stepMap" hidden aria-pressed="false" aria-label="Agrandir ou réduire le tracé du pas">
+    <span class="edgeTop"><b id="edgePair"></b><span id="mapMode">Agrandir</span></span>
+    <svg id="edgeDiagram" viewBox="0 0 204 92" aria-hidden="true"></svg>
+    <span id="edgeNote"></span>
+  </button>
+  <div class="bottom">
+   <div id="support"><i></i><strong id="foot"></strong><span id="phase"></span></div>
+   <div id="stepNav" hidden role="group" aria-label="Revoir le pas"></div>
+   <select id="stepSelect" hidden aria-label="Revoir le pas"></select>
+   <div id="holds" hidden role="group" aria-label="Revoir une position"></div>
+   <select id="shortHold" hidden aria-label="Revoir une position"></select>
+   <div class="tools">
+    <button id="tracks" aria-pressed="true" title="Afficher ou masquer la trace des patins"><svg><use href="#i-track"/></svg><span>Tracé</span></button>
+    <button id="center" aria-label="Recentrer la caméra" title="Recentrer la caméra"><svg><use href="#i-replay"/></svg></button>
+   </div>
+  </div>
+  <div id="load">Préparation de la glace…</div>
+ </div>
+ <div id="transport">
+  <button id="prev" title="Figure précédente" aria-label="Figure précédente"><svg class="flip"><use href="#i-next"/></svg></button>
+  <button id="play" title="Lecture ou pause (espace)" aria-label="Lire le programme"><svg><use href="#i-play"/></svg></button>
+  <button id="next" title="Figure suivante" aria-label="Figure suivante"><svg><use href="#i-next"/></svg></button>
+  <span id="elapsed">0:00</span>
+  <div class="bar"><div id="segments"></div><div id="beatMarks" aria-hidden="true"></div><input id="seek" type="range" min="0" max="1" step=".01" value="0" aria-label="Avancer ou reculer dans le programme"></div>
+  <span id="total"></span>
+  <select id="rate" title="Vitesse de lecture" aria-label="Vitesse de lecture"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value=".75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option></select>
+  <button id="full" title="Plein écran" aria-label="Plein écran"><svg><use href="#i-more"/></svg></button>
+ </div>
+</section>
+<aside>
+ <div class="lead"><h2>Figures</h2><div id="legend">● Gauche <span>● Droit</span></div></div>
+ <div class="filters" role="group" aria-label="Familles de figures">
+  <button data-library="jumps" aria-pressed="true">Sauts</button>
+  <button data-library="aerials" aria-pressed="false" title="Sauts chorégraphiques">Aériens</button>
+  <button data-library="steps" aria-pressed="false">Pas</button>
+  <button data-library="glides" aria-pressed="false">Glisses</button>
+  <button data-library="others" aria-pressed="false">Autres</button>
+ </div>
+ <div id="library"></div>
+ <div id="aerialTools" hidden>
+  <button id="newAerials">+ Enchaîner les trois sauts</button>
+  <button id="compareSplits">Comparer les deux écarts</button>
+ </div>
+ <div id="stepTools" hidden>
+  <button id="compareSteps" title="Ajouter deux cases pour comparer le trois et l’accolade">+ Trois et accolade</button>
+  <button id="newSteps">+ Suite de pas</button>
+  <button id="newCross" title="Préparer une suite modifiable sur un pied et dans le sens de votre choix">+ Croisés et pointes</button>
+  <button id="newRoute" title="Créer une séquence de neuf pas et examiner sa couverture de piste">+ StSq · 9 pas</button>
+ </div>
+ <div id="glideTools" hidden>
+  <button id="newGlides">+ Sur deux pieds</button>
+  <button id="newLow">+ Glisses basses</button>
+  <button id="newSpirals">+ Spirales</button>
+  <button id="compareBauer">Comparer les Bauer</button>
+ </div>
+ <div id="spinTools" hidden>
+  <button id="newSpin">+ Combiner des positions</button>
+  <button id="newChange">+ Changer de pied</button>
+  <button id="newArch">+ Cambrée → Biellmann</button>
+  <button id="newChoreo" title="Pirouette chorégraphique · ChSp">♪ Chorégraphique</button>
+ </div>
+</aside>
+<section id="editor" aria-label="Montage du programme">
+ <div class="editbar">
+  <h2>Mon enchaînement</h2><span id="stats"></span>
+  <div id="edits"><button id="newCombo">+ Combo</button>
+   <button id="newChSq" title="Créer une séquence chorégraphique">+ ChSq</button>
+   <button id="undo" aria-label="Annuler" title="Annuler (Ctrl + Z)"><svg><use href="#i-undo"/></svg></button>
+   <button id="redo" aria-label="Rétablir" title="Rétablir (Ctrl + Y)"><svg class="flip"><use href="#i-undo"/></svg></button>
+   <button id="example" title="Charger le programme de démonstration">Démo</button>
+   <button id="empty" aria-label="Vider le programme" title="Vider le programme"><svg><use href="#i-empty"/></svg><span>Vider</span></button>
+  </div>
+ </div>
+ <div id="strip"></div>
+ <p class="hint" id="hint">Ajoutez une figure avec +. Cliquez sur Modifier pour régler un saut, une pirouette ou un combo.</p>
+</section></main>
+<div role="status" id="toast" hidden></div>
+<style>
+#skins{color:white;background:#193952;padding:9px;border-radius:8px}#legend{color:#006d71;font-size:13px}#legend span{color:#a44920;margin-left:10px}
+#library{display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}.choice{flex:none;height:clamp(61px,8.35vh,94px)}.choice strong{display:block;font-size:14px;line-height:1.15}.choice img{width:24%}.jump{white-space:normal}.block{width:clamp(188px,14.7vw,260px)}
+@media(max-width:990px){#library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.choice{height:74px}}
+@media(max-width:620px){nav label,.brand svg{display:none}#skins{width:80px;font-size:12px;padding:6px 2px}.choice strong{font-size:11px}.choice span{font-size:10px}.choice{height:82px}.choice img{width:26%}h1{font-size:17px}}
+</style>
+<dialog id="composer" aria-labelledby="comboTitle">
+ <h2 id="comboTitle">Créer un combo</h2>
+ <p id="comboHelp">Ajoutez les figures dans l’ordre et ajustez leurs réglages.</p>
+ <div id="seqTools" hidden>
+  <label><input id="isStSq" type="checkbox"> Séquence de pas · StSq</label>
+  <button id="previewRoute">Plan de piste</button>
+ </div>
+ <div id="chTools" hidden>
+  <div class="chTop"><label><input id="isChSq" type="checkbox"> Séquence chorégraphique · ChSq</label>
+   <button id="chMap">Plan de piste</button></div>
+  <section id="chPanel">
+   <div id="chStatus" role="status"></div>
+   <div id="chTimeline" aria-label="Durée des mouvements et des liaisons"></div>
+   <div id="chAdd"><select id="chChoice" aria-label="Mouvement à ajouter"></select><button id="chAppend">+ Ajouter</button></div>
+  </section>
+ </div>
+ <details id="moreFigures" open><summary>Ajouter une figure</summary><div id="options"></div></details>
+ <div id="draft"></div>
+ <div id="decisions"><button id="split">Dissocier</button><button id="cancelCombo">Annuler</button><button id="applyCombo">Ajouter la case</button></div>
+</dialog>
+<dialog id="course" aria-labelledby="courseTitle">
+ <header><h2 id="courseTitle">Plan de piste</h2><button id="closeCourse" aria-label="Fermer le plan">Fermer</button></header>
+ <p id="routeTitle"></p>
+ <div id="distances"></div>
+ <svg id="routePlot" viewBox="0 0 572 332" role="img" aria-label="Trajectoire de la séquence sur la patinoire"></svg>
+ <div id="routeList" aria-label="Accéder à un pas"></div>
+ <p id="routeNote"></p>
+</dialog>
+<!-- SCRIPT -->
+</body></html>

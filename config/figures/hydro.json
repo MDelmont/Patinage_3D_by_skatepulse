@@ -1,0 +1,57 @@
+{
+  "id": "hydro",
+  "label": "Hydroblading",
+  "code": "Hydro",
+  "type": "Glisse basse",
+  "fn": "basses.pose",
+  "args": {
+    "kind": "hydro"
+  },
+  "duration": 7,
+  "start": "LBI",
+  "end": "LBI",
+  "glide": {
+    "base": "hydro",
+    "detail": "Buste vers le centre",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "low": true
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.48,
+      "Flexion"
+    ],
+    [
+      1.13,
+      "Jambe libre vers l’extérieur"
+    ],
+    [
+      2,
+      "Carre profonde"
+    ],
+    [
+      5.01,
+      "Redressement"
+    ],
+    [
+      5.93,
+      "Retour dans l’axe"
+    ],
+    [
+      6.51,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -47,
+    0.56,
+    4.35
+  ]
+}

@@ -1,0 +1,11 @@
+__pycache__/
+*.blend1
+index.html.tmp
+*.pyc
+
+# Reconstruits par outils/build.py
+/generated/
+/index.html
+
+# Espaces de travail Git
+/.claude/worktrees/

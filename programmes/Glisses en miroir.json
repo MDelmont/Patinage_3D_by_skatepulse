@@ -1,0 +1,13 @@
+{
+  "version": 12,
+  "figures": [
+    [
+      "eagle:LFI:2",
+      "besti:LFI:2"
+    ],
+    [
+      "eagle:RFI:2",
+      "besti:RFI:2"
+    ]
+  ]
+}

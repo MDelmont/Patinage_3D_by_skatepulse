@@ -1,0 +1,69 @@
+{
+  "id": "bspiral",
+  "label": "Spirale Biellmann",
+  "code": "Biellmann",
+  "type": "Spirale",
+  "fn": "spirales.pose",
+  "args": {
+    "kind": "bspiral"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "bspiral",
+    "detail": "Lame au-dessus de la tête",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "spiral": true,
+    "grip": {
+      "catchAt": 0.99,
+      "twoAt": 1.57
+    }
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.32,
+      "Ouverture arrière"
+    ],
+    [
+      0.99,
+      "Prise de la lame"
+    ],
+    [
+      1.57,
+      "Seconde main"
+    ],
+    [
+      2,
+      "Extension haute"
+    ],
+    [
+      5.01,
+      "Descente"
+    ],
+    [
+      5.44,
+      "Une main"
+    ],
+    [
+      6.02,
+      "Lâcher"
+    ],
+    [
+      6.55,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -152,
+    0.98,
+    4.35
+  ]
+}

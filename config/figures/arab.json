@@ -1,0 +1,44 @@
+{
+  "id": "arab",
+  "label": "Arabesque",
+  "code": "",
+  "type": "Glisse en extension",
+  "fn": "arabesque.pose",
+  "duration": 5.6,
+  "start": "RFO",
+  "end": "RFO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.65,
+      "Montée"
+    ],
+    [
+      1.8,
+      "Jambe tendue"
+    ],
+    [
+      3.8,
+      "Descente"
+    ],
+    [
+      4.95,
+      "Avant extérieur"
+    ]
+  ],
+  "wide": [
+    0,
+    1.8,
+    3.8,
+    5.6
+  ],
+  "still": [
+    3.55,
+    -149,
+    0.89,
+    3.88
+  ]
+}

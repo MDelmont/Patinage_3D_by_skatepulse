@@ -1,0 +1,19 @@
+{
+  "version": 11,
+  "figures": [
+    {
+      "type": "StSq",
+      "steps": [
+        "threeEdge",
+        "changeedge:LBI",
+        "bracket:LBO",
+        "mohawk:LFI",
+        "loop:RBI",
+        "counter:RBI",
+        "twEdge:RFI",
+        "rocker:RFI",
+        "choctaw:RBI"
+      ]
+    }
+  ]
+}

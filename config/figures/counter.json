@@ -1,0 +1,58 @@
+{
+  "id": "counter",
+  "label": "Contre-rocker",
+  "code": "Ctr",
+  "type": "Pas et retournements",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "counter"
+  },
+  "duration": 3.64,
+  "start": "LFO",
+  "end": "LBO",
+  "step": {
+    "base": "counter",
+    "entry": "LFO",
+    "exit": "LBO",
+    "turn": "À contre-courbe",
+    "detail": "Nouveau lobe, même carre",
+    "cues": [
+      [
+        0.88,
+        "Entrée"
+      ],
+      [
+        1.82,
+        "Pivot"
+      ],
+      [
+        2.82,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.2,
+      "Retenue des épaules"
+    ],
+    [
+      1.68,
+      "Contre-rotation"
+    ],
+    [
+      1.97,
+      "Arrière extérieur"
+    ]
+  ],
+  "still": [
+    1.81,
+    -126,
+    0.85,
+    5.34
+  ]
+}

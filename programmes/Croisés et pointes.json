@@ -1,0 +1,15 @@
+{
+  "version": 10,
+  "figures": [
+    [
+      "cross",
+      "roll",
+      "toesteps:RFO"
+    ],
+    [
+      "mohawk:RFO",
+      "cross:LBO",
+      "roll:LBO"
+    ]
+  ]
+}

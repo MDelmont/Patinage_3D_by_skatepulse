@@ -1,0 +1,24 @@
+{
+  "id": "upright",
+  "label": "Pirouette debout",
+  "code": "USp",
+  "type": "Rotation sur place",
+  "fn": "debout.pose",
+  "duration": "DURATION",
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [0, "Avant extérieur"],
+    [1.60, "Centrage"],
+    [2.30, "Redressement"],
+    [3.00, "Tour 1 sur 3"],
+    [3.60, "Tour 2 sur 3"],
+    [4.20, "Tour 3 sur 3"],
+    [4.80, "Ouverture"],
+    [5.70, "Arrière extérieur"]
+  ],
+  "hold": {"start": 3.00, "end": 4.80, "turns": 3, "foot": "G"},
+  "center": [1.70, 2.10, 5.49, 5.94],
+  "wide": [2.35, 3.00, 4.80, 5.48],
+  "still": [3.20, -116, 1.01, 4.37]
+}

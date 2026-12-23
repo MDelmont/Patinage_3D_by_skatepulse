@@ -1,0 +1,103 @@
+{
+  "id": "biellmann",
+  "label": "Biellmann",
+  "code": "USp",
+  "type": "Variation debout",
+  "fn": "cambree.pose",
+  "args": {
+    "high": true
+  },
+  "duration": 13.86,
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.6,
+      "Centrage"
+    ],
+    [
+      2.3,
+      "Redressement"
+    ],
+    [
+      3,
+      "Cambrure"
+    ],
+    [
+      4.32,
+      "Montée du patin"
+    ],
+    [
+      4.97,
+      "Prise de lame"
+    ],
+    [
+      5.51,
+      "Deux mains"
+    ],
+    [
+      6,
+      "Tour 1 sur 3"
+    ],
+    [
+      6.76,
+      "Tour 2 sur 3"
+    ],
+    [
+      7.52,
+      "Tour 3 sur 3"
+    ],
+    [
+      8.28,
+      "Descente du patin"
+    ],
+    [
+      8.78,
+      "Une main"
+    ],
+    [
+      9.32,
+      "Lâcher de lame"
+    ],
+    [
+      9.96,
+      "Redressement"
+    ],
+    [
+      11.28,
+      "Ouverture"
+    ],
+    [
+      12.18,
+      "Arrière extérieur"
+    ]
+  ],
+  "hold": {
+    "start": 6,
+    "end": 8.28,
+    "turns": 3,
+    "foot": "G"
+  },
+  "center": [
+    1.7,
+    2.1,
+    11.97,
+    12.42
+  ],
+  "wide": [
+    2.35,
+    3,
+    11.28,
+    11.96
+  ],
+  "still": [
+    6,
+    -10,
+    1.04,
+    4.52
+  ]
+}

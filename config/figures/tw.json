@@ -1,0 +1,38 @@
+{
+  "id": "tw",
+  "label": "Twizzle",
+  "code": "Tw",
+  "type": "Rotation en glisse",
+  "fn": "twizzle.pose",
+  "duration": 4,
+  "start": "LFO",
+  "end": "LFO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1,
+      "Tour 1 sur 3"
+    ],
+    [
+      1.7,
+      "Tour 2 sur 3"
+    ],
+    [
+      2.3,
+      "Tour 3 sur 3"
+    ],
+    [
+      3,
+      "Sortie en avant"
+    ]
+  ],
+  "still": [
+    1.7,
+    -30,
+    0.91,
+    3.99
+  ]
+}

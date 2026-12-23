@@ -1,0 +1,57 @@
+{
+  "id": "slide",
+  "label": "Glissade sur un genou",
+  "code": "1 genou",
+  "type": "Glisse basse",
+  "fn": "basses.pose",
+  "args": {
+    "kind": "slide"
+  },
+  "duration": 7,
+  "start": "LFO",
+  "end": "LFO",
+  "glide": {
+    "base": "slide",
+    "detail": "Lame et genou",
+    "rate": 27,
+    "begin": 2,
+    "finish": 5,
+    "low": true
+  },
+  "phases": [
+    [
+      0,
+      "Entrée"
+    ],
+    [
+      0.48,
+      "Flexion"
+    ],
+    [
+      1.22,
+      "Descente du genou"
+    ],
+    [
+      2,
+      "Buste relevé"
+    ],
+    [
+      5.01,
+      "Redressement"
+    ],
+    [
+      5.52,
+      "Retour sur la lame"
+    ],
+    [
+      6.51,
+      "Sortie"
+    ]
+  ],
+  "still": [
+    3.5,
+    -145,
+    0.68,
+    3.62
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "version": 12,
+  "figures": [
+    [
+      "eagle:RFO:2",
+      "threeEdge:RFO",
+      "bauer:LFI:2.5:arch"
+    ],
+    "lutz",
+    "besti:RFI:2"
+  ]
+}

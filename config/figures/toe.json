@@ -1,0 +1,48 @@
+{
+  "id": "toe",
+  "label": "Triple boucle piqué",
+  "code": "3T",
+  "type": "Saut piqué",
+  "fn": "jumps.toe",
+  "duration": "TOE",
+  "start": "RBO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Arrière extérieur"
+    ],
+    [
+      1.46,
+      "Piqué gauche"
+    ],
+    [
+      1.63,
+      "Trois tours"
+    ],
+    [
+      2.2,
+      "Réception"
+    ]
+  ],
+  "still": [
+    2.92,
+    -92,
+    0.81,
+    4.1
+  ],
+  "flight": [
+    [
+      1.62,
+      2.2
+    ]
+  ],
+  "hits": [
+    [
+      1.46,
+      "G"
+    ]
+  ],
+  "landing": "RBO",
+  "directEntry": "RBO"
+}

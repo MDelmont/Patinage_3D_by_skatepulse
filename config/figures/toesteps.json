@@ -1,0 +1,109 @@
+{
+  "id": "toesteps",
+  "label": "Pas sur les pointes",
+  "code": "Pointes",
+  "type": "Pas de liaison",
+  "fn": "croises.pose",
+  "args": {
+    "kind": "toesteps"
+  },
+  "duration": 4.1,
+  "start": "LFO",
+  "end": "LFO",
+  "step": {
+    "base": "toesteps",
+    "entry": "LFO",
+    "exit": "LFO",
+    "turn": "Pointes alternées",
+    "detail": "Cinq appuis sur les pointes",
+    "cues": [
+      [
+        0.61,
+        "Entrée"
+      ],
+      [
+        1.53,
+        "1"
+      ],
+      [
+        1.79,
+        "2"
+      ],
+      [
+        2.05,
+        "3"
+      ],
+      [
+        2.31,
+        "4"
+      ],
+      [
+        2.57,
+        "5"
+      ],
+      [
+        3.43,
+        "Sortie"
+      ]
+    ],
+    "changes": [
+      1.4,
+      1.66,
+      1.92,
+      2.18,
+      2.44,
+      2.7
+    ],
+    "plants": [
+      1.53,
+      1.79,
+      2.05,
+      2.31,
+      2.57
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.95,
+      "Montée sur la pointe"
+    ],
+    [
+      1.4,
+      "Pointe 1 sur 5"
+    ],
+    [
+      1.66,
+      "Pointe 2 sur 5"
+    ],
+    [
+      1.92,
+      "Pointe 3 sur 5"
+    ],
+    [
+      2.18,
+      "Pointe 4 sur 5"
+    ],
+    [
+      2.44,
+      "Pointe 5 sur 5"
+    ],
+    [
+      2.7,
+      "Reprise de la glisse"
+    ],
+    [
+      3.34,
+      "Avant extérieur"
+    ]
+  ],
+  "still": [
+    1.61,
+    93,
+    0.7,
+    5.28
+  ]
+}

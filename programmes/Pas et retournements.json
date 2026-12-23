@@ -1,0 +1,22 @@
+{
+  "version": 9,
+  "figures": [
+    "bracket",
+    "three",
+    [
+      "rocker",
+      "counter:LBO",
+      "loop"
+    ],
+    [
+      "choctaw",
+      "bracket:RBI"
+    ],
+    [
+      "chasse",
+      "changeedge:RFI",
+      "mohawk:RFO"
+    ],
+    "tw"
+  ]
+}

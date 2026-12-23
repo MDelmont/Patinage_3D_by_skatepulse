@@ -1,0 +1,103 @@
+{
+  "id": "ispin",
+  "label": "Pirouette en I",
+  "code": "USp",
+  "type": "Variation debout",
+  "fn": "extensions.pose",
+  "args": {
+    "vertical": true
+  },
+  "duration": 13.41,
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.6,
+      "Centrage"
+    ],
+    [
+      2.3,
+      "Redressement"
+    ],
+    [
+      3,
+      "Montée du genou"
+    ],
+    [
+      3.94,
+      "Prise du patin"
+    ],
+    [
+      4.76,
+      "Extension verticale"
+    ],
+    [
+      5.66,
+      "Deux mains"
+    ],
+    [
+      5.88,
+      "Tour 1 sur 3"
+    ],
+    [
+      6.57,
+      "Tour 2 sur 3"
+    ],
+    [
+      7.26,
+      "Tour 3 sur 3"
+    ],
+    [
+      7.95,
+      "Abaissement"
+    ],
+    [
+      8.18,
+      "Une main"
+    ],
+    [
+      9.07,
+      "Retour en Y"
+    ],
+    [
+      9.9,
+      "Lâcher du patin"
+    ],
+    [
+      10.83,
+      "Ouverture"
+    ],
+    [
+      11.73,
+      "Arrière extérieur"
+    ]
+  ],
+  "hold": {
+    "start": 5.88,
+    "end": 7.95,
+    "turns": 3,
+    "foot": "G"
+  },
+  "center": [
+    1.7,
+    2.1,
+    11.52,
+    11.97
+  ],
+  "wide": [
+    2.35,
+    3,
+    10.83,
+    11.51
+  ],
+  "still": [
+    5.88,
+    -122,
+    1.02,
+    6.10
+  ]
+}

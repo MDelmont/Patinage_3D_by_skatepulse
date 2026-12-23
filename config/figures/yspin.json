@@ -1,0 +1,87 @@
+{
+  "id": "yspin",
+  "label": "Pirouette en Y",
+  "code": "USp",
+  "type": "Variation debout",
+  "fn": "extensions.pose",
+  "args": {
+    "vertical": false
+  },
+  "duration": 11.5,
+  "start": "LFO",
+  "end": "RBO",
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      1.6,
+      "Centrage"
+    ],
+    [
+      2.3,
+      "Redressement"
+    ],
+    [
+      3,
+      "Montée du genou"
+    ],
+    [
+      3.94,
+      "Prise du patin"
+    ],
+    [
+      4.76,
+      "Tour 1 sur 3"
+    ],
+    [
+      5.56,
+      "Tour 2 sur 3"
+    ],
+    [
+      6.36,
+      "Tour 3 sur 3"
+    ],
+    [
+      7.16,
+      "Abaissement"
+    ],
+    [
+      7.99,
+      "Lâcher du patin"
+    ],
+    [
+      8.92,
+      "Ouverture"
+    ],
+    [
+      9.82,
+      "Arrière extérieur"
+    ]
+  ],
+  "hold": {
+    "start": 4.76,
+    "end": 7.16,
+    "turns": 3,
+    "foot": "G"
+  },
+  "center": [
+    1.7,
+    2.1,
+    9.61,
+    10.06
+  ],
+  "wide": [
+    2.35,
+    3,
+    8.92,
+    9.6
+  ],
+  "still": [
+    4.76,
+    -72,
+    0.96,
+    5.92
+  ]
+}

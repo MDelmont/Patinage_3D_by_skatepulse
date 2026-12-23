@@ -1,0 +1,79 @@
+{
+  "id": "cross",
+  "label": "Croisé avant",
+  "code": "Croisé",
+  "type": "Pas de liaison",
+  "fn": "croises.pose",
+  "args": {
+    "kind": "cross"
+  },
+  "duration": 3.84,
+  "start": "LFO",
+  "end": "LFO",
+  "step": {
+    "base": "cross",
+    "entry": "LFO",
+    "exit": "LFO",
+    "turn": "Deux poussées",
+    "detail": "Le patin libre passe devant",
+    "cues": [
+      [
+        0.58,
+        "Entrée"
+      ],
+      [
+        1.92,
+        "Croisé"
+      ],
+      [
+        2.26,
+        "Poussée"
+      ],
+      [
+        2.66,
+        "Retour"
+      ],
+      [
+        3.32,
+        "Sortie"
+      ]
+    ],
+    "changes": [
+      1.92,
+      2.66
+    ],
+    "outer": true
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.87,
+      "Passage du pied libre"
+    ],
+    [
+      1.76,
+      "Croisement devant"
+    ],
+    [
+      2.04,
+      "Poussée sous le corps"
+    ],
+    [
+      2.4,
+      "Retour du premier patin"
+    ],
+    [
+      2.72,
+      "Avant extérieur"
+    ]
+  ],
+  "still": [
+    2.04,
+    -68,
+    0.79,
+    5.24
+  ]
+}

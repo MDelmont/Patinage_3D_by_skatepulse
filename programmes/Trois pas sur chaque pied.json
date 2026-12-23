@@ -1,0 +1,15 @@
+{
+  "version": 9,
+  "figures": [
+    [
+      "rocker",
+      "counter:LBO",
+      "loop"
+    ],
+    [
+      "bracket:RFO",
+      "counter:RBI",
+      "loop:RFI"
+    ]
+  ]
+}

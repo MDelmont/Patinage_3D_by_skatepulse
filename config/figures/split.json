@@ -1,0 +1,105 @@
+{
+  "id": "split",
+  "label": "Saut écart",
+  "code": "Écart",
+  "type": "Saut chorégraphique",
+  "fn": "aeriens.pose",
+  "args": {
+    "kind": "split"
+  },
+  "duration": 4.22,
+  "start": "LBI",
+  "end": "RFO",
+  "aerial": {
+    "base": "split",
+    "entry": "LBI",
+    "exit": "RFO",
+    "detail": "Écart avant-arrière",
+    "cues": [
+      [
+        1.68,
+        "Piqué"
+      ],
+      [
+        1.84,
+        "Appel"
+      ],
+      [
+        2.11,
+        "Écart"
+      ],
+      [
+        2.38,
+        "Pointe"
+      ],
+      [
+        2.59,
+        "Reprise"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Dedans arrière"
+    ],
+    [
+      1.01,
+      "Préparation"
+    ],
+    [
+      1.67,
+      "Piqué"
+    ],
+    [
+      1.78,
+      "Impulsion"
+    ],
+    [
+      1.85,
+      "Ouverture"
+    ],
+    [
+      2.04,
+      "Écart avant-arrière"
+    ],
+    [
+      2.19,
+      "Fermeture"
+    ],
+    [
+      2.38,
+      "Pointe"
+    ],
+    [
+      2.48,
+      "Transfert"
+    ],
+    [
+      2.51,
+      "Dehors avant"
+    ]
+  ],
+  "flight": [
+    [
+      1.84,
+      2.38
+    ]
+  ],
+  "hits": [
+    [
+      1.68,
+      "D"
+    ],
+    [
+      2.38,
+      "G"
+    ]
+  ],
+  "still": [
+    2.11,
+    -162,
+    1.55,
+    4.4
+  ]
+}

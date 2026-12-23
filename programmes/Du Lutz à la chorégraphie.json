@@ -1,0 +1,20 @@
+{
+  "version": 16,
+  "figures": [
+    [
+      "triple",
+      "toe"
+    ],
+    {
+      "type": "ChSq",
+      "moves": [
+        "butterfly:RFO",
+        "hydro",
+        "threeEdge:LBI",
+        "slide:LFO:2:double",
+        "charlotte:LFO:1.5"
+      ]
+    },
+    "camel"
+  ]
+}

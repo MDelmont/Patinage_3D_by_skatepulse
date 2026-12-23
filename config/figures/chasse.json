@@ -1,0 +1,67 @@
+{
+  "id": "chasse",
+  "label": "Pas chassé",
+  "code": "Chassé",
+  "type": "Pas de liaison",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "chasse"
+  },
+  "duration": 2.96,
+  "start": "LFO",
+  "end": "RFI",
+  "step": {
+    "base": "chasse",
+    "entry": "LFO",
+    "exit": "RFI",
+    "turn": "Transfert",
+    "detail": "Lame libre parallèle à la glace",
+    "cues": [
+      [
+        0.64,
+        "Entrée"
+      ],
+      [
+        1.48,
+        "Transfert"
+      ],
+      [
+        1.81,
+        "Levée"
+      ],
+      [
+        2.41,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.93,
+      "Patins côte à côte"
+    ],
+    [
+      1.46,
+      "Transfert"
+    ],
+    [
+      1.51,
+      "Lame libre parallèle"
+    ],
+    [
+      2.05,
+      "Avant intérieur"
+    ]
+  ],
+  "still": [
+    1.82,
+    -134,
+    0.85,
+    5.34
+  ],
+  "switch": 1.48
+}

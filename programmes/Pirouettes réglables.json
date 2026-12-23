@@ -1,0 +1,8 @@
+{
+  "version": 3,
+  "figures": [
+    "camel:G:4:80:front",
+    "sit:D:5:100:back",
+    "upright:D:6:120:front"
+  ]
+}

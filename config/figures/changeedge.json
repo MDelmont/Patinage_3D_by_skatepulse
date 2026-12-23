@@ -1,0 +1,58 @@
+{
+  "id": "changeedge",
+  "label": "Changement de carre",
+  "code": "CE",
+  "type": "Pas de liaison",
+  "fn": "pas.pose",
+  "args": {
+    "kind": "changeedge"
+  },
+  "duration": 3.2,
+  "start": "LFO",
+  "end": "LFI",
+  "step": {
+    "base": "changeedge",
+    "entry": "LFO",
+    "exit": "LFI",
+    "turn": "Un seul pied",
+    "detail": "Courbe inversée, même sens",
+    "cues": [
+      [
+        0.64,
+        "Entrée"
+      ],
+      [
+        1.6,
+        "À plat"
+      ],
+      [
+        2.65,
+        "Sortie"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.92,
+      "Redressement"
+    ],
+    [
+      1.55,
+      "Passage à plat"
+    ],
+    [
+      1.92,
+      "Avant intérieur"
+    ]
+  ],
+  "still": [
+    1.05,
+    -134,
+    0.85,
+    5.34
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "id": "roll",
+  "label": "Cross roll avant",
+  "code": "Cross roll",
+  "type": "Pas de liaison",
+  "fn": "croises.pose",
+  "args": {
+    "kind": "roll"
+  },
+  "duration": 3.6,
+  "start": "LFO",
+  "end": "RFO",
+  "step": {
+    "base": "roll",
+    "entry": "LFO",
+    "exit": "RFO",
+    "turn": "Deux carres extérieures",
+    "detail": "Croiser devant et changer de lobe",
+    "cues": [
+      [
+        0.62,
+        "Entrée"
+      ],
+      [
+        1.8,
+        "Croisé"
+      ],
+      [
+        2.22,
+        "Bascule"
+      ],
+      [
+        3,
+        "Sortie"
+      ]
+    ],
+    "changes": [
+      1.8
+    ],
+    "outer": true
+  },
+  "phases": [
+    [
+      0,
+      "Avant extérieur"
+    ],
+    [
+      0.95,
+      "Balancé latéral"
+    ],
+    [
+      1.58,
+      "Croisement devant"
+    ],
+    [
+      1.82,
+      "Nouvelle carre extérieure"
+    ],
+    [
+      2.57,
+      "Avant extérieur"
+    ]
+  ],
+  "still": [
+    1.8,
+    -127,
+    0.81,
+    5.34
+  ],
+  "switch": 1.8
+}

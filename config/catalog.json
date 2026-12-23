@@ -1,0 +1,73 @@
+{
+  "figures": [
+    "lutz",
+    "triple",
+    "toe",
+    "sit",
+    "upright",
+    "camel",
+    "layback",
+    "biellmann",
+    "yspin",
+    "ispin",
+    "tw",
+    "three",
+    "threeEdge",
+    "twEdge",
+    "bracket",
+    "rocker",
+    "counter",
+    "loop",
+    "choctaw",
+    "mohawk",
+    "changeedge",
+    "chasse",
+    "cross",
+    "roll",
+    "toesteps",
+    "eagle",
+    "bauer",
+    "besti",
+    "hydro",
+    "lunge",
+    "slide",
+    "charlotte",
+    "yspiral",
+    "bspiral",
+    "split",
+    "russian",
+    "butterfly",
+    "arab"
+  ],
+  "profiles": {
+    "upright": ["sit", "sit"],
+    "camel": ["sit", "sit"],
+    "layback": ["sit", "sit"],
+    "biellmann": ["sit", "sit"],
+    "yspin": ["sit", "sit"],
+    "ispin": ["sit", "sit"]
+  },
+  "demo": [
+    "tw",
+    "arab",
+    "three",
+    [
+      "triple",
+      "toe"
+    ],
+    "sit"
+  ],
+  "models": [
+    {
+      "id": "lagon",
+      "name": "Lagon",
+      "color": "#00afbe"
+    },
+    {
+      "id": "grenat",
+      "name": "Grenat",
+      "color": "#ce496f",
+      "adapter": "variant.apply"
+    }
+  ]
+}

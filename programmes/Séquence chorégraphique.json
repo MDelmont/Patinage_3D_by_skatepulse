@@ -1,0 +1,14 @@
+{
+  "version": 16,
+  "figures": [
+    {
+      "type": "ChSq",
+      "moves": [
+        "yspiral:LFO:2.5",
+        "threeEdge",
+        "split",
+        "bauer:RFO:2.5:arch"
+      ]
+    }
+  ]
+}

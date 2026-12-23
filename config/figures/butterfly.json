@@ -1,0 +1,95 @@
+{
+  "id": "butterfly",
+  "label": "Butterfly",
+  "code": "Butterfly",
+  "type": "Saut chorégraphique",
+  "fn": "aeriens.pose",
+  "args": {
+    "kind": "butterfly"
+  },
+  "duration": 4.14,
+  "start": "LFO",
+  "end": "RBO",
+  "aerial": {
+    "base": "butterfly",
+    "entry": "LFO",
+    "exit": "RBO",
+    "detail": "Ciseaux en vol",
+    "cues": [
+      [
+        1.84,
+        "Appel"
+      ],
+      [
+        1.96,
+        "1er temps"
+      ],
+      [
+        2.07,
+        "Ciseaux"
+      ],
+      [
+        2.18,
+        "2e temps"
+      ],
+      [
+        2.3,
+        "Réception"
+      ]
+    ]
+  },
+  "phases": [
+    [
+      0,
+      "Dehors avant"
+    ],
+    [
+      1.07,
+      "Bascule"
+    ],
+    [
+      1.54,
+      "Balancé"
+    ],
+    [
+      1.78,
+      "Impulsion"
+    ],
+    [
+      1.85,
+      "Premier battement"
+    ],
+    [
+      2.03,
+      "Ciseaux"
+    ],
+    [
+      2.14,
+      "Second battement"
+    ],
+    [
+      2.3,
+      "Réception basse"
+    ],
+    [
+      2.81,
+      "Redressement"
+    ],
+    [
+      3.6,
+      "Dehors arrière"
+    ]
+  ],
+  "flight": [
+    [
+      1.84,
+      2.3
+    ]
+  ],
+  "still": [
+    2.07,
+    -167,
+    1.31,
+    4.4
+  ]
+}
