@@ -53,7 +53,7 @@ for(const r of FIN.REGLAGES_FINS){
 assert(pireFin<.006,'réglage fin : '+nomFin+' '+(100*pireFin).toFixed(2)+' %');for(const k in FIN.JEUNE_TRAITS)assert(connus.has(k),'enfance : '+k);
 // Morceaux : le cœur vient de l'autre visage, le reste ne bouge pas.
 let pireMorceau=0;const ecarts=bases.slice(1).map(b=>forme(b.melange).map((v,j)=>v-P[j]));
-for(const m of FIN.MORCEAUX)for(const i of [1,4,9]){
+for(const m of FIN.MORCEAUX)for(const i of m.sansDepart?[]:[1,4,9]){
  const e=Float32Array.from(ecarts[0]),avant=e.slice();FIN.poserMorceau(m,e,ecarts[i],P,oeil);let loin=0,change=0;
  for(let j=0;j<n;j++){const w=FIN.poidsMorceau(m,1000*P[3*j],1000*P[3*j+1],1000*P[3*j+2]),d=Math.hypot(...[0,1,2].map(k=>e[3*j+k]-avant[3*j+k]));if(w<.0005&&!oeil(j))loin=Math.max(loin,d);change=Math.max(change,d)}
  assert(loin<1e-6&&change>.001,m.id+' '+loin+' '+change);pireMorceau=Math.max(pireMorceau,retourne(e));
@@ -61,18 +61,44 @@ for(const m of FIN.MORCEAUX)for(const i of [1,4,9]){
 // Un élargissement laisse la ligne du milieu en place.
 for(const r of FIN.REGLAGES_FINS){if(r.sens)continue;const e=FIN.champFin(r,P,oeil);for(let j=0;j<n;j++)if(Math.abs(P[3*j])<1e-5)assert(Math.abs(e[3*j])<1e-5,r.id+' dévie le milieu')}
 // Nez et yeux typés : connus, sans peau retournée une fois posés, et tous différents dans leur morceau.
-let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
-const idsFormes=[...FIN.FORMES_NEZ,...FIN.FORMES_YEUX].map(q=>q.id);assert.strictEqual(new Set([...idsFormes,...bases.map(b=>b.id)]).size,idsFormes.length+bases.length);
+// PROCHES=1 : affiche les formes les plus ressemblantes au lieu de s'arrêter à la première.
+const interieur=i=>oeil(i)?0:M[8*i+7];
+const proches=[],SEUIL={yeux:.8,nez:.8,bouche:.6,menton:.6,contour:.8,oreilles:.6};let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
+const idsFormes=Object.values(FIN.FORMES_TYPEES).flat().map(q=>q.id);assert.strictEqual(new Set([...idsFormes,...bases.map(b=>b.id)]).size,idsFormes.length+bases.length);
 for(const [id,liste] of Object.entries(FIN.FORMES_TYPEES)){
- const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[],[lx,z0,lz]=id==='yeux'?[20,87,11]:[16,55,24];
+ const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[],[lx,z0,lz]={yeux:[20,87,11],nez:[16,55,24],bouche:[27,17,14],menton:[30,-15,17],contour:[80,55,95],oreilles:[18,57,34]}[id];
  // Écart moyen entre deux formes, sur la peau que l'on voit.
- const vus=[...Array(n).keys()].filter(i=>!oeil(i)&&P[3*i+1]<-.08&&((Math.abs(1000*P[3*i])-m.c[0])/lx)**2+((1000*P[3*i+2]-z0)/lz)**2<1);assert(vus.length>300);
+ const vus=[...Array(n).keys()].filter(i=>!oeil(i)&&P[3*i+1]<({menton:-.06,contour:-.02,oreilles:.045}[id]??-.08)&&(id!=='oreilles'||P[3*i+1]>-.02)&&M[8*i+7]<.3&&((Math.abs(1000*P[3*i])-m.c[0])/lx)**2+((1000*P[3*i+2]-z0)/lz)**2<1);assert(vus.length>120,id+" : "+vus.length);
  for(const q of liste){
   for(const k in q.traits)assert(connus.has(k),q.id+' : '+k);assert(q.zones.length||Object.keys(q.traits).length,q.id+' vide');
-  const autre=FIN.champForme(q,moyen,champ,P,oeil);assert(autre.every(Number.isFinite),q.id);
-  for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(const j of vus)for(let k=0;k<3;k++)d+=(e[3*j+k]-a[3*j+k])**2;d=1000*Math.sqrt(d/vus.length);assert(d>.8,q.id+' trop proche de '+nom+' '+d.toFixed(2)+' mm')}faites.push([e,q.id])}}
+  const autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.ajoute&&interieur);assert(autre.every(Number.isFinite),q.id);
+  for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil,q);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(const j of vus)for(let k=0;k<3;k++)d+=(e[3*j+k]-a[3*j+k])**2;d=1000*Math.sqrt(d/vus.length);if(process.env.PROCHES)proches.push([d,q.id+' / '+nom]);else assert(d>SEUIL[id],q.id+' trop proche de '+nom+' '+d.toFixed(2)+' mm')}faites.push([e,q.id])}}
  }
 }
+// L'intérieur de la bouche reste derrière la peau, pour chaque forme du bas du visage sur les douze visages :
+// un rayon lancé vers l'extérieur depuis un point caché doit toujours rencontrer la joue.
+const loin=i=>Math.abs(P[3*i])>.06||P[3*i+1]>-.05||P[3*i+2]<-.02||P[3*i+2]>.05,dedans=[...Array(n).keys()].filter(i=>!loin(i)&&!oeil(i)&&M[8*i+7]>.3),joue=[];
+for(let k=0;k<I.length;k+=3)if([0,1,2].every(m=>!loin(I[k+m])&&M[8*I[k+m]+7]<.3))joue.push([I[k],I[k+1],I[k+2]]);
+const caches=e=>{
+ const q=new Float32Array(3*n);for(let j=0;j<3*n;j++)q[j]=P[j]+e[j];
+ // Repère du rayon : u de côté, z en hauteur, w vers l'extérieur.
+ const c=Math.SQRT1_2,r=new Set(),cote=s=>{
+  const u=i=>c*(s*q[3*i]+q[3*i+1]),w=i=>c*(s*q[3*i]-q[3*i+1]),tris=joue.filter(t=>s*P[3*t[0]]>-.004).map(t=>t.map(i=>[u(i),q[3*i+2],w(i)]));
+  for(const i of dedans)if(s*P[3*i]>.012){const x=u(i),z=q[3*i+2],p=w(i);for(const [A,B,C] of tris){
+   if((A[0]<x&&B[0]<x&&C[0]<x)||(A[0]>x&&B[0]>x&&C[0]>x))continue;
+   const d=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]),l=((B[1]-C[1])*(x-C[0])+(C[0]-B[0])*(z-C[1]))/d,m=((C[1]-A[1])*(x-C[0])+(A[0]-C[0])*(z-C[1]))/d;
+   if(l>=0&&m>=0&&l+m<=1&&l*A[2]+m*B[2]+(1-l-m)*C[2]>p){r.add(i);break}
+  }}
+ };cote(1);cote(-1);return r;
+};
+const departs=[new Float32Array(3*n),...ecarts],couverts=departs.map(caches),percees=[];assert(couverts.every(c=>c.size>40),'intérieur : '+couverts.map(c=>c.size));
+for(const id of ['menton','contour','bouche'])for(const q of FIN.FORMES_TYPEES[id]){
+ const m=FIN.MORCEAUX.find(r=>r.id===id),autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.ajoute&&interieur);
+ departs.forEach((depart,i)=>{const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil,q);const c=caches(e),k=[...couverts[i]].filter(j=>!c.has(j));if(k.length)percees.push([k.length,q.id+' sur visage-'+(i+1)+' ('+k.slice(0,3).map(j=>[0,1,2].map(m=>Math.round(1000*P[3*j+m])).join(','))+')'])});
+}
+//PAIRES
+percees.sort((a,b)=>b[0]-a[0]);assert(!percees.length||process.env.PROCHES,'bouche visible à travers la joue : '+percees.slice(0,8).map(q=>q[1]).join(', '));
+if(process.env.PROCHES)console.log(proches.sort((a,b)=>a[0]-b[0]).slice(0,24).map(q=>q[0].toFixed(2)+' '+q[1]).join('\n'));
 assert(pireForme<.01,'forme typée : '+nomForme+' '+(100*pireForme).toFixed(2)+' %');
 assert(pireMorceau<.01,'morceau : peau retournée '+(100*pireMorceau).toFixed(2)+' %');
 const deplierPoints=(s=>vm.runInThisContext('('+s.slice(s.indexOf('function deplierPoints'),s.indexOf('const cilsVisage='))+')'))(read('src/web/visage.js'));
@@ -147,6 +173,6 @@ assert.deepStrictEqual([{...li.morceaux},{...li.iris},{...li.irisDroit}],[{nez:'
 for(const v of [null,'x',[1],{},{motif:'uni'},{motif:'inconnu',taille:'9'}])assert(!('iris' in T.lirePersonnage({iris:v},[])));assert(!('irisDroit' in T.lirePersonnage({irisDroit:7},[])));
 for(const m of T.MELANGES_IRIS){const r=T.lireIris(m,true);for(const k of ['couleur','motif','centre','bord'])assert.strictEqual(r[k],m[k],m.id+' '+k)}
 const glsl=read('src/web/visage.js');T.MOTIFS_IRIS.forEach((m,i)=>i&&assert(glsl.includes('M.x>'+(i-.5).toString().replace(/^0/,'')+')'),'motif sans dessin : '+m.id));
-console.log('OK '+FIN.FORMES_NEZ.length+' nez et '+FIN.FORMES_YEUX.length+' yeux typés (au pire '+(100*pireForme).toFixed(2)+' % retournés, '+nomForme+'), '+T.MOTIFS_IRIS.length+' motifs et '+T.MELANGES_IRIS.length+' mélanges d’iris');
+console.log('OK '+Object.entries(FIN.FORMES_TYPEES).map(([k,l])=>l.length+' '+k).join(', ')+' : formes typées (au pire '+(100*pireForme).toFixed(2)+' % retournés, '+nomForme+'), '+T.MOTIFS_IRIS.length+' motifs et '+T.MELANGES_IRIS.length+' mélanges d’iris');
 console.log('OK '+bases.length+' visages de départ');
 console.log('OK '+pieces.length+' coiffures, barbes et sourcils, '+poils+' mèches');

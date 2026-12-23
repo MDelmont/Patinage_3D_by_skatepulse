@@ -203,7 +203,7 @@ function lirePersonnage(o,pieces){
  for(const [cle,noms,bas] of [['traits',TRAITS,-1],['peau',GRAIN,0]]){const q={};for(const k of noms){const v=o[cle]?.[k];if(Number.isFinite(v))q[k]=Math.max(bas,Math.min(1,Math.round(v*100)/100))}if(Object.keys(q).length)r[cle]=q}
  // Anciennes sauvegardes : l'âge allait de 18 à 80 ans, il va maintenant de 10 à 50.
  if(!Number.isFinite(o.peau?.ans)&&Number.isFinite(o.peau?.age))(r.peau=r.peau||{}).ans=Math.max(0,Math.min(1,Math.round(100*(8+62*o.peau.age)/40)/100));
- for(const {id} of MORCEAUX)if([...BASES,...FORMES_TYPEES[id]||[]].some(b=>b.id===o.morceaux?.[id]))(r.morceaux=r.morceaux||{})[id]=o.morceaux[id];
+ for(const {id,sansDepart} of MORCEAUX)if([...sansDepart?[]:BASES,...FORMES_TYPEES[id]||[]].some(b=>b.id===o.morceaux?.[id]))(r.morceaux=r.morceaux||{})[id]=o.morceaux[id];
  if(Array.isArray(o.barbeZones)){const z=BARBE.filter(k=>o.barbeZones.includes(k));if(z.length)r.barbeZones=z;if(o.barbeZones.includes('moustache'))r.moustache='naturelle'}
  // Choix simples, rangés dans implantations.js et marques.js.
  for(const [cle,liste] of [['implantation',IMPLANTATIONS],['moustache',MOUSTACHES],['barbeForme',BARBES],['cicatrice',CICATRICES]])if(liste.some((q,i)=>i&&q.id===o[cle]))r[cle]=o[cle];

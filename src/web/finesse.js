@@ -29,6 +29,8 @@ const FINESSE=[
   {id:'cloison',nom:'Cloison',zones:[{c:[0,-116,34],r:[5,8,5],d:[0,0,-2.3]}]},
   {id:'arete_haute',nom:'Haut de l’arête',zones:[{c:[0,-114,70],r:[7,10,9],d:[0,2.6,0]}]}]},
  {groupe:'Bouche · détails',reglages:[
+  {id:'bouche_taille',nom:'Taille de la bouche',galerie:'bouche',zones:[{c:[0,-106,17],r:[29,24,14],echelle:.20,plat:1}]},
+  {id:'levres_epaisseur',nom:'Épaisseur des lèvres',galerie:'bouche',zones:[{c:[0,-112,27],r:[19,9,5],d:[0,1.1,1.5]},{c:[0,-111,7.5],r:[19,9,5.5],d:[0,1.1,-1.8]}]},
   {id:'arc_cupidon',nom:'Arc de Cupidon',zones:[{c:[0,-113,28],r:[2.8,7,4],d:[0,0,-1.5]},{c:[6.5,-112,27.5],r:[3.6,7,4],d:[0,0,1.5]}]},
   {id:'coins_bouche',nom:'Coins relevés',zones:[{c:[23,-101,17],r:[8,10,6],d:[0,0,3]}]},
   {id:'philtrum',nom:'Creux sous le nez',zones:[{c:[0,-112,33],r:[3.4,7,6],d:[0,-1.5,0]}]},
@@ -36,13 +38,18 @@ const FINESSE=[
   {id:'levre_pulpe_basse',nom:'Relief du bas',zones:[{c:[0,-112,12],r:[15,8,5],d:[0,2.2,0]}]},
   {id:'creux_menton',nom:'Creux sous la lèvre',zones:[{c:[0,-106,1],r:[14,9,5],d:[0,-2.4,0]}]}]},
  {groupe:'Joues et menton · détails',reglages:[
+  {id:'visage_longueur',nom:'Longueur du visage',galerie:'contour',zones:[{c:[0,-70,-14],r:[75,75,26],d:[0,0,-5]},{c:[0,-40,150],r:[85,95,34],d:[0,0,5]}]},
+  {id:'visage_largeur',nom:'Largeur du visage',galerie:'contour',zones:[{c:[58,-58,58],r:[22,34,24],d:[3,0,0]},{c:[50,-50,12],r:[24,40,26],d:[3.4,0,0]},{c:[58,-50,118],r:[24,42,28],d:[2.4,0,0]}]},
+  {id:'menton_taille',nom:'Taille du menton',galerie:'menton',zones:[{c:[0,-90,-4],r:[32,32,9,32],echelle:.17,plat:1}]},
+  {id:'menton_epaisseur',nom:'Épaisseur du menton',galerie:'menton',zones:[{c:[0,-106,-14],r:[19,15,11],d:[0,2.4,0]},{c:[17,-99,-15],r:[12,16,12],d:[2,.8,0]}]},
   {id:'pommette_hauteur',nom:'Hauteur des pommettes',zones:[{c:[46,-74,62],r:[16,18,12],d:[0,0,4]}]},
   {id:'joue_creuse',nom:'Joues creusées',zones:[{c:[44,-74,34],r:[14,20,15],d:[-2.6,-3,0]}]},
   {id:'angle_machoire',nom:'Angle de la mâchoire',zones:[{c:[57,-22,6],r:[16,22,16],d:[3.5,0,-3]}]},
   {id:'fossette',nom:'Fossette du menton',zones:[{c:[0,-107,-14],r:[2.8,8,7],d:[0,-2.2,0]}]},
   {id:'double_menton',nom:'Dessous du menton',zones:[{c:[0,-72,-33],r:[22,22,10],d:[0,0,-5]}]}]},
  {groupe:'Oreilles · détails',reglages:[
-  {id:'oreille_taille',nom:'Taille',zones:[{c:[70,-3,55],r:[15,22,36],echelle:.20,plat:1}]},
+  {id:'oreille_taille',nom:'Taille des oreilles',galerie:'oreilles',zones:[{c:[70,-3,55],r:[15,22,36],echelle:.20,plat:1}]},
+  {id:'oreille_epaisseur',nom:'Épaisseur du bord',galerie:'oreilles',zones:[{c:[83,9,69],r:[6,7,15],d:[2.6,-1.3,0]},{c:[79,11,52],r:[6,7,10],d:[2.1,-1.4,0]}]},
   {id:'oreille_lobe',nom:'Lobe',zones:[{c:[62,-9,31],r:[9,9,8],d:[0,0,-4]}]},
   {id:'oreille_haut',nom:'Haut pointu',zones:[{c:[77,3,77],r:[9,12,9],d:[0,0,4]}]}]},
  {groupe:'Asymétrie',reglages:[
@@ -74,11 +81,15 @@ function champFin(r,repos,globe,pas=.0015){
 }
 // Morceaux : une partie du visage prise à un autre visage de départ.
 const MORCEAUX=[
+ // Le contour n'existe qu'en formes typées : sansDepart le retire des douze visages de départ.
+ {id:'contour',nom:'Forme du visage',c:[0,-60,50],ajoute:1,sansDepart:1,vue:{cible:[0,-.03,.625],de:[.10,-.86,.0],recul:.80}},
  {id:'yeux',nom:'Yeux',c:[29,-90,92],r:[27,34,22],cote:1,vue:{cible:[.029,-.095,.650],de:[.16,-.86,.02],recul:.17}},
  {id:'nez',nom:'Nez',c:[0,-112,54],r:[19,30,29],vue:{cible:[.004,-.105,.607],de:[.60,-.66,.0],recul:.29}},
- {id:'bouche',nom:'Bouche',c:[0,-104,17],r:[33,26,14],vue:{cible:[0,-.09,.576],de:[.12,-.86,.02],recul:.34}},
+ {id:'bouche',nom:'Bouche',c:[0,-104,17],r:[33,26,14],vue:{cible:[0,-.09,.576],de:[.38,-.79,.02],recul:.235}},
  {id:'machoire',nom:'Mâchoire',pente:[46,-10],sauf:'bouche',vue:{cible:[0,-.04,.585],de:[.24,-.84,.0],recul:.58}},
- {id:'oreilles',nom:'Oreilles',c:[71,-3,54],r:[17,24,36],cote:1,vue:{cible:[.05,-.01,.615],de:[.74,-.44,.02],recul:.48}},
+ // Après la mâchoire : le menton choisi se pose par-dessus. ajoute : une forme typée modifie le menton du visage, sans le remplacer.
+ {id:'menton',nom:'Menton',c:[0,-98,-15],r:[30,38,19],sauf:'bouche',ajoute:1,vue:{cible:[.004,-.09,.556],de:[.56,-.68,-.03],recul:.33}},
+ {id:'oreilles',nom:'Oreilles',c:[71,-3,54],r:[17,24,36],cote:1,ajoute:1,vue:{cible:[.05,-.01,.615],de:[.74,-.44,.02],recul:.48}},
  {id:'crane',nom:'Crâne et front',pente:[88,142],vue:{cible:[0,.01,.66],de:[.62,-.60,.06],recul:.80}}
 ];
 const poidsMorceau=(m,x,y,z)=>{
@@ -89,7 +100,8 @@ const poidsMorceau=(m,x,y,z)=>{
  return m.sauf?w*(1-poidsMorceau(MORCEAUX.find(q=>q.id===m.sauf),x,y,z)):w;
 };
 // Remplace dans e la partie m par celle de autre, posée là où le visage en cours l'attend.
-function poserMorceau(m,e,autre,repos,globe){
+function poserMorceau(m,e,autre,repos,globe,typee){
+ if(m.ajoute&&typee){for(let j=0;j<e.length;j++)e[j]+=autre[j];return}
  const n=repos.length/3,w=new Float32Array(n),moy=[0,0,0];let t=0;
  for(let i=0;i<n;i++){
   const x=repos[3*i];w[i]=globe(i)?m.id==='yeux'?1:0:poidsMorceau(m,1000*x,1000*repos[3*i+1],1000*repos[3*i+2]);

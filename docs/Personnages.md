@@ -6,7 +6,7 @@
 
 ![En haut à gauche l’ancienne tête, puis la nouvelle avec plusieurs réglages](images/visage-realiste.jpg)
 
-Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 42 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
+Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 49 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
 
 | Élément | Fichier |
 |---|---|
@@ -17,7 +17,7 @@ Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne têt
 | Outils communs aux mèches | `src/models/meches/atelier.py`, `outils/coiffer.py` |
 | Implantations des cheveux, formes de moustache et de barbe | `src/web/implantations.js` |
 | Réglages fins, asymétrie, morceaux, enfance | `src/web/finesse.js` |
-| Nez et yeux typés | `src/web/formes.js` |
+| Formes typées : contour, nez, yeux, bouche, menton, oreilles | `src/web/formes.js` |
 | Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
 | Rides et effets de l'âge | `src/web/rides.js` |
@@ -35,21 +35,29 @@ Douze visages à choisir sur image, sans homme ni femme. Ce sont de vraies ident
 
 ![Le choix par morceaux dans l’onglet Forme](images/morceaux.jpg)
 
-**Nez, yeux et autres morceaux** : yeux, nez, bouche, mâchoire, oreilles, crâne et front se prennent chacun sur un des douze visages. Un point signale un morceau changé, **Le mien** l'enlève. Le morceau est posé là où le visage en cours l'attend, avec des bords fondus. Il est enregistré sous le nom `morceaux`.
+**Morceau par morceau** : la forme du visage a ses propres vignettes ; yeux, nez, bouche, mâchoire, menton, oreilles, crâne et front se prennent chacun sur un des douze visages. Un point signale un morceau changé, **Le mien** l'enlève. Le morceau est posé là où le visage en cours l'attend, avec des bords fondus. Il est enregistré sous le nom `morceaux`.
 
 Les groupes **· détails** affinent yeux, nez, bouche, joues, menton et oreilles : pli et chute de la paupière, coins des yeux, bout du nez, narines, arc de Cupidon, coins de la bouche, fossette… **Sourcils** règle hauteur, courbe, pente et écartement. **Asymétrie** agit sur un seul sens : nez dévié, sourcil plus haut, sourire en coin, mâchoire décalée. Le mode au hasard en ajoute un peu, car aucun visage n'est parfaitement symétrique.
 
 Pour ajouter un réglage fin : une ligne dans `finesse.js` (centre, étendue et déplacement en millimètres), puis `outils/pack.py`. Rien à refabriquer.
 
-### Nez et yeux typés
+### Formes typées
+
+![Les vingt formes de visage](images/contours.jpg)
 
 ![Les vingt nez](images/nez.jpg)
 
 ![Les vingt formes d'yeux](images/yeux.jpg)
 
-Vingt nez et vingt formes d'yeux, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. **Taille** et **Épaisseur du nez**, et **Taille des yeux**, sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
+![Les dix-huit bouches](images/bouches.jpg)
 
-Pour ajouter un nez ou des yeux : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`. Le test refuse deux formes trop proches (moins de 0,8 mm d'écart moyen).
+![Les dix-huit mentons](images/mentons.jpg)
+
+![Les dix-huit oreilles](images/oreilles.jpg)
+
+Vingt formes de visage, vingt nez, vingt formes d'yeux, dix-huit bouches, dix-huit mentons et dix-huit oreilles, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. Le contour, le menton et les oreilles typés, eux, modifient ceux du visage en cours (`ajoute` dans `MORCEAUX`) : ils suivent ainsi chaque tête. L'intérieur de la bouche recule alors un peu, et le test vérifie qu'il ne traverse la joue sur aucun des douze visages. **Taille** et **Épaisseur du nez**, **Taille des yeux**, **Taille de la bouche**, **Épaisseur des lèvres**, **Taille** et **Épaisseur du menton**, **Longueur** et **Largeur du visage**, **Taille des oreilles** et **Épaisseur du bord** sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
+
+Pour ajouter une forme : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`. Le test refuse deux formes trop proches (moins de 0,8 mm d'écart moyen pour un nez ou des yeux, 0,8 mm pour un contour, 0,6 mm pour une bouche, un menton ou des oreilles).
 
 ### Iris à plusieurs couleurs
 

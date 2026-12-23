@@ -211,7 +211,7 @@ function degagerYeux(e,avant){
  }
  return e;
 }
-const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const moyen=Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
+const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const ajoute=MORCEAUX.some(m=>m.ajoute&&FORMES_TYPEES[m.id]?.includes(f)),moyen=ajoute?RIEN:Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage,ajoute&&(i=>globeVisage(i)?0:visage.masques[8*i+7])),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
 // Quand un pli recouvre le bord de la paupière, les cils du haut repartent du devant du pli.
 // q : points des cils. e : visage en cours. avant : visage dont les cils sont déjà bien placés.
 function sortirCils(q,b,e,avant){
@@ -232,7 +232,10 @@ let versionVisage=0;
 function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
  versionVisage++;
  const n=3*visage.n,p=peauVisage.getAttribute('position'),e=melange?Float32Array.from(deplacerIdentite(melange)):new Float32Array(n);traitsVisage=forme;
- for(const m of MORCEAUX)if(morceaux?.[m.id])poserMorceau(m,e,ecartBase(morceaux[m.id]),visage.repos,globeVisage);
+ // Les morceaux remplacés d'abord, les formes qui s'ajoutent ensuite.
+ for(const ajoute of [false,true])for(const m of MORCEAUX){
+  const id=morceaux?.[m.id],typee=id&&formeTypee(id);if(id&&!!(m.ajoute&&typee)===ajoute)poserMorceau(m,e,ecartBase(id),visage.repos,globeVisage,typee);
+ }
  const avant=Object.values(forme).some(v=>v)&&e.slice();
  for(const r of REGLAGES_FINS){const v=forme[r.id];if(!v)continue;const d=champsFins[r.id]=champsFins[r.id]||champFin(r,visage.repos,globeVisage);for(let j=0;j<n;j++)e[j]+=v*d[j]}
  visage.reglages.forEach((r,i)=>{const v=forme[r.id];if(!v)return;const d=visage.deltas[i],k=v*2e-6;for(let j=0;j<n;j++)e[j]+=k*d[j]});

@@ -173,16 +173,16 @@ function choixBase(){
  setTimeout(dessinerVignettes);
  return element('section',{},element('h3',{textContent:'Visage de départ'}),rang);
 }
-// Choix par morceaux : une partie du visage à la fois. Nez et yeux ont en plus des formes typées.
-let morceauOuvert='yeux';
+// Choix par morceaux : une partie du visage à la fois. Presque tous ont en plus des formes typées.
+let morceauOuvert='contour';
 function choixMorceaux(){
- const m=MORCEAUX.find(q=>q.id===morceauOuvert),rang=element('div',{className:'choixPiece'}),b=bloc('Nez, yeux et autres morceaux',rang),actuel=perso.morceaux?.[m.id]||'';
+ const m=MORCEAUX.find(q=>q.id===morceauOuvert),rang=element('div',{className:'choixPiece'}),b=bloc('Morceau par morceau',rang),actuel=perso.morceaux?.[m.id]||'';
  for(const q of MORCEAUX){const n=element('button',{type:'button',textContent:q.nom+(perso.morceaux?.[q.id]?' •':''),onclick:()=>{morceauOuvert=q.id;b.replaceWith(choixMorceaux());atelierVignettes.rafraichir()}});n.setAttribute('aria-pressed',q.id===m.id);rang.append(n)}
  const typees=FORMES_TYPEES[m.id]||[],grille=l=>grilleChoix('morceau-'+m.id,l.map(q=>({...q,vue:m.id})),actuel,id=>{ESSAIS['morceau-'+m.id](perso,id);b.replaceWith(choixMorceaux());rafraichir()});
  const reglages=REGLAGES_FINS.filter(r=>r.galerie===m.id),mien={id:'',name:'Le mien'},visages=BASES.map((q,i)=>({id:q.id,name:String(i+1)}));
  perso.traits=perso.traits||{};for(const r of reglages)b.append(curseurForme(m.nom,r.id,r.nom,perso.traits));
  b.append(grille(typees.length?[mien,...typees]:[mien,...visages]));
- if(typees.length)b.append(element('p',{className:'aide',textContent:'Ou ceux des douze visages de départ :'}),grille(visages));
+ if(typees.length&&!m.sansDepart)b.append(element('p',{className:'aide',textContent:'Ou ceux des douze visages de départ :'}),grille(visages));
  return b;
 }
 // Un curseur de forme, de -100 à 100. Un double clic le remet au milieu.

@@ -12,7 +12,7 @@ const auHasard=(()=>{
   delete p.base;delete p.morceaux;p.traits={};
   // Un peu de détail et d'asymétrie : aucun visage n'est parfaitement symétrique.
   for(const r of REGLAGES_FINS)if(Math.random()<.5){const v=Math.round((r.sens?16:26)*normale()/120)/100;if(v)p.traits[r.id]=v}
-  // Une fois sur trois, un nez ou des yeux bien typés.
+  // Une fois sur trois, une partie bien typée.
   for(const k in FORMES_TYPEES)if(Math.random()<.33)p.morceaux={...p.morceaux,[k]:pris(FORMES_TYPEES[k]).id};
  p.melange=Array.from({length:identites.k-1},normale);
  }
