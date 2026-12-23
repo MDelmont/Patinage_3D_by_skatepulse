@@ -1,0 +1,129 @@
+// Tête réaliste : données entières, symétriques, et curseurs sans surface retournée.
+const fs=require('fs'),path=require('path'),vm=require('vm'),zlib=require('zlib'),assert=require('assert');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const f=JSON.parse(read('vendor/gnm/visage.json')),b=zlib.gunzipSync(Buffer.from(f.data,'base64'));
+const buf=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),{n,t}=f;let o=0;
+const prendre=(Type,nb)=>{const a=new Type(buf,o,nb);o+=nb*Type.BYTES_PER_ELEMENT;return a};
+const P=prendre(Float32Array,3*n),M=prendre(Float32Array,8*n),I=prendre(Uint32Array,3*t),D=f.reglages.map(()=>prendre(Int16Array,3*n));
+const total=f.brins.reduce((s,q)=>s+q.n*q.k,0),B=prendre(Int16Array,3*total),A=prendre(Uint16Array,total);
+assert(buf.byteLength-o<4,'octets en trop');
+assert(P.every(Number.isFinite)&&M.every(Number.isFinite)&&B.length===3*total);
+assert(I.every(i=>i<n)&&A.every(i=>i<n),'indice hors du maillage');
+assert.strictEqual(new Set(f.reglages.map(r=>r.id)).size,f.reglages.length);
+const normales=p=>{
+ const r=new Float64Array(3*t);
+ for(let i=0;i<t;i++){
+  const [a,c,d]=[3*I[3*i],3*I[3*i+1],3*I[3*i+2]],u=[0,1,2].map(k=>p[c+k]-p[a+k]),v=[0,1,2].map(k=>p[d+k]-p[a+k]);
+  r[3*i]=u[1]*v[2]-u[2]*v[1];r[3*i+1]=u[2]*v[0]-u[0]*v[2];r[3*i+2]=u[0]*v[1]-u[1]*v[0];
+ }
+ return r;
+};
+const N=normales(P);let pire=0,nom='';
+D.forEach((d,i)=>{
+ let bouge=0,cote=0;for(let j=0;j<n;j++){bouge=Math.max(bouge,Math.abs(d[3*j]),Math.abs(d[3*j+1]),Math.abs(d[3*j+2]));cote+=d[3*j]}
+ assert(bouge>100,f.reglages[i].id+' ne change rien');assert(Math.abs(cote/n)<25,f.reglages[i].id+' déplace la tête de côté : '+cote/n);
+ for(const s of [-1,1]){
+  const m=normales(P.map((v,j)=>v+s*2e-6*d[j]));let k=0;
+  for(let j=0;j<t;j++)if(N[3*j]*m[3*j]+N[3*j+1]*m[3*j+1]+N[3*j+2]*m[3*j+2]<0)k++;
+  if(k/t>pire){pire=k/t;nom=f.reglages[i].id}
+ }
+});
+assert(pire<.005,'surface retournée : '+nom+' '+(100*pire).toFixed(2)+' %');
+// Identités : mêmes sommets que la tête, visages de départ tous différents et sans surface retournée.
+const ident=JSON.parse(read('vendor/gnm/identites.json')),E=(b=>new Int16Array(b.buffer,b.byteOffset,3*n*ident.k))(zlib.gunzipSync(Buffer.from(ident.data,'base64')));
+assert.deepStrictEqual([ident.signature,ident.n],[f.signature,n]);
+const forme=z=>{const p=Float64Array.from(P);for(let i=0;i<ident.k;i++){const k=ident.pas*(i?z[i-1]/100:1);for(let j=0;j<p.length;j++)p[j]+=k*E[3*n*i+j]}return p};
+const bases=JSON.parse(read('config/visages.json')).bases,formes=[];assert(new Set(bases.map(b=>b.id)).size===bases.length&&!bases[0].melange);
+for(const b of bases.slice(1)){
+ assert.strictEqual(b.melange.length,ident.k-1,b.id);const p=forme(b.melange),m=normales(p);let k=0;
+ for(let j=0;j<t;j++)if(N[3*j]*m[3*j]+N[3*j+1]*m[3*j+1]+N[3*j+2]*m[3*j+2]<0)k++;assert(k/t<.006,'visage '+b.id+' retourné '+(100*k/t).toFixed(2)+' %');
+ for(const [q,nom] of formes){let d=0;for(let j=0;j<p.length;j++)d+=(p[j]-q[j])**2;assert(Math.sqrt(d/n)>.0025,b.id+' trop proche de '+nom)}
+ formes.push([p,b.id]);
+}
+// Réglages fins : chacun agit, des deux côtés pareil (ou en sens contraire pour l'asymétrie), sans retourner la peau.
+const FIN=vm.runInThisContext('(()=>{'+read('src/web/finesse.js')+';return {FINESSE,REGLAGES_FINS,MORCEAUX,JEUNE_TRAITS,champFin,poserMorceau,poidsMorceau}})()'),oeil=i=>M[8*i+7]>1.5;
+const retourne=e=>{const m=normales(P.map((v,j)=>v+e[j]));let k=0;for(let j=0;j<t;j++)if(N[3*j]*m[3*j]+N[3*j+1]*m[3*j+1]+N[3*j+2]*m[3*j+2]<0)k++;return k/t};
+let pireFin=0,nomFin='';const connus=new Set(f.reglages.map(r=>r.id));
+for(const r of FIN.REGLAGES_FINS){
+ assert(!connus.has(r.id),r.id+' en double');connus.add(r.id);const e=FIN.champFin(r,P,oeil);let bouge=0,x=0;
+ for(let j=0;j<n;j++){bouge=Math.max(bouge,Math.hypot(e[3*j],e[3*j+1],e[3*j+2]));x+=e[3*j]}
+ assert(bouge>.0008&&bouge<.012,r.id+' déplace de '+1000*bouge+' mm');if(r.sens!=='cote')assert(Math.abs(x/n)<5e-5,r.id+' déplace la tête de côté');
+ for(const s of [-1,1]){const k=retourne(e.map(v=>s*v));if(k>pireFin){pireFin=k;nomFin=r.id}}
+}
+assert(pireFin<.006,'réglage fin : '+nomFin+' '+(100*pireFin).toFixed(2)+' %');for(const k in FIN.JEUNE_TRAITS)assert(connus.has(k),'enfance : '+k);
+// Morceaux : le cœur vient de l'autre visage, le reste ne bouge pas.
+let pireMorceau=0;const ecarts=bases.slice(1).map(b=>forme(b.melange).map((v,j)=>v-P[j]));
+for(const m of FIN.MORCEAUX)for(const i of [1,4,9]){
+ const e=Float32Array.from(ecarts[0]),avant=e.slice();FIN.poserMorceau(m,e,ecarts[i],P,oeil);let loin=0,change=0;
+ for(let j=0;j<n;j++){const w=FIN.poidsMorceau(m,1000*P[3*j],1000*P[3*j+1],1000*P[3*j+2]),d=Math.hypot(...[0,1,2].map(k=>e[3*j+k]-avant[3*j+k]));if(w<.0005&&!oeil(j))loin=Math.max(loin,d);change=Math.max(change,d)}
+ assert(loin<1e-6&&change>.001,m.id+' '+loin+' '+change);pireMorceau=Math.max(pireMorceau,retourne(e));
+}
+assert(pireMorceau<.01,'morceau : peau retournée '+(100*pireMorceau).toFixed(2)+' %');
+const deplierPoints=(s=>vm.runInThisContext('('+s.slice(s.indexOf('function deplierPoints'),s.indexOf('const cilsVisage='))+')'))(read('src/web/visage.js'));
+// Pièces de mèches : lisibles, plantées dans le visage, et une seule matière par barbe ou sourcils.
+const pieces=JSON.parse(read('generated/common/meches.json')).pieces;let poils=0;
+assert.deepStrictEqual(pieces,JSON.parse(read('config/meches.json')).pieces,'meches.json à reconstruire');
+for(const p of pieces){
+ const g=JSON.parse(read('generated/common/meches-'+p.id+'.json')),c=zlib.gunzipSync(Buffer.from(g.data,'base64')),nb=g.lots.reduce((s,l)=>s+l.n*l.k,0);
+ assert.strictEqual(g.signature,f.signature,p.id);assert.strictEqual(c.length,4*g.mots);assert(c.length-(8*nb+(g.ombre?n:0)+(g.poils?3*g.lots[0].n:0))<4,p.id+' octets en trop');
+ const d=c.buffer.slice(c.byteOffset,c.byteOffset+c.length),q=deplierPoints(g.lots,new Uint8Array(d,0,6*nb)),a=new Uint16Array(d,6*nb,nb);
+ assert(q.every(Number.isFinite)&&q.some(v=>v),p.id+' points');if(p.kind==='coiffure')assert(p.famille,p.id+' sans famille');
+ assert(a.every(i=>i<n),p.id+' ancre hors du visage');
+ const matieres=[...new Set(g.lots.map(l=>l.lot))].sort().join();assert.strictEqual(matieres,p.kind==='coiffure'?(matieres.includes('duvet')?'cheveux,duvet':'cheveux'):p.kind,p.id);assert(g.lots.every(l=>['fixe','segment','souple',undefined].includes(l.regle)),p.id+' règle inconnue');
+ if(p.kind!=='coiffure'){ // le poil part de la peau et une seule ancre le porte, sauf s'il est souple
+  const k=g.lots[0].k;for(let i=0;i<nb;i+=k){let m=0;for(let j=0;j<3;j++)m+=(q[3*i+j]*1e-5-P[3*a[i]+j])**2;assert(m<.006**2,p.id+' poil loin de la peau');if(g.lots[0].regle!=='souple')for(let j=1;j<k;j++)assert.strictEqual(a[i+j],a[i])}
+ }
+ poils+=g.lots.reduce((s,l)=>s+l.n,0);
+ if(g.poils){ // chaque zone de barbe a assez de poils, et le remplissage en montre de plus en plus
+  const z=new Uint8Array(d,8*nb+(g.ombre?n:0),3*g.lots[0].n),k=[0,0,0,0,0],peu=[0,0,0,0,0];
+  for(let i=0;i<z.length;i+=3){k[z[i]]++;if(z[i+1]<77)peu[z[i]]++}
+  k.forEach((v,i)=>assert(v>400&&peu[i]>.02*v&&peu[i]<.6*v,'zone de barbe '+i+' : '+peu[i]+'/'+v));
+ }
+}
+const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/tete.js')+';return {REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
+const lu=T.lirePersonnage({visage:'simple',traits:{nez_longueur:9,inconnu:1,menton_largeur:'x'},peau:{rousseur:-3,maquillage:.456}},[]);
+assert.deepStrictEqual([lu.visage,{...lu.traits},{...lu.peau}],['simple',{nez_longueur:1},{rousseur:0,maquillage:.46}]);
+T.PIECES.push(...pieces);for(const k in T.POILS)assert(!T.POILS[k]||pieces.some(p=>p.kind===k&&p.id===T.POILS[k]),'départ '+k);
+const mo=T.lirePersonnage({meches:{coiffure:'tresse',sourcils:'naturels',barbe:'tresse',autre:'x'},peau:{barbeLongueur:2}},[]);
+assert.deepStrictEqual([{...mo.meches},{...mo.peau}],[{coiffure:'tresse'},{barbeLongueur:1}]);
+T.BASES.push(...bases);
+const ba=T.lirePersonnage({base:'visage-3',traits:{joues:1},barbeZones:['cou','menton','x']},[]);
+assert.deepStrictEqual([ba.base,[...ba.barbeZones],T.melangeDe(ba)===bases[2].melange,T.melangeDe({})],['visage-3',['menton','cou'],true,null]);
+const mel=T.lirePersonnage({base:'visage-3',melange:[1.4,-900]},[]);assert.deepStrictEqual([mel.base,[...mel.melange]],[undefined,[1,-300]]);
+for(const m of [[],[1,'x'],Array(61).fill(0),'a'])assert(!('melange' in T.lirePersonnage({melange:m},[])));
+// Mode aléatoire : chaque tirage est un personnage valide, relu sans perte, et les tirages ne se répètent pas.
+const pa=read('src/web/personnage.js'),bloc=n=>pa.slice(pa.indexOf('const '+n+'='),pa.indexOf(n==='TEINTES'?'};':']];',pa.indexOf('const '+n+'='))+3);
+const H=vm.runInThisContext('((T,identites)=>{const {REGLAGES,PIECES,POILS,lirePersonnage,IMPLANTATIONS,MOUSTACHES,BARBES,CICATRICES}=T,REGLAGES_FINS=T.REGLAGES_FINS,piecesTete=[],estReel=p=>p.visage!=="simple",$=()=>({}),document={querySelectorAll:()=>[]};'+bloc('TEINTES')+read('src/web/hasard.js')+';return auHasard})')(T,ident);
+const vus=new Set(),vu={implantation:new Set(),moustache:new Set(),barbeForme:new Set(),cicatrice:new Set(),coiffure:new Set()};let barbus=0,enfants=0;
+for(let i=0;i<300;i++){const p=H('tout',T.lirePersonnage({nom:'Léa'},[]));assert.strictEqual(p.nom,'Léa');assert.strictEqual(p.melange.length,ident.k-1);assert(/^#[0-9a-f]{6}$/.test(p.couleurs.peau));assert.deepStrictEqual(JSON.stringify(T.lirePersonnage(JSON.parse(JSON.stringify(p)),[])),JSON.stringify(p));vus.add(p.melange.join());if(p.barbeForme)barbus++;for(const k in vu)vu[k].add(k==='coiffure'?p.meches?.coiffure:p[k]);assert(p.peau.ans>=0&&p.peau.ans<=1&&!('age' in p.peau));if(p.peau.ans<.18){enfants++;assert(!p.barbeForme&&!p.moustache,'enfant barbu')}}
+assert(enfants>25);
+for(const [k,l] of [['implantation',T.IMPLANTATIONS],['moustache',T.MOUSTACHES],['barbeForme',T.BARBES],['cicatrice',T.CICATRICES]])assert(vu[k].size>=l.length-1,'hasard : '+k);assert(vu.coiffure.size>=pieces.filter(p=>p.kind==='coiffure').length-1);
+assert(vus.size===300&&barbus>60&&barbus<175);
+const seul=H('visage',T.lirePersonnage({couleurs:{peau:'#112233'},barbeZones:['menton']},[]));assert.deepStrictEqual([seul.couleurs.peau,[...seul.barbeZones]],['#112233',['menton']]);
+const vide=T.lirePersonnage({base:'autre',barbeZones:'menton'},[]);assert(!('base' in vide)&&!('barbeZones' in vide));
+assert(!('visage' in T.lirePersonnage({},[])));
+console.log('OK '+f.reglages.length+' curseurs de la tête réaliste, '+n+' sommets, '+total+' points de brins, au pire '+(100*pire).toFixed(2)+' % de triangles retournés ('+(nom||'aucun')+')');
+// Implantations : chacune garde une part de cheveux différente, mesurée sur les racines d'une vraie coiffure.
+const racines=id=>{const g=JSON.parse(read('generated/common/meches-'+id+'.json')),c=zlib.gunzipSync(Buffer.from(g.data,'base64')),q=new Int16Array(c.buffer.slice(c.byteOffset,c.byteOffset+c.length)),l=g.lots[0],nb=g.lots.reduce((s,x)=>s+x.n*x.k,0),p=deplierPoints(g.lots,new Uint8Array(q.buffer,0,6*nb));
+ return {R:Array.from({length:l.n},(_,i)=>[0,1,2].map(j=>p[3*i*l.k+j]/100)),z:g.poils?new Uint8Array(c.buffer,c.byteOffset+8*nb+(g.ombre?n:0),3*l.n):null}};
+const ligne=JSON.parse(read('generated/common/meches.json')).ligne,tetes=racines('rase').R,part={};
+for(const q of T.IMPLANTATIONS){const s=tetes.reduce((s,[x,y,z])=>{const a=T.angleTete(x,y),g=q.garde?q.garde(x,y,z):1;assert(g>=0&&g<=1,q.id);return s+(z>T.suite(ligne,a)+T.suite(q.recul,a)?g:0)},0);part[q.id]=s/tetes.length}
+assert(part.naturelle>.8&&part.chauve===0&&part.couronne<.65&&part.avant<part.tempes&&part.tempes<part.naturelle,JSON.stringify(part));
+// Moustaches et barbes : chaque forme montre assez de poils, des deux côtés, et deux formes ne se confondent pas.
+const {R:poil,z:zone}=racines('barbe'),dessins=[];let formesBarbe=0;
+for(const l of [T.MOUSTACHES,T.BARBES]){assert(!l[0].forme);for(const q of l.slice(1)){
+ const on=poil.map(([x,y,z],i)=>q.forme(Math.abs(x),y,z,zone[3*i])>0),nbre=on.filter(Boolean).length,gauche=on.filter((v,i)=>v&&poil[i][0]<0).length;
+ assert(nbre>60,q.id+' : '+nbre+' poils');assert(Math.abs(gauche/nbre-.5)<.12,q.id+' penche');
+ for(const [o,nom] of dessins)assert(on.reduce((s,v,i)=>s+(v!==o[i]),0)>60,q.id+' identique à '+nom);dessins.push([on,q.id]);formesBarbe++;
+}}
+for(const c of T.CICATRICES.slice(1))assert(c.points.length===3&&c.large>0,c.id);
+const im=T.lirePersonnage({implantation:'tempes',moustache:'fine',barbeForme:'bouc',barbeZones:['cou'],cicatrice:'joue',peau:{ans:3}},[]);assert.deepStrictEqual([im.implantation,im.moustache,im.barbeForme,im.barbeZones,im.cicatrice,im.peau.ans],['tempes','fine','bouc',undefined,'joue',1]);
+// Anciennes sauvegardes : 18 ans reste 18 ans, 80 ans devient 50 ans. Morceaux inconnus ignorés.
+assert.deepStrictEqual([0,.5,1].map(age=>10+40*T.lirePersonnage({peau:{age}},[]).peau.ans),[18,49.2,50]);
+assert.deepStrictEqual({...T.lirePersonnage({morceaux:{nez:'visage-3',yeux:'x',autre:'visage-2'}},[]).morceaux},{nez:'visage-3'});assert(!('morceaux' in T.lirePersonnage({morceaux:{}},[])));
+const fx=T.lirePersonnage({implantation:'x',moustache:7,barbeForme:'naturelle',cicatrice:null},[]);assert(!['implantation','moustache','barbeForme','cicatrice'].some(k=>k in fx));
+assert.strictEqual(T.lirePersonnage({barbeZones:['moustache','menton']},[]).moustache,'naturelle','ancienne sauvegarde');
+console.log('OK '+T.IMPLANTATIONS.length+' implantations de cheveux, '+formesBarbe+' formes de moustache et de barbe');
+console.log('OK '+FIN.REGLAGES_FINS.length+' réglages fins (au pire '+(100*pireFin).toFixed(2)+' % retournés, '+nomFin+'), '+FIN.MORCEAUX.length+' morceaux (au pire '+(100*pireMorceau).toFixed(2)+' %)');
+console.log('OK '+bases.length+' visages de départ');
+console.log('OK '+pieces.length+' coiffures, barbes et sourcils, '+poils+' mèches');

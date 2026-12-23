@@ -6,6 +6,8 @@ Double-cliquez sur **index.html** pour lancer le studio hors ligne. Blender est 
 
 Pour essayer les nouveaux sauts, cliquez sur **Ouvrir** et chargez [Sauts et Euler](programmes/Sauts%20et%20Euler.json). Ses trois cases montrent un boucle en reprise directe, un Euler entre flip et Salchow et un pas vers l’Axel. [Deux entrées vers Axel](programmes/Deux%20entrées%20vers%20Axel.json) compare le pas direct et le virage sur le pied gauche. Le menu **Modèle** change la tenue sans interrompre le programme.
 
+Pour refaire votre tête, cliquez sur **Personnage**. Vous pouvez régler sa forme avec des curseurs, puis choisir les couleurs, la coiffure, la barbe et les lunettes. Voir [Personnaliser son personnage](docs/Personnages.md).
+
 ## Composer une séquence chorégraphique
 
 Utilisez **+ ChSq** à côté de **+ Combo**. La proposition de départ dure 21,76 s et reste modifiable. Pour créer votre propre séquence à partir d’une glisse ou d’un saut chorégraphique, ouvrez **Modifier** sur sa case puis cochez **Séquence chorégraphique · ChSq**.
@@ -295,13 +297,15 @@ Pour étudier les appuis, passez en vue **Patins** à **0,25×** et avancez avec
 | Modifier les gestes | [Modules Python](src/figures/) |
 | Modifier le squelette, les contacts et les raccords | [Moteur](src/engine/) |
 | Créer une apparence ou modifier la piste | [Modèles](src/models/) |
+| Personnaliser la tête | [Mode d’emploi](docs/Personnages.md), [curseurs](src/web/tete.js), [pièces](config/tetes.json) et [contrôles](tests/tete.cjs) |
+| Ajouter une coiffure | [Coiffures](src/models/coiffures/), un fichier par coiffure, et [guide](docs/Integration.md#ajouter-une-coiffure-ou-un-curseur) |
 | Modifier les commandes et le rendu | [Interface web](src/web/) |
 | Comprendre le moteur et les quatre types de cases prévus | [Architecture](docs/Architecture.md) |
 | Suivre les étapes, les essais et la prochaine tâche | [Feuille de route](docs/Feuille-de-route.md) |
 | Comparer le catalogue aux programmes réels | [Bilan de compétition 2026-2027](docs/Bilan-competition-2026-2027.md) |
 | Reconstruire et contrôler | [Outils](outils/) et [tests](tests/) |
 
-Les fichiers de **generated/** et **index.html** sont reconstruits à partir des sources. Faites vos changements dans **src/** et **config/**. Le dossier **vendor/** contient Three.js avec sa licence.
+Les fichiers de **generated/** et **index.html** sont reconstruits à partir des sources. Faites vos changements dans **src/** et **config/**. Le dossier **vendor/** contient Three.js avec sa licence, et la tête réaliste tirée de GNM Head (Google, Apache 2.0) avec sa licence et la liste des modifications.
 
 ## Reconstruire depuis le dossier du projet
 

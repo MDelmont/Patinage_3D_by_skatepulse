@@ -352,7 +352,7 @@ $('save').onclick=()=>{
    ids.flat().some(k=>stepKeys.has(k))?9:
    ids.flat().some(k=>info.clips[k].choreo||info.clips[k].holds?.some(h=>isExtension(h.base)))?8:
    ids.flat().some(k=>info.clips[k].holds?.some(h=>styleOf(h.base)))?7:ids.flat().some(k=>info.clips[k].review)?6:sequences.some(hasTransfer)?5:sequences.length?4:ids.flat().some(k=>!Object.hasOwn(library.moves,k))?3:2;
- const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids},null,2)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids,...(estNeutre(perso)?{}:{personnage:{...perso,modele:chosen}})},null,2)],{type:'application/json'}));
  link.href=url;link.download='Programme de patinage.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
 };
 $('open').onclick=()=>$('importer').click();
@@ -362,7 +362,14 @@ $('importer').onchange=async e=>{
   if(file.size>50000)throw Error();
   const obj=JSON.parse(await file.text());
   obj.figures=migrate(obj.figures);if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].includes(obj.version)||obj.version<16&&obj.figures.some(isChSq)||!valid(obj.figures)||!obj.figures.length)throw Error();
-  edit(obj.figures);message('Programme ouvert.');
+  edit(obj.figures);
+  const venu=obj.personnage&&lirePersonnage(obj.personnage,piecesTete);
+  if(venu){
+   const {modele,...reste}=venu;perso=reste;garderPersonnage();
+   if(modele!==chosen&&idsOfModels.includes(modele)){$('skins').value=modele;await $('skins').onchange()}
+   else{await habiller(perso);refreshPosters();draw()}
+  }
+  message(venu?'Programme et personnage ouverts.':'Programme ouvert.');
  }catch{message('Choisissez un fichier JSON enregistré avec Programme libre.')}
 };
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('theatre').requestFullscreen()}catch{message('Plein écran indisponible dans ce navigateur.')}};
@@ -396,7 +403,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.38,1.9);dirty=true};canvas.ondblclick=reset;
 window.addEventListener('keydown',e=>{
- if($('composer').open)return;
+ if($('composer').open||$('personnage').open)return;
  if(e.target.matches('select,input')||e.altKey||e.defaultPrevented)return;
  if(e.ctrlKey||e.metaKey){
   if(e.code==='KeyZ'||e.code==='KeyY'){e.preventDefault();historyStep(e.code==='KeyZ'&&!e.shiftKey)}return;
@@ -405,7 +412,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();jump(time+(e.code==='ArrowRight'?1:-1)*(e.shiftKey?.5:.04))}
 });
 initLibrary();
-initCombos();initModels();edit(ids,-1,false);refreshPosters();draw();tickUI();$('load').remove();
+initCombos();initModels();initPersonnage();edit(ids,-1,false);refreshPosters();draw();tickUI();$('load').remove();
 requestAnimationFrame(animate);
 }
 start().catch(e=>{console.error(e);document.getElementById('load').textContent='La scène 3D ne peut pas démarrer. Ouvrez ce fichier dans Chrome ou Edge avec WebGL activé.'});

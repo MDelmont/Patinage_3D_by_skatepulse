@@ -462,3 +462,62 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
  .poseLine .poseActions{grid-column:1/-1}
  #draft .poseLine select,#draft .poseLine select[data-side]{padding:1px;font-size:11px}
 }
+/* Éditeur de personnage */
+#personnage{width:min(1080px,96vw);height:min(780px,95dvh);max-height:none;padding:0;border:0;border-radius:18px;color:#102c42;overflow:hidden}
+#personnage[open]{display:flex;flex-direction:column}
+#personnage::backdrop{background:#061a30bd;backdrop-filter:blur(4px)}
+#personnage>header,#personnage>footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;height:auto;background:white;color:inherit;border:0;flex:none}
+#personnage>header div{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+#teteHasard{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-right:auto}#teteHasard span{font-size:13px;font-weight:600;color:#17465a}#personnage #tetePrecedent{border-color:transparent}#tetePrecedent:disabled{opacity:.4}
+#personnage>footer{justify-content:flex-end;border-top:1px solid #d5e3e8}
+#personnage h2{font:normal 25px Georgia;margin:0}
+#personnage h3{font-size:14px;margin:0 0 7px}
+#personnage button{border:1px solid #bfd6dc;border-radius:9px;padding:8px 12px;font-size:13px;font-weight:600;color:#17465a;background:white}
+#personnage button:not(:disabled):hover{background:#e6f7f3}
+#personnage button[aria-pressed=true],#personnage #teteAppliquer,#personnage #teteGarder{background:#096963;border-color:#096963;color:white}
+#teteCorps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);flex:1;min-height:0}
+#teteGauche{position:relative;background:linear-gradient(#b9d3df,#e9f2f5)}
+#teteVue{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#teteGauche>div{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+#teteGauche>div button{pointer-events:auto}
+#personnage #teteSeule{position:absolute;top:14px;left:14px}#teteSeule[hidden]{display:none}
+#teteDroite{display:flex;flex-direction:column;min-height:0;border-left:1px solid #d5e3e8}
+#teteOnglets{display:flex;gap:4px;padding:10px 14px;border-bottom:1px solid #d5e3e8}
+#personnage #teteOnglets button{flex:1;padding:8px 4px;border-color:transparent}
+#tetePanneaux{overflow:auto;scrollbar-gutter:stable;flex:1;padding:12px 16px;scrollbar-width:thin}
+#tetePanneaux details{border-bottom:1px solid #e3edf0;padding:3px 0}
+#tetePanneaux summary{font-weight:600;padding:7px 0;cursor:pointer}
+.reglage{display:grid;grid-template-columns:150px 1fr 38px;align-items:center;gap:9px;font-size:13px;min-height:32px}
+.reglage input{width:100%;accent-color:#096963}
+.reglage output{text-align:right;color:#4b6679;font-variant-numeric:tabular-nums}
+#teteCouleurs section,#tetePieces section{margin-bottom:17px}
+.bases{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+#personnage .base{padding:0;overflow:hidden;aspect-ratio:132/150;border-radius:12px;background:linear-gradient(#bfd2de,#e6eef2)}
+.base img{width:100%;height:100%;object-fit:cover;display:block}
+#personnage .base[aria-pressed=true]{background:linear-gradient(#bfd2de,#e6eef2);outline:3px solid #096963;outline-offset:1px}
+.zonesBarbe{margin:10px 0 6px;font-size:13px}.zonesBarbe span{color:#4b6679;margin-right:4px}
+.choixImages{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}.choixImages.larges{grid-template-columns:repeat(3,1fr)}
+#personnage .choixImage{padding:0;overflow:hidden;border-radius:11px;background:linear-gradient(#bfd2de,#e6eef2);display:flex;flex-direction:column;color:#17465a}
+.choixImage img{width:100%;aspect-ratio:1;object-fit:cover;display:block;opacity:0;transition:opacity .15s}.larges .choixImage img{aspect-ratio:132/84}.choixImage img.prete{opacity:1}
+.choixImage span{display:block;flex:1;width:100%;padding:4px 3px 5px;font-size:11.5px;line-height:1.15;font-weight:600;background:white}
+#personnage .choixImage[aria-pressed=true]{outline:3px solid #096963;outline-offset:1px;background:linear-gradient(#bfd2de,#e6eef2)}#personnage .choixImage[aria-pressed=true] span{background:#096963;color:white}
+#tetePanneaux .aide{margin:2px 0 8px;font-size:12px;color:#4b6679}
+.pastilles,.choixPiece,.barreTete{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#personnage .pastille{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #9fb9c3}
+#personnage input.choisie,#personnage .pastille[aria-pressed=true]{box-shadow:0 0 0 3px #096963}
+.pastilles input{width:38px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+.choixPiece label{font-size:13px;margin-right:12px}
+.nomPerso{display:flex;gap:8px;align-items:center;font-size:13px}
+.nomPerso input{flex:1;min-width:0;padding:9px;border:1px solid #bfd6dc;border-radius:8px;font:inherit}
+#teteListe{margin:14px 0}
+.rangPerso{display:flex;gap:7px;align-items:center;padding:7px 0;border-bottom:1px solid #e3edf0}
+.rangPerso strong{flex:1;overflow-wrap:anywhere}
+@media(max-width:760px){
+ #personnage{width:100vw;height:100dvh;max-width:none;border-radius:0}
+ #teteCorps{grid-template-columns:1fr;grid-template-rows:38dvh minmax(0,1fr)}
+ #teteDroite{border-left:0}
+ .reglage{grid-template-columns:128px 1fr 36px}
+ #personnage>header{padding:9px 13px}#personnage h2{font-size:20px}
+ #personnage button{padding:8px 9px;font-size:12px}
+ #personnage>footer{flex-wrap:wrap}#teteHasard{flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#teteHasard>*{flex:none}
+}

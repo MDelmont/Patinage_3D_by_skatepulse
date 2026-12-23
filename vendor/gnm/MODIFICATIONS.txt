@@ -1,0 +1,9 @@
+Ce studio contient une version modifiée de GNM Head 4.0, de Google.
+Source : https://github.com/google/GNM (fichier gnm_head.npz), licence Apache 2.0.
+
+Modifications, faites par outils/visage.py le 23 décembre 2026 :
+maillage réduit et mis à l'échelle du squelette, cou affiné et coupé sous le col,
+forme de départ changée, 253 composantes statistiques remplacées par 30 curseurs,
+masques de peau, cheveux, sourcils et cils ajoutés. Le résultat est visage.json, et identites.json pour composer d’autres visages.
+
+This is a modified version of GNM Head 4.0 by Google, under the Apache License 2.0.

@@ -3,6 +3,29 @@ import bpy
 from math import cos,sin,pi,exp,sqrt,asin,atan2
 from mathutils import Vector
 
+# z, largeur, avancée, occiput. Interpolation cubique.
+shape=[(-25,1,-71,-69),(-23,12,-79,-54),(-15,27,-85,-19),(-3,44,-88,15),(10,56,-90,47),(24,64,-91,71),(39,70,-92,84),(51,75,-94,92),(65,78,-94,98),(80,78,-93,101),(96,78,-96,102),(115,77,-95,99),(134,74,-90,94),(151,67,-80,86),(167,57,-67,75),(181,41,-49,59),(190,24,-29,38),(194,1,1,3)]
+def section(z):
+    i=0
+    while i<len(shape)-2 and shape[i+1][0]<z: i+=1
+    a,b,c,d=shape[max(0,i-1)],shape[i],shape[i+1],shape[min(len(shape)-1,i+2)]
+    t=(z-b[0])/(c[0]-b[0])
+    return tuple(b[k]+.5*t*(c[k]-a[k]+t*(2*a[k]-5*b[k]+4*c[k]-d[k]+t*(3*b[k]-a[k]-3*c[k]+d[k]))) for k in (1,2,3))
+def g(x,y):return exp(-x*x-y*y)
+def relief(x,z):
+    x=abs(x)
+    return (10*g(x/10,(z-62)/27)+12*g(x/11,(z-42)/9)+6*g((x-10)/6,(z-38)/6)
+        -6*g((x-34)/20,(z-74)/12)+3*g((x-44)/21,(z-54)/15)
+        +2.6*g((x-32)/23,(z-93)/8)+2.5*g(x/23,(z-16)/12)+2*g(x/17,(z+12)/8))
+def face(a,z):
+    w,f,b=section(z)
+    x=w*sin(a)
+    y=(b+f)/2-(b-f)/2*cos(a)
+    if cos(a)>0:
+        y-=relief(x,z)
+        y-=7.5*sin(a)**2*cos(a)*exp(-((z-68)/62)**2)
+    return x,y,z
+
 def build_head(parent):
     def mat(name,h,rough=.42,metal=0):
         m=bpy.data.materials.new(name)
@@ -62,28 +85,6 @@ def build_head(parent):
             b=t.cross(a)
             return c+(r(v) if callable(r) else r)*(a*cos(2*pi*u)+b*sin(2*pi*u))
         grid(name,m,tube,w,n)
-    # z, largeur, avancée, occiput. Interpolation cubique.
-    shape=[(-25,1,-71,-69),(-23,12,-79,-54),(-15,27,-85,-19),(-3,44,-88,15),(10,56,-90,47),(24,64,-91,71),(39,70,-92,84),(51,75,-94,92),(65,78,-94,98),(80,78,-93,101),(96,78,-96,102),(115,77,-95,99),(134,74,-90,94),(151,67,-80,86),(167,57,-67,75),(181,41,-49,59),(190,24,-29,38),(194,1,1,3)]
-    def section(z):
-        i=0
-        while i<len(shape)-2 and shape[i+1][0]<z: i+=1
-        a,b,c,d=shape[max(0,i-1)],shape[i],shape[i+1],shape[min(len(shape)-1,i+2)]
-        t=(z-b[0])/(c[0]-b[0])
-        return tuple(b[k]+.5*t*(c[k]-a[k]+t*(2*a[k]-5*b[k]+4*c[k]-d[k]+t*(3*b[k]-a[k]-3*c[k]+d[k]))) for k in (1,2,3))
-    def g(x,y):return exp(-x*x-y*y)
-    def relief(x,z):
-        x=abs(x)
-        return (10*g(x/10,(z-62)/27)+12*g(x/11,(z-42)/9)+6*g((x-10)/6,(z-38)/6)
-            -6*g((x-34)/20,(z-74)/12)+3*g((x-44)/21,(z-54)/15)
-            +2.6*g((x-32)/23,(z-93)/8)+2.5*g(x/23,(z-16)/12)+2*g(x/17,(z+12)/8))
-    def face(a,z):
-        w,f,b=section(z)
-        x=w*sin(a)
-        y=(b+f)/2-(b-f)/2*cos(a)
-        if cos(a)>0:
-            y-=relief(x,z)
-            y-=7.5*sin(a)**2*cos(a)*exp(-((z-68)/62)**2)
-        return x,y,z
     def front(x,z,out=.5):
         _,y,_=face(asin(x/section(z)[0]),z)
         return x,y-out,z

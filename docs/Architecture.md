@@ -34,6 +34,16 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | generated/ | Données communes, modèles, figures et raccords séparés en JSON |
 | src/web/path.js et pose.js | Placement du parcours puis interpolation des poses |
 | src/web/scene.js, camera.js, traces.js, avatars.js | Rendu, caméras, sillons et changement de modèle |
+| src/models/zones.py | Nom de chaque zone des modèles : peau, iris, cheveux, lèvres, bijoux |
+| src/models/coiffures/, src/models/visage/ et config/tetes.json | Coiffures, barbes et lunettes, exportées séparément |
+| src/web/tete.js | Déformation de la tête, couleurs et réunion des pièces |
+| src/web/personnage.js | Éditeur, aperçu et enregistrement du personnage |
+| src/web/hasard.js | Tirage au hasard d'un visage, des couleurs, des poils, de l'âge |
+| src/web/implantations.js | Implantations des cheveux, formes de moustache et de barbe |
+| src/web/physique.js et cheveux.js | Mouvement des cheveux : calcul seul, puis lien avec la lecture |
+| src/web/finesse.js | Réglages fins, asymétrie, morceaux de visage, proportions d'enfant |
+| src/web/rides.js, src/web/marques.js | Âge, grains de beauté, cicatrices |
+| src/web/vignettes.js | Images des choix dans l'éditeur |
 | src/web/library.js et combos.js | Sélection des rotations et découpage des sauts dans une case |
 | src/web/interface.js et startup.js | Commandes, chargement des données et programmes |
 | outils/pack.py | Assemblage du lecteur autonome index.html |
@@ -213,6 +223,12 @@ Cette première version propose treize bases, dont l’arabesque, les neuf gliss
 - `src/web/chSequence.js` gère les mouvements, les raccords et la barre temporelle. Chaque pas inséré part de la carre précédente. Les propositions qui rejoignent aussi l’entrée suivante sont affichées en premier. La durée inclut toutes les poses, avec une seule image partagée à chaque jonction. Le calcul du temps de liaison inclut les pas explicites et les raccords automatiques.
 - `cellMoves` donne au moteur la liste ordonnée de la case. Le placement et les raccords utilisent les mêmes profils que le combo libre. L’arabesque conserve son profil propre et sa tenue d’origine. Les 340 raccords, les modèles et les gestes de base restent inchangés.
 - `course.js` calcule le trajet dans le programme complet. Les temps des boutons partent du début de la case. En édition, ils renvoient à la ligne choisie. En lecture, ils placent le curseur au milieu du geste ou au sommet du saut. **Revoir** s’arrête à la dernière image précédant la liaison externe.
+
+## Forme de la tête
+
+La tête suit un seul os. Sa forme peut donc changer sans toucher aux animations. Chaque curseur est une fonction de déplacement continue, appliquée à tous les points de la tête. Yeux, sourcils, oreilles, cheveux, barbe et lunettes suivent donc le visage. Les curseurs s’additionnent : quand l’un bouge, seule sa part est recalculée. Sans réglage, les données de Lagon et Grenat restent identiques.
+
+Le fichier d’un programme peut contenir un champ `personnage`, facultatif. Une valeur inconnue est écartée à la lecture. Le [test de la tête](../tests/tete.cjs) contrôle l’absence de repli de la peau et les assemblages.
 
 ## Programmes enregistrés
 

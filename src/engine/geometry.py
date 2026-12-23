@@ -1,7 +1,9 @@
 from rig import *
 import numpy as np
 names=NAMES
-def geo(items,bones=True):
+def geo(items,bones=True,zone=None):
+    """Sommets et triangles. zone(objet, matière) nomme chaque plage de sommets."""
+    runs=[]
     points=[];triangles=[]
     for ob,fixed in items:
         if ob.type!='MESH':continue
@@ -28,7 +30,12 @@ def geo(items,bones=True):
                         b=groups[1][1] if len(groups)>1 else a
                     else:a=b=0;f1=1
                     table[key]=len(points)
+                    if zone:
+                        z=zone(ob,me.materials[p.material_index])
+                        if runs and runs[-1][0]==z:runs[-1][1]+=1
+                        else:runs.append([z,1])
                     points.append((*q,*n,*slots[p.material_index],a,b,f1))
                 f.append(table[key])
             for i in range(2,len(f)):triangles.extend((f[0],f[i-1],f[i]))
-    return np.asarray(points,dtype='<f4'),np.array(triangles,dtype='<u4')
+    arrays=np.asarray(points,dtype='<f4'),np.array(triangles,dtype='<u4')
+    return (arrays,runs) if zone else arrays

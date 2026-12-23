@@ -29,6 +29,13 @@ async function unpack(file){
  const coords=new Float32Array(buf,0,len),tri=new Uint32Array(buf,4*len,index);
  if(!coords.every(Number.isFinite)||!tri.every(i=>i<len/15))throw Error('Géométrie invalide');
  for(let i=12;i<len;i+=15)for(let k=i;k<=i+1;k++)if(!Number.isInteger(coords[k])||coords[k]<0||coords[k]>=info.names.length||coords[i+2]<0||coords[i+2]>1.001)throw Error('Poids invalides');
+ const g=geometrie(coords,tri);
+ // Plages de sommets nommées : peau, iris, cheveux… Voir src/models/zones.py.
+ g.userData.zones=file.zones||[['',len/15]];
+ if(g.userData.zones.reduce((n,z)=>n+z[1],0)!==len/15)throw Error('Zones invalides');
+ return g;
+}
+function geometrie(coords,tri){
  const array=new T.InterleavedBuffer(coords,15),g=new T.BufferGeometry();
  ['position','normal','tint','finish','joints'].forEach((a,i)=>g.setAttribute(a,new T.InterleavedBufferAttribute(array,3,i*3)));
  g.setIndex(new T.BufferAttribute(tri,1));return g;

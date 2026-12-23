@@ -15,7 +15,7 @@ function refreshPosters(buttons=document.querySelectorAll('.choice')){
   }
   const target=new V(-side*Math.sin(angle),side*Math.cos(angle),height);
   preview.position.copy(target).addScaledVector(new V(Math.cos(angle),Math.sin(angle),.10),dist*1.14);
-  preview.lookAt(target);renderer.render(scene,preview);
+  preview.lookAt(target);preview.updateMatrixWorld();visagePiste.animer(null);visagePiste.preparer(preview,200);renderer.render(scene,preview);
   b.querySelector('img').src=canvas.toDataURL('image/jpeg',.91);
  }
  changed=dirty=true;
@@ -24,11 +24,12 @@ function initModels(){
  const list=$('skins');
  for(const k of idsOfModels)list.add(new Option(assets[k].name,k));
  list.value=chosen;
+ habiller(perso).then(()=>{refreshPosters();draw()}).catch(e=>{console.error(e);message('Le personnage enregistré ne peut pas être affiché.')});
  list.onchange=async()=>{
   list.disabled=true;
   try{
-   const next=await unpack(assets[list.value]),old=actor.geometry;
-   actor.geometry=mirror.geometry=next;old.dispose();chosen=list.value;
+   const next=await unpack(assets[list.value]),old=modeleBrut;
+   modeleBrut=next;await habiller(perso);old.dispose();chosen=list.value;
    refreshPosters();draw();
    try{localStorage.setItem('patinage.studio.skin',chosen)}catch{}
   }catch(e){console.error(e);list.value=chosen;message('Modèle incompatible')}

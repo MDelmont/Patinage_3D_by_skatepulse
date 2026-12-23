@@ -1,0 +1,14 @@
+{
+  "pieces": [
+    {"id": "queue", "kind": "coiffure", "name": "Queue de cheval", "fn": "queue.build"},
+    {"id": "tresse", "kind": "coiffure", "name": "Tresse", "fn": "tresse.build"},
+    {"id": "court", "kind": "coiffure", "name": "Court", "fn": "court.build"},
+    {"id": "carre", "kind": "coiffure", "name": "Carré", "fn": "carre.build"},
+    {"id": "boucles", "kind": "coiffure", "name": "Boucles", "fn": "boucles.build"},
+    {"id": "barbe-courte", "kind": "barbe", "name": "Barbe courte", "fn": "barbe.courte"},
+    {"id": "barbe-pleine", "kind": "barbe", "name": "Barbe pleine", "fn": "barbe.pleine"},
+    {"id": "moustache", "kind": "barbe", "name": "Moustache", "fn": "barbe.moustache"},
+    {"id": "lunettes-rondes", "kind": "lunettes", "name": "Rondes", "fn": "lunettes.rondes"},
+    {"id": "lunettes-carrees", "kind": "lunettes", "name": "Rectangulaires", "fn": "lunettes.carrees"}
+  ]
+}
