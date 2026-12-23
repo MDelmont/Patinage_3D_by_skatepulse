@@ -47,9 +47,9 @@ Pour ajouter un réglage fin : une ligne dans `finesse.js` (centre, étendue et 
 
 ![Les vingt formes d'yeux](images/yeux.jpg)
 
-Vingt nez et vingt formes d'yeux, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. **Taille** et **Épaisseur du nez**, et **Taille des yeux**, sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe.
+Vingt nez et vingt formes d'yeux, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. **Taille** et **Épaisseur du nez**, et **Taille des yeux**, sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
 
-Pour ajouter un nez ou des yeux : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`.
+Pour ajouter un nez ou des yeux : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`. Le test refuse deux formes trop proches (moins de 0,8 mm d'écart moyen).
 
 ### Iris à plusieurs couleurs
 

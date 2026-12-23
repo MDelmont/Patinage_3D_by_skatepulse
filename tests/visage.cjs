@@ -64,11 +64,13 @@ for(const r of FIN.REGLAGES_FINS){if(r.sens)continue;const e=FIN.champFin(r,P,oe
 let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
 const idsFormes=[...FIN.FORMES_NEZ,...FIN.FORMES_YEUX].map(q=>q.id);assert.strictEqual(new Set([...idsFormes,...bases.map(b=>b.id)]).size,idsFormes.length+bases.length);
 for(const [id,liste] of Object.entries(FIN.FORMES_TYPEES)){
- const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[];
+ const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[],[lx,z0,lz]=id==='yeux'?[20,87,11]:[16,55,24];
+ // Écart moyen entre deux formes, sur la peau que l'on voit.
+ const vus=[...Array(n).keys()].filter(i=>!oeil(i)&&P[3*i+1]<-.08&&((Math.abs(1000*P[3*i])-m.c[0])/lx)**2+((1000*P[3*i+2]-z0)/lz)**2<1);assert(vus.length>300);
  for(const q of liste){
   for(const k in q.traits)assert(connus.has(k),q.id+' : '+k);assert(q.zones.length||Object.keys(q.traits).length,q.id+' vide');
   const autre=FIN.champForme(q,moyen,champ,P,oeil);assert(autre.every(Number.isFinite),q.id);
-  for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(let j=0;j<n;j++)d=Math.max(d,Math.hypot(e[3*j]-a[3*j],e[3*j+1]-a[3*j+1],e[3*j+2]-a[3*j+2]));assert(d>.0008,q.id+' trop proche de '+nom+' '+1000*d)}faites.push([e,q.id])}}
+  for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(const j of vus)for(let k=0;k<3;k++)d+=(e[3*j+k]-a[3*j+k])**2;d=1000*Math.sqrt(d/vus.length);assert(d>.8,q.id+' trop proche de '+nom+' '+d.toFixed(2)+' mm')}faites.push([e,q.id])}}
  }
 }
 assert(pireForme<.01,'forme typée : '+nomForme+' '+(100*pireForme).toFixed(2)+' %');

@@ -187,7 +187,7 @@ function raccourcir(b,f){
 }
 // Réglages fins et morceaux : calculés une seule fois, à la première utilisation.
 const champsFins={},morceauxPrets={},globeVisage=i=>visage.masques[8*i+7]>1.5;
-const VISAGE_MOYEN=[],champReglage=id=>{
+const VISAGE_MOYEN=[],RIEN=new Float32Array(3*visage.n),champReglage=id=>{
  const i=visage.reglages.findIndex(r=>r.id===id);if(i>=0)return Float32Array.from(visage.deltas[i],v=>v*2e-6);
  return champsFins[id]=champsFins[id]||champFin(REGLAGES_FINS.find(r=>r.id===id),visage.repos,globeVisage);
 };
@@ -198,7 +198,7 @@ const autourYeux=visage.yeux.map(({centre:[x,y,z],rayon})=>{
  const milieu=p=>{const c=[0,0,0];for(const i of globe)for(let k=0;k<3;k++)c[k]+=p[3*i+k]/globe.length;return c},m=milieu(p);
  // Centre et rayon du globe déplacé ou agrandi.
  const placer=q=>{const c=milieu(q);let a=0,b=0;for(const i of globe)for(let k=0;k<3;k++){a+=(q[3*i+k]-c[k])**2;b+=(p[3*i+k]-m[k])**2}const e=Math.sqrt(a/b);return {c:c.map((v,k)=>v+([x,y,z][k]-m[k])*e),r:rayon*e}};
- return {peau,placer};
+ return {cote:Math.sign(x),haut:z,peau,placer};
 });
 function degagerYeux(e,avant){
  const n=e.length,p=visage.repos,A=new Float32Array(n),B=new Float32Array(n);for(let j=0;j<n;j++){A[j]=p[j]+avant[j];B[j]=p[j]+e[j]}
@@ -212,6 +212,22 @@ function degagerYeux(e,avant){
  return e;
 }
 const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const moyen=Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
+// Quand un pli recouvre le bord de la paupière, les cils du haut repartent du devant du pli.
+// q : points des cils. e : visage en cours. avant : visage dont les cils sont déjà bien placés.
+function sortirCils(q,b,e,avant){
+ const p=visage.repos,saillie=(peau,i,d)=>{ // peau devant la racine i, juste au-dessus d'elle
+  const x=p[3*i]+d[3*i],y=p[3*i+1]+d[3*i+1],z=p[3*i+2]+d[3*i+2];let m=0;
+  for(const j of peau){const h=p[3*j+2]+d[3*j+2]-z,l=Math.abs(p[3*j]+d[3*j]-x);if(l<.0028&&h>-.0025&&h<.0022){const s=(y-p[3*j+1]-d[3*j+1])*(1-(l/.0028)**2);if(s>m)m=s}}
+  return m;
+ };
+ for(const {cote,haut,peau} of autourYeux){
+  const cils=b.brins.map((c,n)=>({...c,n,i:b.anc[c.v]})).filter(c=>Math.sign(c.x)===cote&&c.z>1000*haut),vus={};
+  for(const c of cils)c.s=vus[c.i]=vus[c.i]??Math.min(.006,Math.max(0,saillie(peau,c.i,e)-saillie(peau,c.i,avant)));
+  if(!cils.some(c=>c.s>.0002))continue;
+  // Lissé le long de la paupière : la rangée reste une ligne.
+  for(const c of cils){let s=0,t=0;for(const a of cils){const w=Math.exp(-(((a.x-c.x)/2.2)**2));s+=w*a.s;t+=w}const d=s/t;for(let k=0;k<2*c.k;k++)q[3*(c.v+k)+1]-=d}
+ }
+}
 let versionVisage=0;
 function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
  versionVisage++;
@@ -234,6 +250,7 @@ function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
   }
   if(l===1)for(let i=0;i<b.anc.length;i++)for(let k=0;k<3;k++)q.array[3*i+k]=m[3*i+k]+e[3*b.anc[i]+k];
   else for(let i=0;i<b.anc.length;i++)for(let k=0;k<3;k++){const o=m[3*b.pied[i]+k];q.array[3*i+k]=o+(m[3*i+k]-o)*l+e[3*b.anc[i]+k]}
+  if(lot==='cils'&&(avant||morceaux?.yeux))sortirCils(q.array,b,e,morceaux?.yeux?RIEN:avant);
   assouplir(b,q.array,m,e);q.needsUpdate=true;
  }
 }
