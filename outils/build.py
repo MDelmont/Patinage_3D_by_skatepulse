@@ -5,15 +5,16 @@ import numpy as np
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 W=ROOT/'src'
-sys.path[:0]=[str(ROOT/'outils'),str(W/'engine'),str(W/'figures'),str(W/'models')]
+sys.path[:0]=[str(ROOT/'outils'),str(W/'engine'),str(W/'figures'),str(W/'models'),str(W/'models'/'coiffures'),str(W/'models'/'visage')]
 from rig import *
 from transitions import Anchor, Bridge, convert, side, vflat, unpack
 from geometry import geo
 from figure import build
 from rink import build_rink
+from zones import zone
 from contacts import sample
 from basses import KNEE, FLANK
-import pack, catalogue, appuis_pirouettes, positions, footwork, envol, cambree, extensions, appuis_pas, appuis_glisses
+import coiffer, pack, catalogue, appuis_pirouettes, positions, footwork, envol, cambree, extensions, appuis_pas, appuis_glisses
 from functools import partial
 from reprises import Reprise
 B=ROOT/'generated'
@@ -34,7 +35,10 @@ def resolve(text):
     mod,name=text.rsplit('.',1)
     return getattr(importlib.import_module(mod),name)
 def geometry(k,parts,meta):
-    arrays=geo(parts,k!='rink')
+    if k=='rink':arrays=geo(parts,False)
+    else:
+        arrays,runs=geo(parts,True,zone)
+        meta=dict(meta,zones=runs)
     assert all(np.isfinite(a).all() for a in arrays)
     if k!='rink':
         v=arrays[0][:,12:]
@@ -59,6 +63,16 @@ def meshes():
         if 'template' in opts and i==0:
             bpy.context.preferences.filepaths.save_version=0
             bpy.ops.wm.save_as_mainfile(filepath=str(W/'models'/'Gabarit.blend'),compress=True)
+    pieces=json.loads(pack.read('config/tetes.json'))
+    for piece in pieces['pieces']:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        details=collection('Tête')
+        head=bpy.data.objects.new('Tête',None);details.objects.link(head)
+        resolve(piece['fn'])(head)
+        bpy.context.view_layer.update()
+        geometry('piece-'+piece['id'],[(ob,'Tête') for ob in head.children],{k:piece[k] for k in ('id','name','kind')})
+    save('tetes',pieces)
+    coiffer.tout()
 def state(k):
     assert len(k)==3 and k[0] in 'LR' and k[1] in 'FB' and k[2] in 'OI'
     return tuple(1 if c in 'LFO' else -1 for c in k)

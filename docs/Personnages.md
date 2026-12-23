@@ -1,0 +1,243 @@
+# Personnaliser son personnage
+
+23 décembre 2026. **La tête est faite** : forme, couleurs, coiffures, barbes et lunettes. La tenue et la morphologie du corps restent à réaliser. La première partie explique l'éditeur, la seconde est l'étude de départ.
+
+## Essai : la tête réaliste
+
+![En haut à gauche l’ancienne tête, puis la nouvelle avec plusieurs réglages](images/visage-realiste.jpg)
+
+Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 49 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
+
+| Élément | Fichier |
+|---|---|
+| Fabrication à partir du modèle de Google | `outils/visage.py` |
+| Peau, yeux, cheveux, ombres | `src/web/visage.js` |
+| Données et licence | `vendor/gnm/` |
+| Coiffures, barbes et sourcils | `src/models/meches/`, un fichier par coiffure, listés dans `config/meches.json` |
+| Outils communs aux mèches | `src/models/meches/atelier.py`, `outils/coiffer.py` |
+| Implantations des cheveux, formes de moustache et de barbe | `src/web/implantations.js` |
+| Réglages fins, asymétrie, morceaux, enfance | `src/web/finesse.js` |
+| Formes typées : contour, nez, yeux, bouche, menton, oreilles | `src/web/formes.js` |
+| Motifs et mélanges de l'iris | `src/web/iris.js` |
+| Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
+| Rides et effets de l'âge | `src/web/rides.js` |
+| Cicatrices | `src/web/marques.js` |
+| Vignettes de l'éditeur | `src/web/vignettes.js` |
+| Contrôles | `tests/visage.cjs` |
+
+### Visages de départ
+
+![Les douze visages de départ, en forme seule](images/visages-depart.jpg)
+
+Douze visages à choisir sur image, sans homme ni femme. Ce sont de vraies identités du modèle de Google, pas des variantes d'un même visage : 60 composantes, soit 98,7 % des différences entre têtes, rangées dans `vendor/gnm/identites.json`. Les vignettes et l'onglet **Forme** montrent la **forme seule** : tête chauve, sans poils ni couleurs. Le bouton **Forme seule** de l'aperçu remet les cheveux et les couleurs. Les curseurs s'ajoutent au visage choisi. Les yeux gardent une ouverture minimale. Pour ajouter un visage : une ligne de 60 nombres dans `config/visages.json`, puis `outils/pack.py`. Un personnage exporté contient ses 60 nombres sous le nom `melange`.
+
+### Morceaux, réglages fins et asymétrie
+
+![Le choix par morceaux dans l’onglet Forme](images/morceaux.jpg)
+
+**Morceau par morceau** : la forme du visage a ses propres vignettes ; yeux, nez, bouche, mâchoire, menton, oreilles, crâne et front se prennent chacun sur un des douze visages. Un point signale un morceau changé, **Le mien** l'enlève. Le morceau est posé là où le visage en cours l'attend, avec des bords fondus. Il est enregistré sous le nom `morceaux`.
+
+Les groupes **· détails** affinent yeux, nez, bouche, joues, menton et oreilles : pli et chute de la paupière, coins des yeux, bout du nez, narines, arc de Cupidon, coins de la bouche, fossette… **Sourcils** règle hauteur, courbe, pente et écartement. **Asymétrie** agit sur un seul sens : nez dévié, sourcil plus haut, sourire en coin, mâchoire décalée. Le mode au hasard en ajoute un peu, car aucun visage n'est parfaitement symétrique.
+
+Pour ajouter un réglage fin : une ligne dans `finesse.js` (centre, étendue et déplacement en millimètres), puis `outils/pack.py`. Rien à refabriquer.
+
+### Formes typées
+
+![Les vingt formes de visage](images/contours.jpg)
+
+![Les vingt nez](images/nez.jpg)
+
+![Les vingt formes d'yeux](images/yeux.jpg)
+
+![Les dix-huit bouches](images/bouches.jpg)
+
+![Les dix-huit mentons](images/mentons.jpg)
+
+![Les dix-huit oreilles](images/oreilles.jpg)
+
+Vingt formes de visage, vingt nez, vingt formes d'yeux, dix-huit bouches, dix-huit mentons et dix-huit oreilles, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. Le contour, le menton et les oreilles typés, eux, modifient ceux du visage en cours (`ajoute` dans `MORCEAUX`) : ils suivent ainsi chaque tête. L'intérieur de la bouche recule alors un peu, et le test vérifie qu'il ne traverse la joue sur aucun des douze visages. **Taille** et **Épaisseur du nez**, **Taille des yeux**, **Taille de la bouche**, **Épaisseur des lèvres**, **Taille** et **Épaisseur du menton**, **Longueur** et **Largeur du visage**, **Taille des oreilles** et **Épaisseur du bord** sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
+
+Pour ajouter une forme : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`. Le test refuse deux formes trop proches (moins de 0,8 mm d'écart moyen pour un nez ou des yeux, 0,8 mm pour un contour, 0,6 mm pour une bouche, un menton ou des oreilles).
+
+### Iris à plusieurs couleurs
+
+![Mélanges, motifs, tailles et yeux différents](images/iris.jpg)
+
+Dans **Couleurs › Yeux** : une couleur principale, une deuxième couleur dessinée selon le motif (dégradé, couronne, rayons, taches, secteur) et un bord. Dix mélanges sont prêts. **Yeux différents** règle chaque œil à part ; gauche et droite sont ceux du personnage. Enregistré sous les noms `iris` et `irisDroit`.
+
+Pour ajouter un mélange : une ligne dans `iris.js`. Un nouveau motif demande aussi son dessin dans `melangeIris`, dans `visage.js`.
+
+### Au hasard
+
+![Douze personnages tirés au hasard](images/visages-hasard.jpg)
+
+En bas de l'éditeur : **Tout**, **Visage**, **Couleurs**, **Âge et peau** ou **Cheveux et barbe**. **Précédent** revient en arrière. Forme, couleurs, coiffure, implantation, barbe et âge sont tirés séparément. Tout est dans `src/web/hasard.js`.
+
+### Coiffures, barbes et sourcils
+
+![Les quarante-deux coiffures](images/coiffures.jpg)
+
+| Élément | Choix |
+|---|---|
+| Coiffures courtes | Courte, rasée, pixie, dégradé texturé, dégradé bouclé, banane, raie de côté, gominée, rideau, brosse, crête, mulet |
+| Coiffures lâchées | Carré, longue, boucles, carré à frange, mi-long ondulé, longue ondulée, frange rideau, papillon, coupe loup, demi-queue, demi-chignon |
+| Coiffures attachées | Chignon, queue de cheval, tresse, chignon bas, deux chignons, queue basse, couettes, deux nattes, natte africaine, couronne tressée |
+| Coiffures texturées | Afro, tresses collées, afro court, plateau, pompon afro, nœuds bantous, vanilles, locks, tresses libres |
+| Implantation des cheveux | Naturelle, droite, arrondie, en pointe, en cœur, front haut, tempes dégarnies, front dégarni, sommet clairsemé, couronne, chauve. Hauteur du front et densité réglables |
+| Sourcils et cils | Naturels, droits épais, arqués fins, avec épaisseur et densité. Cils réglables |
+| Moustache | Naturelle, fine, brosse, chevron, guidon, tombante, avec sa longueur |
+| Barbe | Mouche, bouc étroit, bouc, en pointe, ancre, collier fin, collier, favoris, favoris larges, joues et cou, complète, ou zones cochées à la main. Longueur, hauteur sur les joues, remplissage, contour |
+
+Chaque choix a une **vignette**, dessinée sur le personnage en cours avec ses couleurs. Elles se refont seules après un réglage.
+
+![L’onglet Cheveux avec ses vignettes](images/vignettes.jpg)
+
+![Moustaches et barbes](images/barbes.jpg)
+
+![Les onze implantations de cheveux](images/implantations.jpg)
+
+**Implantation et coiffure sont indépendantes.** Une implantation est une règle qui dit quels cheveux garder, selon l'endroit où ils sont plantés. Elle marche donc avec toutes les coiffures. Pour en ajouter une : une ligne dans `implantations.js`, avec le recul de la lisière en millimètres selon l'angle autour de la tête. Une forme de barbe s'ajoute de la même façon. Aucune fabrication n'est nécessaire, seulement `outils/pack.py`.
+
+La barbe est une seule pièce, `barbe.py` : chaque poil connaît sa zone, son rang de remplissage et sa distance à la ligne de joue. Le lecteur montre les poils demandés et ombre la peau dessous. À longueur zéro, il ne reste que l'ombre. Seul le guidon a sa propre pièce, `guidon.py`. Une barbe très longue en demanderait une aussi.
+
+### Âge et peau
+
+![La même tête à 10, 14, 20, 35 et 50 ans](images/ages.jpg)
+
+Le curseur **Âge** va de 10 à 50 ans. De 10 à 18 ans, il donne des proportions d'enfant qui s'effacent peu à peu : yeux plus grands, nez et menton plus courts, joues plus rondes, cou plus fin. La barbe pousse entre 14 et 17 ans. Après 18 ans, il agit ensemble sur la peau (rides, taches, grain), la forme (paupières, joues, bouche, nez, oreilles, cou) et les poils (gris cheveu par cheveu, les tempes d'abord, puis plus clairsemés). Quatre réglages corrigent chaque effet : rides et taches, cheveux gris, relâchement, cheveux clairsemés. Au milieu, le vieillissement est moyen ; à zéro, l'effet disparaît. Une tête enregistrée avec l'ancien curseur (18 à 80 ans) garde son âge, jusqu'à 50 ans.
+
+Les rides sont tracées sur le visage de départ, dans `rides.js`, chacune avec l'âge où elle apparaît. Elles suivent toutes les formes de visage.
+
+L'onglet règle aussi les taches de rousseur, les grains de beauté (nombre et place), le rouge à lèvres et une cicatrice parmi cinq.
+
+Chaque mèche est accrochée à la peau et suit les curseurs du visage. La partie attachée qui pend suit son attache sans se déformer. Les cheveux lâchés suivent le visage en douceur. Ces règles sont décrites en tête de `Coupe`, dans `atelier.py`.
+
+Pour ajouter une coiffure : écrire `src/models/meches/ma_coiffure.py` avec une fonction `build(tete, rng)`, l'ajouter à `config/meches.json` avec sa `famille`, puis lancer `outils/coiffer.py` (quelques secondes) et `outils/pack.py`. Les outils de copie, de regroupement, de plantation et de frisure viennent de Blender (bibliothèque Essentials, CC0). La tresse est calculée dans `tresse.py` : trois mèches qui se croisent, décalées d'un tiers de tour. Les cheveux lâchés partagent `lache.py` : une raie, puis des anneaux de plus en plus bas autour de la tête. Les coupes courtes et les franges partagent `courts.py`, où chaque cheveu avance pas à pas sur le crâne. Boules, queues et nattes viennent de `attaches.py`, les mèches séparées de `torsades.py`, les cheveux crépus de `crepus.py`. Le fichier de Google n'est pas nécessaire.
+
+### Mouvement des cheveux
+
+![Cheveux en saut, cambrée et tête en bas](images/physique.jpg)
+
+Les cheveux ont un poids, de l'élan, et glissent sur la tête, le dos et les bras. Une soixantaine de mèches guides sont calculées 120 fois par seconde ; tous les cheveux les suivent. Une queue ou une tresse a un seul guide. Les cheveux courts ont un petit ressort. Les chignons restent fixes.
+
+- **Régler** : onglet Cheveux, « Mouvement des cheveux ». À 0, la coiffure est figée, et l'affichage plus léger.
+- **Changer le comportement** : la ligne `PHYSIQUE` en haut de `physique.js` (poids, air, frottement, tenue, forme). Puis `outils/pack.py`.
+- **Retour en arrière** : un repère est gardé toutes les demi-secondes. Un passage déjà vu se rejoue à l'identique.
+- **Méthode** : celle de TressFX (AMD), réécrite ici. Aucun code extérieur n'est copié.
+
+Limites de l'essai : pas de lunettes ni de bijoux, pas d'expression du visage. Les cheveux ne se cognent pas entre eux, ni contre les jambes ; quelques mèches peuvent encore entrer un peu dans le dos ou l'épaule. L'âge ne change pas encore le corps ni les mains : un enfant garde la taille et la carrure d'un adulte. Pour refabriquer `visage.json`, il faut télécharger `gnm_head.npz` (54 Mo) depuis le dépôt de Google. Le reste du studio n'en a pas besoin.
+
+**Licence** : Apache 2.0, usage gratuit, même commercial. Il faut garder `vendor/gnm/LICENSE` et `vendor/gnm/MODIFICATIONS.txt`. Les deux textes sont aussi copiés dans `index.html`.
+
+## Refaire sa tête (ancienne tête)
+
+![Cinq têtes faites avec l’éditeur](images/tetes.jpg)
+
+Cliquez sur **Personnage** en haut du studio.
+
+| Onglet | Ce qu'on y fait |
+|---|---|
+| Forme | 44 curseurs : tête, front, joues et mâchoire, menton, yeux, sourcils, nez, bouche, oreilles et cou |
+| Couleurs | Peau, yeux, cheveux, sourcils, lèvres, barbe et monture |
+| Cheveux | Chignon d'origine, queue de cheval, tresse, court, carré ou boucles. Barbes, moustache, lunettes, bijoux et cils |
+| Mes têtes | Garder plusieurs têtes, les exporter et les importer |
+
+**Enregistrer** place le personnage dans le fichier du programme.
+
+### Limites
+
+- Le visage est symétrique.
+- La queue de cheval et la tresse sont rigides. Elles restent dans l'axe de la tête en allongée et peuvent toucher la jambe en Biellmann.
+
+### Où modifier
+
+| Élément | Fichier |
+|---|---|
+| Curseurs, couleurs et déformation | `src/web/tete.js` |
+| Éditeur, aperçu et enregistrement | `src/web/personnage.js` |
+| Liste des coiffures, barbes et lunettes | `config/tetes.json` |
+| Une coiffure | son fichier dans `src/models/coiffures/` |
+| Barbes et lunettes | `src/models/visage/` |
+| Zones nommées des modèles | `src/models/zones.py` |
+| Contrôles | `tests/tete.cjs` |
+
+# Étude de départ
+
+## Conclusion
+
+Oui, c'est possible sans changer le squelette ni refaire les animations. La meilleure voie est de créer les pièces dans le projet, comme Lagon et Grenat, qui sont déjà entièrement construits par le code. Chaque coiffure, tenue ou morphologie serait une pièce séparée, que l'on combine dans le studio.
+
+![Lagon d'origine, puis deux personnages d'essai, dans cinq poses](images/essai-personnages.jpg)
+
+En haut, Lagon. En dessous, deux essais jetables sur le même squelette et les mêmes animations : peau, yeux, cheveux, couleurs de tenue et queue de cheval pour le premier. Peau, yeux, couleurs et corps élargi de 15 % pour le second.
+
+## Ce qui est possible
+
+| Élément | Faisabilité | Remarque |
+|---|---|---|
+| Couleur des yeux, de la peau, des cheveux, des lèvres | Facile · essayé | Changement immédiat dans le lecteur |
+| Couleurs de la tenue et des strass | Facile · essayé | Il faut nommer les zones de chaque tenue |
+| Coiffure attachée | Facile · chignon retiré et queue de cheval essayés | Une coiffure suit l'os de la tête |
+| Cheveux longs ou queue de cheval souples | Moyen | Il faut un petit calcul de ressort, sinon les cheveux restent rigides |
+| Corps plus fin ou plus large | Moyen · essayé | Les os ne changent pas, les appuis non plus |
+| Collants, manches, gants, col, dos nu | Moyen | Nouvelles découpes sur les surfaces existantes |
+| Jupe et robe | Moyen | Grenat a déjà des pétales qui suivent les cuisses |
+| Forme du visage, nez, bouche, sourcils, maquillage | Moyen | Grenat déforme déjà le visage de Lagon |
+| Lunettes, bijoux, bandeaux | Facile | Même principe qu'une coiffure |
+| Taille totale | Moyen · non essayé | Agrandir tout le corps, mais aussi le tracé des lames |
+| Jambes, bras ou épaules plus longs | Difficile · non essayé | Il faut recalculer chaque animation et vérifier les appuis et les prises |
+| Tissu simulé en temps réel | Déconseillé | Lourd et peu stable. Un ressort simple suffit |
+
+## Contraintes mesurées
+
+- **Longueur des os.** Cuisses, jambes, bras et avant-bras gardent la même longueur dans toutes les figures. Les animations enregistrent la position de chaque os : changer une longueur décollerait les lames de la glace.
+- **Largeur du corps.** Sur 8 102 poses, j'ai cherché celles où un avant-bras ou une main entre de plus de 2 cm dans le buste ou le bassin. Le calcul est approché.
+
+| Buste et bassin | Poses concernées |
+|---|---|
+| Actuel | 0 % |
+| +5 % | 1,0 % |
+| +10 % | 1,5 % |
+| +20 % | 1,6 % |
+| +30 % | 1,8 % |
+
+Les poses les plus touchées sont surtout celles des sauts, bras serrés. Un léger écartement des bras selon la morphologie devrait suffire. À +35 %, l'essai montre aussi un décrochement à la taille : le corps et les jambes sont deux surfaces séparées, à raccorder.
+
+- **Queue de cheval rigide.** Elle reste en l'air en allongée et touche la jambe en Biellmann. Elle a besoin du ressort ou d'une position attachée.
+- **Poids.** Lagon compte 65 708 sommets et Grenat 81 005. Partager les pièces évite d'enregistrer un corps complet par personnage.
+
+## Méthodes comparées
+
+| Méthode | Avis |
+|---|---|
+| **Pièces créées dans le projet** | **Recommandé.** Même style, même squelette, hors ligne, aucun droit extérieur |
+| [MPFB / MakeHuman](https://extensions.blender.org/add-ons/mpfb/) dans Blender | Bon complément pour un corps ou un visage plus réaliste. Âge, poids, muscles, cheveux et vêtements. Il faut l'adapter à nos 17 os |
+| [VRoid Studio](https://vroid.com/en/studio/guidelines) | À éviter. Son règlement interdit, sans licence séparée, une application qui combine ou déforme ses éléments pour produire des personnages. L'usage strictement personnel est permis |
+| Ready Player Me | Plus disponible. Le service a [fermé le 31 janvier 2026](https://avatarsdk.com/blog/2026/08/31/avatar-platforms-2026-whos-alive-whos-gone/) selon plusieurs concurrents |
+
+Pour MakeHuman, les [éléments de base sont libres](https://static.makehumancommunity.org/about/license.html) (CC0). Certains [paquets supplémentaires](https://static.makehumancommunity.org/assets/assetpacks.html) demandent de citer l'auteur (CC-BY). MPFB n'a pas été installé ni essayé ici.
+
+Les [échanges entre développeurs three.js](https://discourse.threejs.org/t/sharing-a-skeleton-between-different-skinned-meshes/61189) décrivent la même organisation : plusieurs pièces séparées qui partagent un seul squelette. Pour les cheveux souples, [three-vrm](https://github.com/pixiv/three-vrm) emploie des os à ressort. Le principe peut être repris dans notre lecteur sans adopter son format.
+
+## Organisation proposée au départ
+
+| Dossier | Contenu |
+|---|---|
+| `config/personnages/` | Une fiche par personnage : pièces choisies, couleurs, morphologie |
+| `src/models/coiffures/` | Un fichier indépendant par coiffure |
+| `src/models/tenues/` | Un fichier indépendant par tenue |
+| `src/models/corps/` | Corps et réglages de morphologie |
+| `src/web/personnage.js` | Éditeur, aperçu et enregistrement |
+
+Aujourd'hui, la couleur est inscrite dans chaque point du modèle. Il faudra y inscrire plutôt une zone (peau, iris, cheveux, tissu principal) et envoyer la palette au lecteur. Lagon et Grenat deviendraient les deux premiers personnages, avec un rendu inchangé.
+
+## Ordre de réalisation
+
+1. **Couleurs et éditeur.** Peau, yeux, cheveux, lèvres, tenue. Enregistrement dans le programme.
+2. **Coiffures.** Chignon, queue de cheval, tresse, cheveux courts, puis ressort pour les cheveux souples.
+3. **Tenues.** Combinaison, robe avec jupe, pantalon et haut, manches, gants, strass.
+4. **Morphologie.** Finesse, hanches, taille, buste, muscles, avec raccord du corps et écartement des bras.
+5. **Visage et accessoires.** Fait en premier, avec les coiffures et les couleurs de la tête.
+6. **Taille totale.** Les longueurs de bras et de jambes seulement si elles sont vraiment nécessaires.
+
+À chaque étape, un contrôle automatique vérifiera que les animations restent identiques, que les lames touchent toujours la glace et que chaque pièce se modifie seule.

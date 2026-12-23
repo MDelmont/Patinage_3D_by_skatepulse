@@ -135,6 +135,8 @@ function draw(){
   camera.aspect=W/H;camera.updateProjectionMatrix();changed=false;
  }
  pose();
+ // Derrière le panneau Personnage, la piste garde la coiffure au repos : les curseurs restent rapides.
+ visagePiste.animer(estReel(perso)&&!apercu?.ouvert?cheveuxVivants.avancer(time):null);visagePiste.preparer();
  renderer.render(scene,camera);dirty=false;
 }
 let last=performance.now();

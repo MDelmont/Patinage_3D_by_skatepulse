@@ -183,6 +183,14 @@ Le [gabarit Blender](../src/models/Gabarit.blend) montre la pose de repos. Le g�
 
 Pour ajouter une variante, partez de [variant.py](../src/models/variant.py). Donnez au nouveau module un nom distinct et déclarez son identifiant, son nom, sa couleur et son adaptateur dans la liste `models` du catalogue. La fonction `apply(skin, extras)` reçoit les maillages et la tête. Respectez les noms d’os, les points de repos et deux influences au maximum par sommet. Un avatar externe demande une adaptation à ce squelette.
 
+## Ajouter une coiffure ou un curseur
+
+**Coiffure.** Copiez un fichier de [coiffures](../src/models/coiffures/), par exemple `queue.py`, et ajoutez une ligne dans [tetes.json](../config/tetes.json) avec son identifiant, son type, son nom et sa fonction. Les outils communs sont dans `chevelure.py`. Relancez la commande complète. Barbes et lunettes suivent le même principe.
+
+**Curseur.** Ajoutez une ligne dans `FORMES` de [tete.js](../src/web/tete.js) : identifiant, nom et déplacement en millimètres. Le visage regarde vers -Y et Z monte. Les identifiants sont enregistrés dans les programmes, il ne faut donc pas les renommer. Relancez `outils/pack.py`.
+
+Dans les deux cas, `node tests/tete.cjs` vérifie que la peau ne se replie pas et que la pièce se monte sur les deux modèles.
+
 ## Contrôle visuel
 
 Vérifiez au ralenti le contact des lames, les genoux, la continuité des mains et la sortie. Comparez les vues Patins et Dessus. Changez de modèle pendant une pause. La pose et la position sur la glace doivent rester identiques.

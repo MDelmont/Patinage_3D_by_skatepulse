@@ -21,6 +21,7 @@
 <symbol id="i-more" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
 <symbol id="i-map" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="5"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 5v6h6M4.6 10A8 8 0 1 1 6 17"/></symbol>
+<symbol id="i-face" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 6-3 11-7 11S5 16 5 10zM9 11v.6M15 11v.6M9.5 16q2.500 1.700 5 0"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 4.7A1.2 1.2 0 0 1 8.3 3.6l12 7.4a1.2 1.2 0 0 1 0 2l-12 7.4a1.2 1.2 0 0 1-1.8-1.1z"/></symbol>
 <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
 </defs></svg>
@@ -31,6 +32,7 @@
  </div>
  <nav>
   <label for="skins">Modèle</label><select aria-label="Modèle 3D" id="skins"></select>
+  <button id="perso" title="Personnaliser la tête, les couleurs et la coiffure"><svg><use href="#i-face"/></svg><span>Personnage</span></button>
   <button id="open" title="Ouvrir un programme enregistré" aria-label="Ouvrir un programme"><svg><use href="#i-open"/></svg><span>Ouvrir</span></button>
   <input type="file" id="importer" accept=".json,application/json" hidden>
   <button id="save" title="Enregistrer ce programme sur l’ordinateur" aria-label="Enregistrer le programme"><svg><use href="#i-file"/></svg><span>Enregistrer</span></button>
@@ -160,6 +162,35 @@
  <svg id="routePlot" viewBox="0 0 572 332" role="img" aria-label="Trajectoire de la séquence sur la patinoire"></svg>
  <div id="routeList" aria-label="Accéder à un pas"></div>
  <p id="routeNote"></p>
+</dialog>
+<dialog id="personnage" aria-labelledby="teteTitre">
+ <header><h2 id="teteTitre">Mon personnage</h2><div><button id="teteZero">Tout remettre à zéro</button></div></header>
+ <div id="teteCorps">
+  <div id="teteGauche">
+   <canvas id="teteVue" aria-label="Aperçu de la tête. Faites glisser pour tourner, utilisez la molette pour zoomer."></canvas>
+   <div role="group" aria-label="Angle de l’aperçu"><button data-angle="0">Face</button><button data-angle="0.62">Trois quarts</button><button data-angle="1.5708">Profil</button><button data-angle="3.1416">Dos</button></div>
+   <button id="teteSeule" aria-pressed="true">Forme seule</button>
+  </div>
+  <div id="teteDroite">
+   <div id="teteOnglets" role="group" aria-label="Réglages du personnage">
+    <button data-tete="teteForme">Forme</button><button data-tete="teteCouleurs">Couleurs</button><button data-tete="tetePieces">Cheveux</button><button data-tete="teteBarbe">Barbe</button><button data-tete="tetePeau">Peau et âge</button><button data-tete="teteMes">Mes têtes</button>
+   </div>
+   <div id="tetePanneaux">
+    <div id="teteForme"></div>
+    <div id="teteCouleurs" hidden></div>
+    <div id="tetePieces" hidden></div>
+    <div id="teteBarbe" hidden></div>
+    <div id="tetePeau" hidden></div>
+    <div id="teteMes" hidden>
+     <label class="nomPerso">Nom<input id="teteNom" maxlength="40" autocomplete="off"><button id="teteGarder">Enregistrer</button></label>
+     <div id="teteListe"></div>
+     <div class="barreTete"><button id="teteExporter">Exporter en fichier</button><button id="teteImporter">Ouvrir un fichier</button></div>
+     <input type="file" id="teteFichier" accept=".json,application/json" hidden>
+    </div>
+   </div>
+  </div>
+ </div>
+ <footer><div id="teteHasard" role="group" aria-label="Au hasard"><span>Au hasard</span><button data-hasard="tout">Tout</button><button data-hasard="visage">Visage</button><button data-hasard="couleurs">Couleurs</button><button data-hasard="age">Âge et peau</button><button data-hasard="poils">Cheveux et barbe</button><button id="tetePrecedent" disabled>Précédent</button></div><button id="teteAnnuler">Annuler</button><button id="teteAppliquer">Appliquer</button></footer>
 </dialog>
 <!-- SCRIPT -->
 </body></html>

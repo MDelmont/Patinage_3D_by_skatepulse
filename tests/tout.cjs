@@ -7,6 +7,7 @@ for(const f of [python,blender])if(!fs.existsSync(f)){console.error('Introuvable
 const parts=Math.max(1,Math.min(8,Math.floor(os.cpus().length/2)));
 const tasks=[['catalogue et animations',python,['tests/verifier.py']],
  ['indépendance des sauts',blender,['-b','--factory-startup','--python-exit-code','1','-P','tests/independance.py']]];
+tasks.push(['tête et personnage',process.execPath,['tests/tete.cjs']],['tête réaliste',process.execPath,['tests/visage.cjs']],['physique des cheveux',process.execPath,['tests/physique.cjs']]);
 for(let i=1;i<=parts;i++)tasks.push(['enchaînements '+i+'/'+parts,process.execPath,['tests/enchainements.cjs',i+'/'+parts]]);
 const begin=Date.now();
 Promise.all(tasks.map(([name,cmd,args])=>new Promise(done=>{
