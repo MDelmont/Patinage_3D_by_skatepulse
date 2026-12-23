@@ -1,0 +1,20 @@
+{
+  "id": "1T",
+  "label": "Simple boucle piqué",
+  "code": "1T",
+  "tours": 1,
+  "appel": 1.62,
+  "vol": 0.38,
+  "sortie": 2.0,
+  "pique": "G",
+  "still": [1.32, -38, 0.83, 4.18],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.16, "Piqué gauche"],
+    ["appel", 0.01, "Un tour"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

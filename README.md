@@ -277,7 +277,9 @@ Pour étudier les appuis, passez en vue **Patins** à **0,25×** et avancez avec
 |---|---|
 | Ajouter une figure | [Guide pratique](docs/Integration.md) et [fiches JSON](config/figures/) |
 | Changer l’ordre de la bibliothèque, la démo ou les modèles | [Catalogue](config/catalog.json) |
-| Régler les familles de sauts, les durées de vol et les reprises | [Sauts](config/sauts.json) et [générateur](outils/catalogue.py) |
+| Modifier un seul saut | [Sa fiche](config/sauts/) et le [guide des sauts](docs/Integration.md#sauts-et-rotations) |
+| Modifier une famille de sauts | [Son module](src/figures/sauts/), un fichier par famille |
+| Régler l’appui et les reprises d’une famille | [Familles de sauts](config/sauts.json) |
 | Régler les pirouettes | [Configuration](config/pirouettes.json), [appuis](outils/appuis_pirouettes.py) et [lecture des tours](src/web/spins.js) |
 | Combiner les positions | [Articulations](src/engine/positions.py), [rotation continue](src/web/positions.js) et [éditeur](src/web/positionEditor.js) |
 | Changer de pied | [Appuis et sortie](src/engine/footwork.py), [vitesses angulaires](src/web/footwork.js) et [essais](tests/transfert.cjs) |
@@ -314,6 +316,14 @@ Avec Python 3, la première commande ci-dessous suffit après un changement limi
 python outils/pack.py
 python tests/verifier.py
 ```
+
+Pour lancer tous les contrôles en parallèle, y compris l’indépendance des sauts, utilisez la commande suivante. Elle emploie le Python fourni avec Blender. Si Blender est installé ailleurs, indiquez son dossier dans la variable `BLENDER_HOME`.
+
+```powershell
+node tests/tout.cjs
+```
+
+Git suit les sources. **generated/** et **index.html** n’y figurent pas, car la compilation les recrée. Après un changement de branche, relancez la commande complète.
 
 Pour tester les raccords du lecteur avec Node.js, lancez `node tests/enchainements.cjs`. Ce test vérifie toutes les paires dans les deux modes et un échantillon de groupes de trois figures.
 

@@ -10,7 +10,7 @@
 | Champ | Sens |
 |---|---|
 | id, label, code, type | Identifiant stable, nom affiché, code sportif et famille |
-| fn | Module et fonction, par exemple `lutz.double` |
+| fn | Module et fonction, par exemple `arabesque.pose` |
 | duration | Durée en secondes à 0,01 s près ou nom d’une constante du module |
 | start, end | Appui initial et final. L/R désigne le pied gauche/droit, F/B la marche avant/arrière, O/I la carre extérieure/intérieure. Ainsi LBO signifie gauche arrière extérieur. |
 | phases | Paires temps et libellé, en ordre croissant dès 0 |
@@ -119,13 +119,57 @@ Depuis la racine du studio, exécuter `python outils/pack.py`, `python tests/ver
 
 ## Sauts et rotations
 
-Les familles figurent dans [sauts.json](../config/sauts.json). Chaque ligne contient la liste ordonnée des identifiants, la sélection par défaut, l’appui de départ, le temps de préparation `entry` et les durées de vol `air` dans le même ordre que `ids`. L’Euler conserve une seule variante. Les fiches historiques de 2Lz, 3Lz et 3T gardent leurs propres fonctions et minutages.
+Chaque saut est autonome. Modifier sa fiche ne change aucun autre saut, et modifier une famille ne change pas les autres familles.
 
-[catalogue.py](../outils/catalogue.py) prépare les autres fiches à la compilation. [appels.py](../src/figures/appels.py) décrit les entrées et les impulsions. [rotations.py](../src/figures/rotations.py) calcule la trajectoire, l’angle, la fermeture des membres et la réception. Le saut part à `entry` et se termine deux secondes après le contact. Les poses d’entrée et de réception doivent rester compatibles entre les niveaux d’une famille pour partager les liaisons.
+| Pour modifier | Ouvrir |
+|---|---|
+| Un seul saut, par exemple le 3F | [config/sauts/3F.json](../config/sauts/3F.json) |
+| Tous les flips | [src/figures/sauts/flip.py](../src/figures/sauts/flip.py) |
+| L’appui, les reprises ou la liste des sauts d’une famille | [config/sauts.json](../config/sauts.json) |
+| La physique et l’assemblage communs à tous les sauts | [moteur.py](../src/figures/sauts/moteur.py) |
+
+Les fiches du 2Lz, du 3Lz et du 3T s’appellent `lutz.json`, `triple.json` et `toe.json`, car les programmes enregistrés utilisent ces identifiants. L’impulsion des sauts écart et russe a sa propre copie dans [elan_aerien.py](../src/figures/elan_aerien.py).
+
+### Régler la fiche d’un saut
+
+| Champ | Sens |
+|---|---|
+| tours | Nombre de tours. L’Axel ajoute son demi-tour |
+| appel | Instant du décollage, en secondes |
+| vol | Durée du vol. La hauteur, les repères et la réception suivent |
+| sortie | Durée de la glisse après la réception |
+| pique | Pied qui pique, G ou D. Omettre pour un saut de carre |
+| reperes | Étapes affichées, placées par rapport à `debut`, `appel` ou `reception` |
+| still | Réglage de la vignette |
+| methode | `geste` pour les trois sauts d’origine, qui suivent leurs tables sans adaptation |
+| gestes | Retouches propres à ce saut, vide par défaut |
+
+Le champ `gestes` accepte les noms présents dans `GESTES`, dans le module de la famille. Dans les tables générales, 0 est le décollage et 0,52 la réception, quelle que soit la durée réelle du vol. Cet exemple lève la main gauche au milieu du vol et réduit la vitesse horizontale. Les autres clés ne changent pas.
+
+```json
+"gestes": {
+  "main_G": {"0.13": [-0.1, -0.1, 0.5, 0.1], "0.368": [-0.1, -0.1, 0.5, 0.1]},
+  "vitesse": 3.4
+}
+```
+
+Un objet modifie ou ajoute les temps cités, `null` retire un temps et une liste complète remplace la table. Un nom inconnu ou un nombre de valeurs incorrect arrête la compilation avec un message.
+
+### Raccords après une retouche
+
+Les sauts dont la pose est identique partagent leurs liaisons. Quand une retouche change une pose d’entrée ou de réception, la compilation crée les liaisons et les reprises propres à ce saut et affiche **Profil propre**. Rien n’est à déclarer. Chaque nouveau profil ajoute environ 20 fichiers de liaison et 2 Mo à index.html.
+
+L’approche arrière des pirouettes part des poses initiales du 2Lz et du 3T. Elle est recalculée si ces poses changent.
+
+### Ajouter un niveau ou une famille
+
+1. Pour un nouveau niveau, copier une fiche de la famille, changer `id`, `code`, `label`, `tours` et `vol`, puis ajouter l’identifiant à `ids` dans [sauts.json](../config/sauts.json).
+2. Pour une famille, copier aussi un module de [src/figures/sauts](../src/figures/sauts/) et créer son entrée dans [sauts.json](../config/sauts.json). Compléter les appuis attendus dans [tests/sauts.py](../tests/sauts.py).
+3. Reconstruire puis lancer `node tests/tout.cjs`. [independance.py](../tests/independance.py) retouche chaque saut et contrôle que les autres ne bougent pas.
 
 ## Combinaisons
 
-Le champ `link.from` indique l’appui de réception accepté en amont. `lead` est le temps de préparation à garder avant le décollage et `duration` la durée du raccord, en secondes. L’Axel prévoit deux variantes de raccord. Leur calcul se trouve dans [reprises.py](../src/engine/reprises.py). Le raccord d’origine vers le boucle piqué se trouve dans [jumps.py](../src/figures/jumps.py). Le lecteur choisit le raccord au moment de la composition dans [combos.js](../src/web/combos.js).
+Le champ `link.from` indique l’appui de réception accepté en amont. `lead` est le temps de préparation à garder avant le décollage et `duration` la durée du raccord, en secondes. L’Axel prévoit deux variantes de raccord. Leur calcul se trouve dans [reprises.py](../src/engine/reprises.py). Le raccord d’origine vers le boucle piqué se trouve dans [boucle_pique.py](../src/figures/sauts/boucle_pique.py). Le lecteur choisit le raccord au moment de la composition dans [combos.js](../src/web/combos.js).
 
 Lors d’un ajout, vérifiez les deux extrémités, le nombre de rotations, le pied sur la glace et la trajectoire à l’aide de [verifier.py](../tests/verifier.py) et [sauts.py](../tests/sauts.py). Pour essayer une nouvelle combinaison, créez un fichier de programme dans [programmes](../programmes/). Le format est décrit dans [Architecture](Architecture.md).
 

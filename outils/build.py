@@ -64,9 +64,10 @@ def state(k):
     return tuple(1 if c in 'LFO' else -1 for c in k)
 def compile_all():
     moves={};bridges={};anchors={}
+    cards={c['id']:c for c in catalog['figures']}
     spins=json.loads(pack.read('config/pirouettes.json'))
     spin_models={}
-    arrivals={};departures={};transfers={};jumps={}
+    arrivals={};departures={};transfers={};jumps={};sauts={}
     profiles=catalog['profiles']
     families=catalog['families']
     def emit(k,rows,start,end,props):
@@ -91,9 +92,15 @@ def compile_all():
                 else:
                     assert min(dist)<.003 or flying,(k,i,dist)
         save(k,dict(signature=rigId,n=len(rows),start=start,end=end,**props,data=encode(f.tobytes()+marks.tobytes())))
-    def compare(d,e):
+    def gap(d,e):
         err=max((d[n].translation-e[n].translation).length for n in NAMES)
         delta=max(2*acos(min(1,abs(d[n].to_quaternion().dot(e[n].to_quaternion())))) for n in NAMES)
+        return err,delta
+    def close(a,b):
+        err,delta=gap(a.local,b.local)
+        return a.state==b.state and abs(a.speed-b.speed)<.002 and err<.0001 and delta<.004
+    def compare(d,e):
+        err,delta=gap(d,e)
         assert err<.0001 and delta<.004,(err,delta)
     def share(table,key,anchor):
         if key in table:
@@ -101,10 +108,25 @@ def compile_all():
             assert ref.state==anchor.state and abs(ref.speed-anchor.speed)<.002,key
             compare(ref.local,anchor.local)
         else:table[key]=anchor
+    variants={}
+    def adapt(table,key,anchor,owner):
+        # Un saut retouché quitte le profil commun sans bloquer les autres.
+        # Deux sauts retouchés de la même façon partagent le nouveau profil.
+        names=variants.setdefault((id(table),key),[key])
+        table.setdefault(key,anchor)
+        for name in names:
+            if close(table[name],anchor):return name
+        name=owner
+        while name in table:name+='x'
+        table[name]=anchor;names.append(name)
+        print('Profil propre',owner,'à la place de',key)
+        return name
+    sources={};targets={}
     for entry in catalog['figures']:
         item=entry.copy();k=item.pop('id')
         assert k.isalnum() and k not in moves
         mod=item.pop('fn');fn=resolve(mod)
+        if 'saut' in item:fn=sauts[k]=fn(item.pop('saut'))
         if 'args' in item:fn=partial(fn,**item.pop('args'))
         dur=item.pop('duration')
         if isinstance(dur,str):dur=resolve(mod.split('.')[0]+'.'+dur)
@@ -112,20 +134,24 @@ def compile_all():
         if k in spins['positions']:
             spin_models[k]=(fn,item.get('hold') or spins['holds'][k])
         a,b=anchors[k]=Anchor(fn,0,state(item.pop('start'))),Anchor(fn,dur,state(item.pop('end')))
+        if 'family' in item:
+            jumps[k]={field:item.pop(field) for field in ('family','turns')}
         if item.get('landing'):
             cut=round(item['flight'][-1][1]+.08,2)
             anchor=Anchor(fn,cut,state(item['landing']))
             item['release']=dict(t=cut,anchor=anchor.props())
-            share(arrivals,item['landing'],anchor)
+            name=adapt(arrivals,item['landing'],anchor,k)
+            sources.setdefault(name,k)
+            if name!=item['landing']:jumps[k]['arrival']=name
         if item.get('directEntry'):
-            family=item['family']
+            family=jumps[k]['family']
             spec=families[family]['link']
             cut=round(item['flight'][0][0]-spec['lead'],2)
             anchor=Anchor(fn,cut,a.state)
             item['catch']=dict(t=cut,anchor=anchor.props())
-            share(departures,family,anchor)
-        if 'family' in item:
-            jumps[k]={field:item.pop(field) for field in ('family','turns')}
+            name=adapt(departures,family,anchor,k)
+            targets.setdefault(name,(family,k))
+            if name!=family:jumps[k]['departure']=name
         steps=round(100*dur)
         emit('figure-'+k,[fn(i*.01) for i in range(steps+1)],a.props(),b.props(),item)
         moves[k]='figure-'+k
@@ -146,6 +172,9 @@ def compile_all():
     for key,(a,b) in anchors.items():
         if key in added_steps:continue
         src,dst=profiles[key]
+        if key in sauts:
+            profiles[key]=[adapt(starts,src,a,key),adapt(ends,dst,b,key)]
+            continue
         share(starts,src,a)
         share(ends,dst,b)
     leads=appuis_pirouettes.prepare(spins,anchors,profiles,starts,ends,spin_fn,spin_duration,export_link)
@@ -168,28 +197,36 @@ def compile_all():
             link=appuis_pas.Arc(a,b) if key==other and key.startswith('pas') else Bridge(a,b)
             export_link('bridge-'+name,a,b,link)
             bridges[name]='bridge-'+name
-    from jumps import transfer
-    for t,target in [(0,arrivals['RBO']),(.16,departures['T'])]:
-        compare(Anchor(transfer,t,state('RBO')).local,target.local)
-    emit('transfer',[transfer(i/100) for i in range(17)],Anchor(transfer,0,state('RBO')).props(),Anchor(transfer,.16,state('RBO')).props(),dict(kind='direct'))
-    for family,b in departures.items():
+    # Une reprise par couple de poses. Les sauts non retouchés gardent les
+    # reprises communes, indexées par carre de réception et famille.
+    landings={name:cards[k]['landing'] for name,k in sources.items()}
+    def link(source,target,spec,name):
+        a,b=arrivals[source],departures[target]
+        family,k=targets[target]
+        module=sys.modules[families[family]['module']]
+        if not hasattr(module,'raccord'):
+            export_link(name,a,b,Reprise(a,b,spec));return
+        duree=spec['duration'];n=round(100*duree)
+        pose=module.raccord(sauts[sources[source]],sauts[k],spec)
+        first,last=Anchor(pose,0,a.state),Anchor(pose,duree,b.state)
+        compare(first.local,a.local);compare(last.local,b.local)
+        emit(name,[pose(i/100) for i in range(n+1)],first.props(),last.props(),dict(kind='direct'))
+    for target,(family,_) in targets.items():
         spec=families[family]['link']
-        a=arrivals[spec['from']]
-        key='@'+spec['from']+'-'+family
-        if family=='T':transfers[key]='transfer'
-        elif family=='Eu':
-            compare(departures['Lo'].local,b.local)
-            assert spec==families['Lo']['link']
-            transfers[key]='transfer-Lo'
-        else:
-            transfers[key]='transfer-'+family
-            export_link(transfers[key],a,b,Reprise(a,b,spec))
-        if 'alternative' in spec:
-            alt=spec['alternative']
-            a=arrivals[alt['from']]
-            key='@'+alt['from']+'-'+family
-            transfers[key]='transfer-'+family+'-'+alt['from']
-            export_link(transfers[key],a,b,Reprise(a,b,alt))
+        for spec in [spec]+([spec['alternative']] if 'alternative' in spec else []):
+            spec={'lead':families[family]['link']['lead'],**spec}
+            for source,edge in landings.items():
+                if edge!=spec['from']:continue
+                key='@'+source+'-'+target
+                if source==edge and target==family:
+                    # Noms historiques des reprises communes.
+                    name='transfer' if family=='T' else 'transfer-'+family
+                    if edge!=families[family]['link']['from']:name+='-'+edge
+                    if family=='Eu' and spec==families['Lo']['link'] and close(departures['Lo'],departures['Eu']):
+                        transfers[key]='transfer-Lo';continue
+                else:name='transfer-'+source+'-'+target
+                transfers[key]=name
+                link(source,target,spec,name)
     save('library',dict(moves=moves,bridges=bridges,profiles=profiles,families=families,jumps=jumps,
          transfers=transfers,leads=leads,changes=changes,footwork=footwork_clips,flights=flights,styles=styles,
          steps=steps,glides=glides,spins=spins,demo=catalog['demo'],models=['model-'+k['id'] for k in catalog['models']]))

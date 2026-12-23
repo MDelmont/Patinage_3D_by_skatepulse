@@ -3,7 +3,8 @@
 function takeoff(a,b){
  const source=info.clips[a],next=info.clips[b];
  if(!source?.landing||!next?.catch)return null;
- const key='@'+source.landing+'-'+next.family;
+ // Un saut retouché peut posséder sa propre réception ou son propre appel.
+ const key='@'+(source.arrival||source.landing)+'-'+(next.departure||next.family);
  return library.transfers[key]?key:null;
 }
 function codes(group){

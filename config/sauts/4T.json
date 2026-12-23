@@ -1,0 +1,20 @@
+{
+  "id": "4T",
+  "label": "Quadruple boucle piqué",
+  "code": "4T",
+  "tours": 4,
+  "appel": 1.62,
+  "vol": 0.67,
+  "sortie": 2.0,
+  "pique": "G",
+  "still": [1.32, -38, 0.83, 4.18],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.16, "Piqué gauche"],
+    ["appel", 0.01, "Quatre tours"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

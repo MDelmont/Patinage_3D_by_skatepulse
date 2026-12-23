@@ -10,8 +10,11 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 |---|---|
 | src/engine/rig.py | Repère, anatomie commune et fonctions de pose |
 | src/engine/geometry.py et src/models/ | Géométries, poids de peau et patinoire |
-| src/figures/ | Gestes de base, appels, vols et réceptions |
-| config/sauts.json et outils/catalogue.py | Familles et variantes de rotation |
+| src/figures/ | Gestes de base |
+| src/figures/sauts/ | Un module autonome par famille de sauts. moteur.py contient la mécanique commune, sans réglage de saut |
+| config/sauts/ | Une fiche par saut, avec ses temps et ses retouches de geste |
+| src/engine/membres.py | Géométrie des bras et des jambes, sans données de mouvement |
+| config/sauts.json et outils/catalogue.py | Appuis, reprises et liste des sauts de chaque famille |
 | config/pirouettes.json et outils/appuis_pirouettes.py | Tours tenus, vitesses, appuis symétriques et entrée depuis l’arrière |
 | src/web/spins.js | Calcul des rotations et adaptation des contacts au pied choisi |
 | src/engine/positions.py | Balayage de la jambe libre et flexion de la jambe d’appui dans le repère du patin |

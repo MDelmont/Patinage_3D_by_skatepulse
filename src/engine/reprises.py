@@ -1,17 +1,17 @@
 """Short links indexed by landing edge and next take-off, independent of turns."""
 from rig import *
 from transitions import rotate_pose, stance
-import jumps as j
+from membres import SIDES, leg, slerp, transform
 
 def interpolate(a,b,u):
     if u<=0:return a
     if u>=1:return b
-    def r(key):return j._slerp(a[key],b[key],u)
+    def r(key):return slerp(a[key],b[key],u)
     def p(key):return a[key].translation.lerp(b[key].translation,u)
     P,B,T=p('Bassin'),r('Bassin'),r('Buste')
     d={'Bassin':tr(P,B),'Buste':tr(P+T@Z*.227,T),
        'Tête':tr(P+T@V((0,-.013,.558)),r('Tête'))}
-    for s,k in j._SIDES:
+    for s,k in SIDES:
         key='Patin'+k
         def lift(pose):return max(0,pose[key].translation.z-floor(pose[key].to_3x3()))
         def pole(pose):
@@ -21,7 +21,7 @@ def interpolate(a,b,u):
             return (l-n*l.dot(n)).normalized()
         foot,R=p(key),r(key)
         foot.z=floor(R)+blend(lift(a),lift(b),u)
-        j._leg(d,s,k,foot,R,pole(a).lerp(pole(b),u))
+        leg(d,s,k,foot,R,pole(a).lerp(pole(b),u))
         pos=P+T@V((s*SW,0,SZ))
         for name,length in (('Bras',UA),('Avant-bras',FA),('Main',0)):
             A=r(name+k)
@@ -42,11 +42,11 @@ class Reprise:
             # Back outside right to forward outside left. A heel-to-heel
             # step, with two distinct, parallel tracks during the transfer.
             P=shift*.5+V((-.022,0,.891))
-            self.open=j._transform_pose(stance(1,'glide',-6),P,rot(z=90))
-            for s,k in j._SIDES:
+            self.open=transform(stance(1,'glide',-6),P,rot(z=90))
+            for s,k in SIDES:
                 r=rot(0,5*s,180 if s==1 else 0)
                 f=(shift if s==1 else O)+Z*floor(r)
-                j._leg(self.open,s,k,f,r,rot(z=90+53*s)@(-Y))
+                leg(self.open,s,k,f,r,rot(z=90+53*s)@(-Y))
         elif self.three:
             assert a.foot==b.foot==1 and a.sign!=b.sign
             self.open=stance(1,'rise')

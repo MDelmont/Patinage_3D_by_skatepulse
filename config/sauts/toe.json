@@ -1,0 +1,20 @@
+{
+  "id": "toe",
+  "label": "Triple boucle piqué",
+  "code": "3T",
+  "tours": 3,
+  "appel": 1.62,
+  "vol": 0.58,
+  "sortie": 2.0,
+  "pique": "G",
+  "methode": "geste",
+  "profils": {"entree": "toe", "sortie": "toe"},
+  "still": [2.92, -92, 0.81, 4.1],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.16, "Piqué gauche"],
+    ["appel", 0.01, "Trois tours"],
+    ["reception", 0.0, "Réception"]
+  ],
+  "gestes": {}
+}

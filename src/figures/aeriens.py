@@ -7,7 +7,7 @@ from croises import arc, pose_legs
 from envol import connect, mass_center, GRAVITY
 from positions import between
 from spirales import normal
-import appels
+import elan_aerien
 
 OFF=1.84
 FLIGHT={'split':.54,'russian':.54,'butterfly':.46}
@@ -34,11 +34,11 @@ def leg(d,s,r,flex,tip):
 
 def flip(t):
     # Le dernier piqué de l'appel de flip reste immobile dans la glace.
-    if t>=-.66:return rotate_pose(appels.flip(t),180,O)
+    if t>=-.66:return rotate_pose(elan_aerien.flip(t),180,O)
     origin,yaw=arc(t,-1,-1)
     first=rotate_pose(normal(-1,1),yaw,origin)
     if t< -1.61:return rotate_pose(first,180,O)
-    return rotate_pose(connect(first,appels.flip(t),sm(-1.61,-.66,t),1),180,O)
+    return rotate_pose(connect(first,elan_aerien.flip(t),sm(-1.61,-.66,t),1),180,O)
 
 def split_landing(t):
     # Contact bref de la pointe gauche, puis transfert sur la lame droite.

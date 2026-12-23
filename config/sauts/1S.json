@@ -1,0 +1,19 @@
+{
+  "id": "1S",
+  "label": "Simple Salchow",
+  "code": "1S",
+  "tours": 1,
+  "appel": 1.65,
+  "vol": 0.38,
+  "sortie": 2.0,
+  "still": [1.22, -139, 0.86, 4.08],
+  "reperes": [
+    ["debut", 0, "Arrière intérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.23, "Balayage droit"],
+    ["appel", 0.01, "Un tour"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

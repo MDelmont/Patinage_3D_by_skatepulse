@@ -1,0 +1,19 @@
+{
+  "id": "2A",
+  "label": "Double Axel",
+  "code": "2A",
+  "tours": 2,
+  "appel": 1.78,
+  "vol": 0.55,
+  "sortie": 2.0,
+  "still": [1.78, -15, 1.02, 4.2],
+  "reperes": [
+    ["debut", 0, "Avant extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.23, "Genou droit en avant"],
+    ["appel", 0.01, "Deux tours et demi"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

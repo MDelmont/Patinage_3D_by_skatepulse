@@ -17,7 +17,11 @@ const decode=async asset=>{
 const pre=source('startup'),config=source('interface');
 // Reuse the browser's clip reader, combination builder and path planner without WebGL.
 const code=[pre.slice(pre.indexOf('const boneIndex=')),source('path'),source('spins'),source('footwork'),source('variations'),source('flying'),source('choreo'),source('positions'),source('steps'),source('aerials'),source('glides'),source('chSequence'),source('course'),source('combos'),read('tests/reglages.cjs'),read('tests/positions.cjs'),read('tests/transfert.cjs'),read('tests/envol.cjs'),read('tests/cambree.cjs'),read('tests/extensions.cjs'),read('tests/pas.cjs'),read('tests/croises.cjs'),read('tests/suite.cjs'),read('tests/glisses.cjs'),read('tests/basses.cjs'),read('tests/spirales.cjs'),read('tests/aeriens.cjs'),read('tests/chsq.cjs'),config.slice(0,config.indexOf('const icon='))].join('\n');
+// « node enchainements.cjs 2/8 » lance la deuxième partie sur huit. Sans argument, tout est lancé.
+const [part,parts]=(process.argv[2]||'1/1').split('/').map(Number);
+assert(part>=1&&part<=parts);
 const test=()=>{
+ const mine=i=>i%parts===part-1;
  function check(plan){
    for(let i=1;i<plan.parts.length;i++){
     const prev=plan.parts[i-1],next=plan.parts[i];
@@ -40,24 +44,12 @@ const test=()=>{
  const buffers=clip;
  let peak=0,maxAngle=0,n=0,counts={};
  let keys=Object.keys(library.moves);
- checkChSq(check);
- checkAerials(check);
- checkSpirals(check);
- checkLow(check);
- checkGlides(check);
- checkCourse(check);
- checkCroises(check);
- checkSteps(check);
- checkExtensions(check);
- checkStyles(check);
- checkFlights(check);
- checkTransfers(check);
- checkPositions(check);
+ [checkChSq,checkAerials,checkSpirals,checkLow,checkGlides,checkCourse,checkCroises,checkSteps,checkExtensions,checkStyles,checkFlights,checkTransfers,checkPositions,checkSpins].forEach((run,i)=>{if(mine(i))run(check)});
  for(const base of ['sit','upright','camel'])for(const foot of ['G','D'])for(const entry of ['front','back']){
    keys.push(spinKey({base,foot,entry,turns:2,speed:80}));
  }
  for(const base of ['sit','camel'])for(const foot of ['G','D'])keys.push(spinKey({base,foot,entry:'fly',turns:6,speed:100}));
- for (const a of keys)for(const b of keys){
+ for(const [i,a] of keys.entries())if(mine(i))for(const b of keys){
   for(const grouped of [false,true]){
    const sequence=expand(grouped?[[a,b]]:[a,b]);
    const conn=sequence.connections[0],link=info.clips[conn];
@@ -66,7 +58,7 @@ const test=()=>{
    check(layout(sequence.ids,sequence.connections));n++;
   }
  }
- for(const a of Object.keys(library.jumps))for(const b of ['Eu','2T','1Lo','3S','2A','3F'])for(const c of ['2A','3S','3F','toe','Eu','3Lo']){
+ for(const [i,a] of Object.keys(library.jumps).entries())if(mine(i))for(const b of ['Eu','2T','1Lo','3S','2A','3F'])for(const c of ['2A','3S','3F','toe','Eu','3Lo']){
    const seq=expand([[a,b,c]]);
    check(layout(seq.ids,seq.connections));
  }
@@ -93,7 +85,6 @@ const test=()=>{
    check(run);
   }
  }
- checkSpins(check);
- console.log(n,'cases de deux figures, 900 groupes de trois, erreur de position maximale',peak,'angle (rad)',4*Math.asin(maxAngle/2));console.log(counts)
+ console.log('Partie',part+'/'+parts,'·',n,'cases de deux figures, erreur de position maximale',peak,'angle (rad)',4*Math.asin(maxAngle/2));console.log(counts)
 };
-vm.runInNewContext('(async()=>{'+code+'\n('+test.toString()+')();})()',{assert,console,assets,info,library:lib,decode}).catch(e=>{console.error(e);process.exitCode=1});
+vm.runInNewContext('(async()=>{'+code+'\n('+test.toString()+')();})()',{assert,console,part,parts,assets,info,library:lib,decode}).catch(e=>{console.error(e);process.exitCode=1});

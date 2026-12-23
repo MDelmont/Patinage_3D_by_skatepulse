@@ -1,0 +1,19 @@
+{
+  "id": "Eu",
+  "label": "Euler",
+  "code": "Eu",
+  "tours": 1,
+  "appel": 1.58,
+  "vol": 0.35,
+  "sortie": 2.0,
+  "still": [1.83, -135, 1.04, 4.26],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.23, "Appel droit"],
+    ["appel", 0.01, "Un tour"],
+    ["reception", 0.0, "Réception à gauche"],
+    ["reception", 0.45, "Arrière intérieur"]
+  ],
+  "gestes": {}
+}

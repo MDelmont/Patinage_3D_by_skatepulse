@@ -1,0 +1,20 @@
+{
+  "id": "4Lz",
+  "label": "Quadruple Lutz",
+  "code": "4Lz",
+  "tours": 4,
+  "appel": 2.0,
+  "vol": 0.69,
+  "sortie": 2.0,
+  "pique": "D",
+  "still": [1.71, -142, 0.89, 4.35],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.16, "Piqué droit"],
+    ["appel", 0.01, "Quatre tours"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

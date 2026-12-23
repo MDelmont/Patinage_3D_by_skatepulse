@@ -1,0 +1,20 @@
+{
+  "id": "1Lz",
+  "label": "Simple Lutz",
+  "code": "1Lz",
+  "tours": 1,
+  "appel": 2.0,
+  "vol": 0.39,
+  "sortie": 2.0,
+  "pique": "D",
+  "still": [1.71, -142, 0.89, 4.35],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.16, "Piqué droit"],
+    ["appel", 0.01, "Un tour"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

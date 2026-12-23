@@ -1,0 +1,20 @@
+{
+  "id": "triple",
+  "label": "Triple Lutz",
+  "code": "3Lz",
+  "tours": 3,
+  "appel": 2,
+  "vol": 0.62,
+  "sortie": 2.0,
+  "pique": "D",
+  "methode": "geste",
+  "still": [1.71, -142, 0.89, 4.35],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.8, "Préparation"],
+    ["appel", -0.16, "Piqué droit"],
+    ["appel", 0.01, "Trois tours"],
+    ["reception", 0.0, "Réception"]
+  ],
+  "gestes": {}
+}

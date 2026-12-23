@@ -1,0 +1,22 @@
+{
+  "id": "lutz",
+  "label": "Double Lutz",
+  "code": "2Lz",
+  "tours": 2,
+  "appel": 2,
+  "vol": 0.52,
+  "sortie": 2.28,
+  "pique": "D",
+  "methode": "geste",
+  "profils": {"entree": "lutz", "sortie": "lutz"},
+  "still": [2.28, -135, 1.22, 3.98],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.8, "Préparation"],
+    ["appel", -0.16, "Piqué droit"],
+    ["appel", 0.01, "Deux tours"],
+    ["reception", 0.0, "Réception"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {"degagement": 0}
+}

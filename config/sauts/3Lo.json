@@ -1,0 +1,19 @@
+{
+  "id": "3Lo",
+  "label": "Triple boucle",
+  "code": "3Lo",
+  "tours": 3,
+  "appel": 1.58,
+  "vol": 0.58,
+  "sortie": 2.0,
+  "still": [1.33, -48, 0.84, 3.98],
+  "reperes": [
+    ["debut", 0, "Arrière extérieur"],
+    ["appel", -0.68, "Préparation"],
+    ["appel", -0.23, "Appel droit"],
+    ["appel", 0.01, "Trois tours"],
+    ["reception", 0.0, "Réception à droite"],
+    ["reception", 0.45, "Arrière extérieur"]
+  ],
+  "gestes": {}
+}

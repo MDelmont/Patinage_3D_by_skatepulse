@@ -1,4 +1,4 @@
-"""Expand jump families without duplicating clips or losing existing IDs."""
+"""Réunir les fiches de figures et de sauts. Un fichier par saut dans config/sauts."""
 from pathlib import Path
 import json
 
@@ -6,45 +6,43 @@ ROOT = Path(__file__).resolve().parents[1] / 'config'
 def read(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
 
-def jump(family, spec, i, key):
-    name = spec["name"]
-    word = ["Simple", "Double", "Triple", "Quadruple"][i]
-    if family in ("T", "Lo", "F"):
-        name = name.lower()
-    label = "Euler" if family == "Eu" else word + " " + name
-    start = spec["start"]
-    end = "LBI" if family == "Eu" else "RBO"
-    edge = {"LFO":"Avant extérieur", "RBO":"Arrière extérieur",
-            "LBI":"Arrière intérieur", "LBO":"Arrière extérieur"}
-    take = spec["entry"]
-    air = spec["air"][i]
-    land = round(take + air, 2)
-    pick = spec.get("pick")
-    caption = ["Un tour", "Deux tours", "Trois tours", "Quatre tours"][i]
-    if family == "A":
-        caption += " et demi"
-    phases = [[0, edge[start]], [round(take-.68, 2), "Préparation"]]
+CHAMPS = {'id','label','code','tours','appel','vol','sortie','pique','methode','still','reperes','gestes','profils'}
+
+def jump(family, spec, fiche):
+    """Transformer la fiche d'un saut en figure. Les repères suivent l'appel et le vol."""
+    inconnus = set(fiche)-CHAMPS
+    assert not inconnus, (fiche['id'],'champs inconnus',inconnus)
+    take = fiche['appel']
+    land = round(take+fiche['vol'],2)
+    base = dict(debut=0,appel=take,reception=land)
+    pick = fiche.get('pique')
+    item = dict(id=fiche['id'], label=fiche['label'], code=fiche['code'],
+                type="Saut piqué" if pick else "Saut de carre",
+                fn=spec['module']+'.creer', saut=fiche,
+                start=spec['start'], end=spec['end'], landing=spec['end'],
+                duration=round(land+fiche['sortie'],2), flight=[[take,land]],
+                still=fiche['still'],
+                phases=[[round(base[repere]+t,2) if repere!='debut' else t,label]
+                        for repere,t,label in fiche['reperes']],
+                family=family, turns=fiche['tours']+(.5 if spec['start'][1]=='F' else 0))
     if pick:
-        phases.append([round(take-.16,2), "Piqué droit" if pick=="D" else "Piqué gauche"])
-    else:
-        phases.append([round(take-.23,2), {"S":"Balayage droit","A":"Genou droit en avant",
-                                         "Lo":"Appel droit","Eu":"Appel droit"}[family]])
-    phases.extend([[round(take+.01,2), caption],
-                   [land, "Réception à gauche" if end=="LBI" else "Réception à droite"],
-                   [round(land+.45,2), edge[end]]])
-    item = dict(id=key, label=label, code=key, type="Saut piqué" if pick else "Saut de carre",
-                fn="rotations.pose", args=dict(kind=family,count=i+1,take=take,flight=air),
-                start=start, end=end, landing=end, duration=round(land+2,2),
-                flight=[[take,land]], still=spec["still"], phases=phases)
-    if pick:
-        item["hits"] = [[round(take-.16,2),pick]]
+        item['hits'] = [[round(take-.16,2),pick]]
+    if spec.get('link'):
+        item['directEntry'] = spec['link']['from']
     return item
 
 def load():
     catalog = read("catalog.json")
-    cards = {key:read("figures/"+key+".json") for key in catalog["figures"]}
-    assert all(item["id"]==key for key,item in cards.items())
     families = read("sauts.json")
+    sauts = {}
+    for family,spec in families.items():
+        assert spec["default"] in spec["ids"], family
+        for key in spec["ids"]:
+            assert key not in sauts, key
+            sauts[key] = jump(family,spec,read("sauts/"+key+".json"))
+    order = [*catalog["figures"],*(key for key in sauts if key not in catalog["figures"])]
+    cards = {key:sauts.get(key) or read("figures/"+key+".json") for key in order}
+    assert all(item["id"]==key for key,item in cards.items())
     # Default to independent anchors for ordinary figures. Reuse an anchor
     # only if the compiler can verify the normalized poses are identical.
     profiles = {key:[key,key] for key in cards}
@@ -54,17 +52,11 @@ def load():
     for card in cards.values():
         if 'step' in card or 'glide' in card or 'aerial' in card:
             profiles[card['id']]=['pas'+card['start'],'pas'+card['end']]
-    for family,spec in families.items():
-        assert spec["default"] in spec["ids"] and len(spec["air"])==len(spec["ids"])
-        for i,key in enumerate(spec["ids"]):
-            if key not in cards:
-                cards[key] = jump(family,spec,i,key)
-                entry = {"Lz":"triple","T":"toe","Eu":"1Lo"}.get(family,spec["ids"][0])
-                profiles[key] = [entry, "Eu" if family=="Eu" else "triple"]
-            card = cards[key]
-            assert card["start"]==spec["start"] and "family" not in card
-            card.update(family=family, turns=i+1+(.5 if family=="A" else 0))
-            if spec.get("link"):
-                card["directEntry"] = spec["link"]["from"]
+    # Profils proposés aux sauts pour partager les liaisons. La compilation
+    # attribue un profil propre à tout saut dont la pose a changé.
+    for spec in families.values():
+        for key in spec["ids"]:
+            partage = cards[key]['saut'].get('profils',spec['profils'])
+            profiles[key] = [partage['entree'],partage['sortie']]
     catalog.update(figures=list(cards.values()), families=families, profiles=profiles)
     return catalog

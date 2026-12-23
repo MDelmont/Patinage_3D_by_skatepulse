@@ -4,6 +4,9 @@ from gzip import decompress
 from math import atan2, cos, sin, tau
 from struct import unpack
 
+def jumps_owner(jumps,side,name):
+    return next(k for k,c in jumps.items() if c.get(side)==name)
+
 def check(lib,rig,load):
     stride=10*len(rig['names'])
     def frames(file):
@@ -17,24 +20,26 @@ def check(lib,rig,load):
         x,y,z,w=pose[j+3:j+7]
         return atan2(2*(w*z+x*y),1-2*(y*y+z*z)),2*(w*y-z*x)
     codes=set()
+    piques={'Lz':'D','T':'G','F':'D'}
     for family,spec in lib['families'].items():
-        assert len(spec['ids'])==(1 if family=='Eu' else 4)
-        for level,k in enumerate(spec['ids'],1):
+        for level,k in enumerate(spec['ids']):
             c=load(lib['moves'][k])
+            level=int(lib['jumps'][k]['turns'])
             code='Eu' if family=='Eu' else str(level)+family
             assert c['code']==code and code not in codes,k
             codes.add(code)
             count=level+(.5 if family=='A' else 0)
-            assert lib['jumps'][k]==dict(family=family,turns=count)
+            assert lib['jumps'][k]['family']==family and lib['jumps'][k]['turns']==count
             p,m=frames(c)
             take,land=[round(100*t) for t in c['flight'][0]]
             support=spec['start'][0]
             assert contact(m,take-25)==support,code
             assert contact(m,take) and contact(m,land)==('L' if family=='Eu' else 'R'),code
             assert all(not contact(m,i) for i in range(take+1,land)),code
-            if 'pick' in spec:
-                assert contact(m,take-16)=='LR' and c['hits'][0][1]==spec['pick'],code
-                assert contact(m,take)==('L' if spec['pick']=='G' else 'R'),code
+            assert bool(c.get('hits'))==(family in piques),code
+            if family in piques:
+                assert contact(m,take-16)=='LR' and c['hits'][0][1]==piques[family],code
+                assert contact(m,take)==('L' if piques[family]=='G' else 'R'),code
             else:
                 assert all(contact(m,i)==support for i in range(take+1)),code
             _,tilt=orientation(p,take-20,'Patin.'+('G' if support=='L' else 'D'))
@@ -48,11 +53,16 @@ def check(lib,rig,load):
             if 'link' in spec:
                 assert c['catch']['anchor']['state']==c['start']['state']
             assert c['release']['anchor']['state']==c['end']['state']
-    assert len(codes)==25
     expected={'@RBO-T':'R','@RBO-Lo':'R','@RBO-Eu':'R','@LBI-S':'L',
               '@LBI-F':'L','@RBO-A':'step','@LBI-A':'three'}
-    assert set(lib['transfers'])==set(expected)
-    for k,target in expected.items():
+    assert set(expected)<=set(lib['transfers'])
+    jumps=lib['jumps']
+    for k in lib['transfers']:
+        # Une reprise propre à un saut retouché suit la règle de sa famille.
+        a,b=k[1:].split('-')
+        carre=a if a in ('RBO','LBI') else load(lib['moves'][jumps_owner(jumps,'arrival',a)])['landing']
+        famille=b if b in lib['families'] else jumps[jumps_owner(jumps,'departure',b)]['family']
+        target=expected['@'+carre+'-'+famille]
         c=load(lib['transfers'][k])
         _,m=frames(c)
         support=[contact(m,i) for i in range(c['n'])]

@@ -14,7 +14,9 @@ lib=load(asset('library'))
 rig=load(asset('rig'))
 assert len(ids)==len(set(ids)) and list(lib['moves'])==ids
 profiles=lib['profiles']
-assert profiles==cat['profiles'] and lib['families']==cat['families']
+assert lib['families']==cat['families'] and profiles.keys()==cat['profiles'].keys()
+# Seuls les sauts peuvent quitter leur profil commun, après une retouche.
+assert all(profiles[k]==cat['profiles'][k] for k in ids if 'family' not in cards[k])
 spins=lib['spins']
 starts={pair[0] for pair in profiles.values()}|{spins['mirror']}
 ends={pair[1] for pair in profiles.values()}|{spins['mirror']}
@@ -101,7 +103,7 @@ for k in ids:
     entry=cards[k]
     data=load(asset(lib['moves'][k]))
     assert entry['id']==k and entry['phases']==data['phases'] and entry['label']==data['label'],k
-    assert (root/'src/figures'/(entry['fn'].split('.')[0]+'.py')).exists(),k
+    assert (root/'src/figures'/('/'.join(entry['fn'].split('.')[:-1])+'.py')).exists(),k
     times=[x[0] for x in entry['phases']]
     assert times==sorted(times) and times[0]==0 and times[-1]*100<data['n'],k
     for side in ['start','end']:
