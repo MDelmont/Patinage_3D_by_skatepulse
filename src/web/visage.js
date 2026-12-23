@@ -187,15 +187,41 @@ function raccourcir(b,f){
 }
 // Réglages fins et morceaux : calculés une seule fois, à la première utilisation.
 const champsFins={},morceauxPrets={},globeVisage=i=>visage.masques[8*i+7]>1.5;
-const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
+const VISAGE_MOYEN=[],champReglage=id=>{
+ const i=visage.reglages.findIndex(r=>r.id===id);if(i>=0)return Float32Array.from(visage.deltas[i],v=>v*2e-6);
+ return champsFins[id]=champsFins[id]||champFin(REGLAGES_FINS.find(r=>r.id===id),visage.repos,globeVisage);
+};
+// La paupière glisse sur le globe sans entrer dedans. avant : le visage sans les réglages, qui reste tel quel.
+const autourYeux=visage.yeux.map(({centre:[x,y,z],rayon})=>{
+ const globe=[],peau=[],p=visage.repos;
+ for(let i=0;i<visage.n;i++){const d=Math.hypot(p[3*i]-x,p[3*i+1]-y,p[3*i+2]-z);if(globeVisage(i)){if(d<1.3*rayon)globe.push(i)}else if(d<2.1*rayon&&p[3*i+1]<y)peau.push(i)}
+ const milieu=p=>{const c=[0,0,0];for(const i of globe)for(let k=0;k<3;k++)c[k]+=p[3*i+k]/globe.length;return c},m=milieu(p);
+ // Centre et rayon du globe déplacé ou agrandi.
+ const placer=q=>{const c=milieu(q);let a=0,b=0;for(const i of globe)for(let k=0;k<3;k++){a+=(q[3*i+k]-c[k])**2;b+=(p[3*i+k]-m[k])**2}const e=Math.sqrt(a/b);return {c:c.map((v,k)=>v+([x,y,z][k]-m[k])*e),r:rayon*e}};
+ return {peau,placer};
+});
+function degagerYeux(e,avant){
+ const n=e.length,p=visage.repos,A=new Float32Array(n),B=new Float32Array(n);for(let j=0;j<n;j++){A[j]=p[j]+avant[j];B[j]=p[j]+e[j]}
+ for(const {peau,placer} of autourYeux){
+  const a=placer(A),b=placer(B);
+  for(const i of peau){
+   const u=[0,1,2].map(k=>B[3*i+k]-b.c[k]),d=Math.hypot(...u),l=b.r*Math.min(1.08,Math.hypot(A[3*i]-a.c[0],A[3*i+1]-a.c[1],A[3*i+2]-a.c[2])/a.r);
+   if(d<l&&u[1]<0)for(let k=0;k<3;k++)e[3*i+k]=b.c[k]+u[k]*l/d-p[3*i+k];
+  }
+ }
+ return e;
+}
+const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const moyen=Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
 let versionVisage=0;
 function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
  versionVisage++;
  const n=3*visage.n,p=peauVisage.getAttribute('position'),e=melange?Float32Array.from(deplacerIdentite(melange)):new Float32Array(n);traitsVisage=forme;
  for(const m of MORCEAUX)if(morceaux?.[m.id])poserMorceau(m,e,ecartBase(morceaux[m.id]),visage.repos,globeVisage);
+ const avant=Object.values(forme).some(v=>v)&&e.slice();
  for(const r of REGLAGES_FINS){const v=forme[r.id];if(!v)continue;const d=champsFins[r.id]=champsFins[r.id]||champFin(r,visage.repos,globeVisage);for(let j=0;j<n;j++)e[j]+=v*d[j]}
  visage.reglages.forEach((r,i)=>{const v=forme[r.id];if(!v)return;const d=visage.deltas[i],k=v*2e-6;for(let j=0;j<n;j++)e[j]+=k*d[j]});
  if(ajout){const [d,k]=ajout;for(let j=0;j<n;j++)e[j]+=k*d[j]}
+ if(avant)degagerYeux(e,avant);
  for(let j=0;j<n;j++)p.array[j]=visage.repos[j]+e[j];
  p.needsUpdate=true;peauVisage.computeVertexNormals();
  for(const [lot,b] of Object.entries(portes)){
@@ -234,7 +260,7 @@ const grainPeau=(()=>{
  const t=new T.DataTexture(data,N,N,T.RGBAFormat);t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=8;t.needsUpdate=true;return t;
 })();
 // argile : 1 pour montrer la forme seule, sans poils ni couleurs.
-const couleursVisage={argile:{value:0},peau:{value:new V(.584,.223,.122)},iris:{value:new V(.19,.05,.02)},cheveux:{value:new V(.021,.008,.019)},sourcils:{value:new V(.02,.01,.015)},barbe:{value:new V(.02,.01,.015)},levres:{value:new V(.266,.022,.048)},
+const couleursVisage={argile:{value:0},peau:{value:new V(.584,.223,.122)},irisA:{value:[new V(.19,.05,.02),new V(.19,.05,.02)]},irisB:{value:[new V(),new V()]},irisC:{value:[new V(),new V()]},irisM:{value:[new T.Vector4(0,.5,0,1),new T.Vector4(0,.5,0,1)]},cheveux:{value:new V(.021,.008,.019)},sourcils:{value:new V(.02,.01,.015)},barbe:{value:new V(.02,.01,.015)},levres:{value:new V(.266,.022,.048)},
  rousseur:{value:0},barbeRase:{value:0},maquillage:{value:.45}};
 
 const commun=`
@@ -279,19 +305,32 @@ void main(){float w=m2.w>1.5?1.:m2.y;p=poser(position,w);n=tourner(normal,w);r=r
  #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 const peauF=eclairage+`
-uniform sampler2D grain;uniform mat4 osTete;uniform vec3 peau,levres,iris,cheveux,sourcils,barbe;uniform sampler2D rides;uniform vec4 grainsBeaute[16],cicatrice[3];uniform float rousseur,barbeRase,maquillage,argile,ride,tache,grisCheveux,grisBarbe;const vec3 ARGILE=vec3(.46,.38,.33);
+uniform sampler2D grain;uniform mat4 osTete;uniform vec3 peau,levres,irisA[2],irisB[2],irisC[2],cheveux,sourcils,barbe;uniform vec4 irisM[2];uniform sampler2D rides;uniform vec4 grainsBeaute[16],cicatrice[3];uniform float rousseur,barbeRase,maquillage,argile,ride,tache,grisCheveux,grisBarbe;const vec3 ARGILE=vec3(.46,.38,.33);
 varying vec3 p,n,r;varying vec4 a1,a2;
 vec4 trois(vec3 q,vec3 w){return texture2D(grain,q.yz)*w.x+texture2D(grain,q.xz)*w.y+texture2D(grain,q.xy)*w.z;}
 vec3 bosse(vec3 q,vec3 w){vec2 a=texture2D(grain,q.yz).xy-.5,b=texture2D(grain,q.xz).xy-.5,c=texture2D(grain,q.xy).xy-.5;return vec3(0.,a.x,a.y)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z;}
+// Couleur de l'iris en un point : A principale, B autour de la pupille, C bord. Motifs dans l'ordre de iris.js.
+vec3 melangeIris(vec3 A,vec3 B,vec3 C,vec4 M,vec2 q,float l,float a,float fib){
+ float k=(l-.36)/.64,br=fib-.5,m=0.,E=M.y;
+ if(M.x>4.5){float d=abs(mod(a+2.2+3.14159,6.28318)-3.14159);m=1.-smoothstep(-.10,.10,d-(.25+1.5*E)+br*.9);}
+ else if(M.x>3.5)m=smoothstep(-.05,.05,texture2D(grain,q*.42+vec2(.31,.17)).a-mix(.66,.40,E))*smoothstep(.02,.12,k);
+ else if(M.x>2.5)m=smoothstep(-.07,.07,texture2D(grain,vec2(a*1.1141,.27+l*.02)).a-mix(.66,.38,E))*(1.-smoothstep(.45,1.,k+br*.5));
+ else if(M.x>1.5)m=1.-smoothstep(-.09,.09,k-E*.95+br*.55);
+ else if(M.x>.5)m=1.-smoothstep(-.38,.38,k-E*.95+br*.25);
+ return mix(mix(A,B,m),C,M.z*smoothstep(.55,.88,k+br*.25));
+}
 void oeil(vec3 N,vec3 V,float s){
  vec3 e=a1.yzw;mat3 H=mat3(osTete);vec3 v=V*H;v=normalize(vec3(v.x,v.z,-v.y));vec3 g=N*H;g=normalize(vec3(g.x,g.z,-g.y));
- const float R=.415;float bord=length(e.xy)/R;
+ // Œil gauche (0) ou droit (1). M : motif, étendue, présence d'un bord coloré, taille.
+ bool dr=r.x<0.;vec3 iris=dr?irisA[1]:irisA[0],cB2=dr?irisB[1]:irisB[0],cC=dr?irisC[1]:irisC[0];vec4 M=dr?irisM[1]:irisM[0];
+ float R=.415*M.w;float bord=length(e.xy)/R;
  vec3 d=refract(-v,g,.75);float t=(.80-e.z)/min(-.2,d.z);vec2 q=(e.xy+d.xy*max(0.,t))/R;float l=length(q),a=atan(q.y,q.x);
  // Iris : fibres rayonnantes, couronne claire autour de la pupille, anneau sombre au bord.
  vec2 cc=q/max(l,.001);
  float fib=texture2D(grain,cc*.23+l*.035).a*.6+texture2D(grain,vec2(a*1.5915,l*.13)).a*.4,fin=texture2D(grain,vec2(a*2.5465,l*.05+.4)).b;
+ iris=melangeIris(iris,cB2,cC,M,q,l,a,fib);
  vec3 ci=iris*.72*(.35+1.9*smoothstep(.25,.75,fib)+.55*(fin-.45));ci=mix(ci,ci*vec3(1.5,1.2,.75)+iris*.12,exp(-pow((l-.44)/.11,2.)));
- ci*=1.-.80*smoothstep(.70,1.0,l);ci*=mix(1.,.25+1.5*max(0.,.5+.5*dot(q,-vec2(.44,.70))),.45);
+ ci*=1.-mix(.80,.50,M.z)*smoothstep(.70,1.0,l);ci*=mix(1.,.25+1.5*max(0.,.5+.5*dot(q,-vec2(.44,.70))),.45);
  ci=mix(vec3(.0035),ci,smoothstep(.33,.385,l));
  float veine=smoothstep(.60,.74,texture2D(grain,e.xy*.9+vec2(.1,.6)).a)*smoothstep(1.3,2.1,bord);
  vec3 cs=mix(vec3(.60,.555,.53),vec3(.52,.30,.26),.40*smoothstep(1.35,2.25,abs(e.x)/R)+.30*veine);

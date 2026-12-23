@@ -12,6 +12,8 @@ const auHasard=(()=>{
   delete p.base;delete p.morceaux;p.traits={};
   // Un peu de détail et d'asymétrie : aucun visage n'est parfaitement symétrique.
   for(const r of REGLAGES_FINS)if(Math.random()<.5){const v=Math.round((r.sens?16:26)*normale()/120)/100;if(v)p.traits[r.id]=v}
+  // Une fois sur trois, un nez ou des yeux bien typés.
+  for(const k in FORMES_TYPEES)if(Math.random()<.33)p.morceaux={...p.morceaux,[k]:pris(FORMES_TYPEES[k]).id};
  p.melange=Array.from({length:identites.k-1},normale);
  }
  function couleurs(p){
@@ -19,6 +21,9 @@ const auHasard=(()=>{
   c.peau=melange(TEINTES.peau[i],TEINTES.peau[i+1]);c.iris=pris(TEINTES.iris);c.cheveux=pris(frequents);
   for(const k of ['sourcils','barbe','levres'])delete c[k];
   p.couleurs=c;
+  // Iris : uni une fois sur deux, sinon un motif ou un mélange. Deux yeux différents restent rares.
+  const iris=()=>Math.random()<.5?{}:Math.random()<.5?{...pris(MELANGES_IRIS)}:{motif:pris(MOTIFS_IRIS.slice(1)).id,etendue:entre(.25,.7)};
+  delete p.irisDroit;p.iris=iris();if(p.iris.couleur)c.iris=p.iris.couleur;if(Math.random()<.04)p.irisDroit={couleur:pris(TEINTES.iris),...iris()};
   if(estReel(p))p.peau={...p.peau,maquillage:Math.random()<.3?entre(.2,.7):.1};
  }
  function poils(p){

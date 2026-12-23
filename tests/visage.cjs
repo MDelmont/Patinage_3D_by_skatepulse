@@ -41,7 +41,7 @@ for(const b of bases.slice(1)){
  formes.push([p,b.id]);
 }
 // Réglages fins : chacun agit, des deux côtés pareil (ou en sens contraire pour l'asymétrie), sans retourner la peau.
-const FIN=vm.runInThisContext('(()=>{'+read('src/web/finesse.js')+';return {FINESSE,REGLAGES_FINS,MORCEAUX,JEUNE_TRAITS,champFin,poserMorceau,poidsMorceau}})()'),oeil=i=>M[8*i+7]>1.5;
+const FIN=vm.runInThisContext('(()=>{'+read('src/web/finesse.js')+read('src/web/formes.js')+';return {FORMES_NEZ,FORMES_YEUX,FORMES_TYPEES,champForme,FINESSE,REGLAGES_FINS,MORCEAUX,JEUNE_TRAITS,champFin,poserMorceau,poidsMorceau}})()'),oeil=i=>M[8*i+7]>1.5;
 const retourne=e=>{const m=normales(P.map((v,j)=>v+e[j]));let k=0;for(let j=0;j<t;j++)if(N[3*j]*m[3*j]+N[3*j+1]*m[3*j+1]+N[3*j+2]*m[3*j+2]<0)k++;return k/t};
 let pireFin=0,nomFin='';const connus=new Set(f.reglages.map(r=>r.id));
 for(const r of FIN.REGLAGES_FINS){
@@ -58,6 +58,20 @@ for(const m of FIN.MORCEAUX)for(const i of [1,4,9]){
  for(let j=0;j<n;j++){const w=FIN.poidsMorceau(m,1000*P[3*j],1000*P[3*j+1],1000*P[3*j+2]),d=Math.hypot(...[0,1,2].map(k=>e[3*j+k]-avant[3*j+k]));if(w<.0005&&!oeil(j))loin=Math.max(loin,d);change=Math.max(change,d)}
  assert(loin<1e-6&&change>.001,m.id+' '+loin+' '+change);pireMorceau=Math.max(pireMorceau,retourne(e));
 }
+// Un élargissement laisse la ligne du milieu en place.
+for(const r of FIN.REGLAGES_FINS){if(r.sens)continue;const e=FIN.champFin(r,P,oeil);for(let j=0;j<n;j++)if(Math.abs(P[3*j])<1e-5)assert(Math.abs(e[3*j])<1e-5,r.id+' dévie le milieu')}
+// Nez et yeux typés : connus, sans peau retournée une fois posés, et tous différents dans leur morceau.
+let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
+const idsFormes=[...FIN.FORMES_NEZ,...FIN.FORMES_YEUX].map(q=>q.id);assert.strictEqual(new Set([...idsFormes,...bases.map(b=>b.id)]).size,idsFormes.length+bases.length);
+for(const [id,liste] of Object.entries(FIN.FORMES_TYPEES)){
+ const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[];
+ for(const q of liste){
+  for(const k in q.traits)assert(connus.has(k),q.id+' : '+k);assert(q.zones.length||Object.keys(q.traits).length,q.id+' vide');
+  const autre=FIN.champForme(q,moyen,champ,P,oeil);assert(autre.every(Number.isFinite),q.id);
+  for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(let j=0;j<n;j++)d=Math.max(d,Math.hypot(e[3*j]-a[3*j],e[3*j+1]-a[3*j+1],e[3*j+2]-a[3*j+2]));assert(d>.0008,q.id+' trop proche de '+nom+' '+1000*d)}faites.push([e,q.id])}}
+ }
+}
+assert(pireForme<.01,'forme typée : '+nomForme+' '+(100*pireForme).toFixed(2)+' %');
 assert(pireMorceau<.01,'morceau : peau retournée '+(100*pireMorceau).toFixed(2)+' %');
 const deplierPoints=(s=>vm.runInThisContext('('+s.slice(s.indexOf('function deplierPoints'),s.indexOf('const cilsVisage='))+')'))(read('src/web/visage.js'));
 // Pièces de mèches : lisibles, plantées dans le visage, et une seule matière par barbe ou sourcils.
@@ -80,7 +94,7 @@ for(const p of pieces){
   k.forEach((v,i)=>assert(v>400&&peu[i]>.02*v&&peu[i]<.6*v,'zone de barbe '+i+' : '+peu[i]+'/'+v));
  }
 }
-const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/tete.js')+';return {REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
+const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/tete.js')+';return {FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,lireIris,REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
 const lu=T.lirePersonnage({visage:'simple',traits:{nez_longueur:9,inconnu:1,menton_largeur:'x'},peau:{rousseur:-3,maquillage:.456}},[]);
 assert.deepStrictEqual([lu.visage,{...lu.traits},{...lu.peau}],['simple',{nez_longueur:1},{rousseur:0,maquillage:.46}]);
 T.PIECES.push(...pieces);for(const k in T.POILS)assert(!T.POILS[k]||pieces.some(p=>p.kind===k&&p.id===T.POILS[k]),'départ '+k);
@@ -93,7 +107,7 @@ const mel=T.lirePersonnage({base:'visage-3',melange:[1.4,-900]},[]);assert.deepS
 for(const m of [[],[1,'x'],Array(61).fill(0),'a'])assert(!('melange' in T.lirePersonnage({melange:m},[])));
 // Mode aléatoire : chaque tirage est un personnage valide, relu sans perte, et les tirages ne se répètent pas.
 const pa=read('src/web/personnage.js'),bloc=n=>pa.slice(pa.indexOf('const '+n+'='),pa.indexOf(n==='TEINTES'?'};':']];',pa.indexOf('const '+n+'='))+3);
-const H=vm.runInThisContext('((T,identites)=>{const {REGLAGES,PIECES,POILS,lirePersonnage,IMPLANTATIONS,MOUSTACHES,BARBES,CICATRICES}=T,REGLAGES_FINS=T.REGLAGES_FINS,piecesTete=[],estReel=p=>p.visage!=="simple",$=()=>({}),document={querySelectorAll:()=>[]};'+bloc('TEINTES')+read('src/web/hasard.js')+';return auHasard})')(T,ident);
+const H=vm.runInThisContext('((T,identites)=>{const {REGLAGES,PIECES,POILS,lirePersonnage,IMPLANTATIONS,MOUSTACHES,BARBES,CICATRICES,FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS}=T,REGLAGES_FINS=T.REGLAGES_FINS,piecesTete=[],estReel=p=>p.visage!=="simple",$=()=>({}),document={querySelectorAll:()=>[]};'+bloc('TEINTES')+read('src/web/hasard.js')+';return auHasard})')(T,ident);
 const vus=new Set(),vu={implantation:new Set(),moustache:new Set(),barbeForme:new Set(),cicatrice:new Set(),coiffure:new Set()};let barbus=0,enfants=0;
 for(let i=0;i<300;i++){const p=H('tout',T.lirePersonnage({nom:'Léa'},[]));assert.strictEqual(p.nom,'Léa');assert.strictEqual(p.melange.length,ident.k-1);assert(/^#[0-9a-f]{6}$/.test(p.couleurs.peau));assert.deepStrictEqual(JSON.stringify(T.lirePersonnage(JSON.parse(JSON.stringify(p)),[])),JSON.stringify(p));vus.add(p.melange.join());if(p.barbeForme)barbus++;for(const k in vu)vu[k].add(k==='coiffure'?p.meches?.coiffure:p[k]);assert(p.peau.ans>=0&&p.peau.ans<=1&&!('age' in p.peau));if(p.peau.ans<.18){enfants++;assert(!p.barbeForme&&!p.moustache,'enfant barbu')}}
 assert(enfants>25);
@@ -125,5 +139,12 @@ const fx=T.lirePersonnage({implantation:'x',moustache:7,barbeForme:'naturelle',c
 assert.strictEqual(T.lirePersonnage({barbeZones:['moustache','menton']},[]).moustache,'naturelle','ancienne sauvegarde');
 console.log('OK '+T.IMPLANTATIONS.length+' implantations de cheveux, '+formesBarbe+' formes de moustache et de barbe');
 console.log('OK '+FIN.REGLAGES_FINS.length+' réglages fins (au pire '+(100*pireFin).toFixed(2)+' % retournés, '+nomFin+'), '+FIN.MORCEAUX.length+' morceaux (au pire '+(100*pireMorceau).toFixed(2)+' %)');
+// Iris : lecture sûre, sauvegarde stable, et un motif dans le shader pour chaque motif proposé.
+const li=T.lirePersonnage({morceaux:{nez:'nez-aquilin',yeux:'nez-aquilin',bouche:'yeux-chat'},iris:{motif:'rayons',centre:'#ABCDEF',bord:'rouge',etendue:7,taille:.5,autre:1},irisDroit:{couleur:'#112233'}},[]);
+assert.deepStrictEqual([{...li.morceaux},{...li.iris},{...li.irisDroit}],[{nez:'nez-aquilin'},{motif:'rayons',centre:'#abcdef',etendue:1},{couleur:'#112233'}]);
+for(const v of [null,'x',[1],{},{motif:'uni'},{motif:'inconnu',taille:'9'}])assert(!('iris' in T.lirePersonnage({iris:v},[])));assert(!('irisDroit' in T.lirePersonnage({irisDroit:7},[])));
+for(const m of T.MELANGES_IRIS){const r=T.lireIris(m,true);for(const k of ['couleur','motif','centre','bord'])assert.strictEqual(r[k],m[k],m.id+' '+k)}
+const glsl=read('src/web/visage.js');T.MOTIFS_IRIS.forEach((m,i)=>i&&assert(glsl.includes('M.x>'+(i-.5).toString().replace(/^0/,'')+')'),'motif sans dessin : '+m.id));
+console.log('OK '+FIN.FORMES_NEZ.length+' nez et '+FIN.FORMES_YEUX.length+' yeux typés (au pire '+(100*pireForme).toFixed(2)+' % retournés, '+nomForme+'), '+T.MOTIFS_IRIS.length+' motifs et '+T.MELANGES_IRIS.length+' mélanges d’iris');
 console.log('OK '+bases.length+' visages de départ');
 console.log('OK '+pieces.length+' coiffures, barbes et sourcils, '+poils+' mèches');

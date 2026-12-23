@@ -42,6 +42,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/web/implantations.js | Implantations des cheveux, formes de moustache et de barbe |
 | src/web/physique.js et cheveux.js | Mouvement des cheveux : calcul seul, puis lien avec la lecture |
 | src/web/finesse.js | Réglages fins, asymétrie, morceaux de visage, proportions d'enfant |
+| src/web/formes.js, src/web/iris.js | Nez et yeux typés, couleurs et motifs de l'iris |
 | src/web/rides.js, src/web/marques.js | Âge, grains de beauté, cicatrices |
 | src/web/vignettes.js | Images des choix dans l'éditeur |
 | src/web/library.js et combos.js | Sélection des rotations et découpage des sauts dans une case |

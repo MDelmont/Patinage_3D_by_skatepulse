@@ -6,7 +6,7 @@
 
 ![En haut à gauche l’ancienne tête, puis la nouvelle avec plusieurs réglages](images/visage-realiste.jpg)
 
-Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 40 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
+Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 42 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
 
 | Élément | Fichier |
 |---|---|
@@ -17,6 +17,8 @@ Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne têt
 | Outils communs aux mèches | `src/models/meches/atelier.py`, `outils/coiffer.py` |
 | Implantations des cheveux, formes de moustache et de barbe | `src/web/implantations.js` |
 | Réglages fins, asymétrie, morceaux, enfance | `src/web/finesse.js` |
+| Nez et yeux typés | `src/web/formes.js` |
+| Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
 | Rides et effets de l'âge | `src/web/rides.js` |
 | Cicatrices | `src/web/marques.js` |
@@ -33,11 +35,29 @@ Douze visages à choisir sur image, sans homme ni femme. Ce sont de vraies ident
 
 ![Le choix par morceaux dans l’onglet Forme](images/morceaux.jpg)
 
-**Prendre un morceau d'un autre visage** : yeux, nez, bouche, mâchoire, oreilles, crâne et front se prennent chacun sur un des douze visages. Un point signale un morceau changé, **Le mien** l'enlève. Le morceau est posé là où le visage en cours l'attend, avec des bords fondus. Il est enregistré sous le nom `morceaux`.
+**Nez, yeux et autres morceaux** : yeux, nez, bouche, mâchoire, oreilles, crâne et front se prennent chacun sur un des douze visages. Un point signale un morceau changé, **Le mien** l'enlève. Le morceau est posé là où le visage en cours l'attend, avec des bords fondus. Il est enregistré sous le nom `morceaux`.
 
 Les groupes **· détails** affinent yeux, nez, bouche, joues, menton et oreilles : pli et chute de la paupière, coins des yeux, bout du nez, narines, arc de Cupidon, coins de la bouche, fossette… **Sourcils** règle hauteur, courbe, pente et écartement. **Asymétrie** agit sur un seul sens : nez dévié, sourcil plus haut, sourire en coin, mâchoire décalée. Le mode au hasard en ajoute un peu, car aucun visage n'est parfaitement symétrique.
 
 Pour ajouter un réglage fin : une ligne dans `finesse.js` (centre, étendue et déplacement en millimètres), puis `outils/pack.py`. Rien à refabriquer.
+
+### Nez et yeux typés
+
+![Les vingt nez](images/nez.jpg)
+
+![Les vingt formes d'yeux](images/yeux.jpg)
+
+Vingt nez et vingt formes d'yeux, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. **Taille** et **Épaisseur du nez**, et **Taille des yeux**, sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe.
+
+Pour ajouter un nez ou des yeux : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`.
+
+### Iris à plusieurs couleurs
+
+![Mélanges, motifs, tailles et yeux différents](images/iris.jpg)
+
+Dans **Couleurs › Yeux** : une couleur principale, une deuxième couleur dessinée selon le motif (dégradé, couronne, rayons, taches, secteur) et un bord. Dix mélanges sont prêts. **Yeux différents** règle chaque œil à part ; gauche et droite sont ceux du personnage. Enregistré sous les noms `iris` et `irisDroit`.
+
+Pour ajouter un mélange : une ligne dans `iris.js`. Un nouveau motif demande aussi son dessin dans `melangeIris`, dans `visage.js`.
 
 ### Au hasard
 

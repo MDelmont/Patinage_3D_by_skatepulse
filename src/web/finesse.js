@@ -2,11 +2,12 @@
 // Repère : tête de départ en millimètres, visage vers -Y, Z vers le haut.
 // Un réglage est une liste de zones : c = centre (écart au milieu, y, z), r = rayons, d = déplacement à fond (dehors, avant, haut).
 // echelle : agrandit autour du centre. plat : effet uniforme au milieu de la zone. oeil : emmène aussi le globe.
+// r[3], facultatif : étendue vers le bas quand elle diffère de celle vers le haut. galerie : curseur montré sous les vignettes de ce morceau.
 // sens : 'tors' monte un côté et baisse l'autre, 'cote' pousse tout du même côté.
 const OEIL=[29.8,-88,86];
 const FINESSE=[
  {groupe:'Yeux · détails',reglages:[
-  {id:'oeil_taille',nom:'Taille des yeux',zones:[{c:OEIL,r:[21,24,17],echelle:.13,plat:1,oeil:1}]},
+  {id:'oeil_taille',nom:'Taille des yeux',galerie:'yeux',zones:[{c:OEIL,r:[21,24,17],echelle:.13,plat:1,oeil:1}]},
   {id:'coin_interne',nom:'Coin intérieur',zones:[{c:[15,-93,84],r:[5,9,5],d:[0,0,2]}]},
   {id:'coin_externe',nom:'Coin extérieur',zones:[{c:[46,-85,84],r:[7,10,6],d:[0,0,2.6]}]},
   {id:'paupiere_lourde',nom:'Paupière tombante',zones:[{c:[38,-91,92],r:[11,10,4.2],d:[0,1.3,-2.2]}]},
@@ -18,6 +19,8 @@ const FINESSE=[
   {id:'sourcil_pente',nom:'Pente',zones:[{c:[47,-87,102],r:[10,12,8],d:[0,0,3]},{c:[12,-99,103],r:[8,10,7],d:[0,0,-2]}]},
   {id:'sourcil_ecart',nom:'Écartement',zones:[{c:[13,-99,103],r:[10,10,8],d:[2.5,0,0]}]}]},
  {groupe:'Nez · détails',reglages:[
+  {id:'nez_taille',nom:'Taille du nez',galerie:'nez',zones:[{c:[0,-100,41],r:[21,32,40,10],echelle:.20,plat:1}]},
+  {id:'nez_epaisseur',nom:'Épaisseur du nez',galerie:'nez',zones:[{c:[8,-117,47],r:[8,12,11],d:[1.9,.7,0]},{c:[8,-109,66],r:[8,13,15],d:[1.5,.2,0]},{c:[15,-107,41],r:[7,11,9],d:[1.5,0,0]}]},
   {id:'bout_largeur',nom:'Largeur du bout',zones:[{c:[6,-120,43],r:[8,10,8],d:[2.4,0,0]}]},
   {id:'bout_releve',nom:'Bout relevé',zones:[{c:[0,-124,43],r:[12,13,10],d:[0,0,3.6]}]},
   {id:'bout_pointu',nom:'Bout pointu',zones:[{c:[0,-125,45],r:[7,9,7],d:[0,3,0]}]},
@@ -55,23 +58,24 @@ const FINESSE=[
 ];
 const REGLAGES_FINS=FINESSE.flatMap(g=>g.reglages);
 // Déplacement (en mètres) d'un réglage fin poussé à fond. repos : positions, globe(i) : vrai pour un point du globe de l'œil.
-function champFin(r,repos,globe){
+function champFin(r,repos,globe,pas=.0015){
  const n=repos.length/3,e=new Float32Array(3*n);
  for(let i=0;i<n;i++){
   const x=1000*repos[3*i],y=1000*repos[3*i+1],z=1000*repos[3*i+2],a=Math.abs(x),s=x<0?-1:1,g=globe(i);
   for(const q of r.zones){
    if(g&&!q.oeil)continue;
-   let d2=((a-q.c[0])/q.r[0])**2+((y-q.c[1])/q.r[1])**2+((z-q.c[2])/q.r[2])**2;if(d2>9&&!g)continue;
+   let d2=((a-q.c[0])/q.r[0])**2+((y-q.c[1])/q.r[1])**2+((z-q.c[2])/(z<q.c[2]&&q.r[3]||q.r[2]))**2;if(d2>9&&!g)continue;
    const w=g?1:Math.exp(q.plat?-d2*d2:-d2),d=q.echelle?[(a-q.c[0])*q.echelle,-(y-q.c[1])*q.echelle,(z-q.c[2])*q.echelle]:q.d,sens=r.sens==='tors'?s:1;
-   e[3*i]+=.0015*w*d[0]*(r.sens==='cote'?1:s*sens);e[3*i+1]-=.0015*w*d[1]*sens;e[3*i+2]+=.0015*w*d[2]*sens;
+   // Un élargissement s'annule au milieu du visage, sinon la ligne centrale partirait d'un côté.
+   e[3*i]+=pas*w*d[0]*(r.sens?r.sens==='cote'?1:s*sens:g?s:s*Math.min(1,a/3));e[3*i+1]-=pas*w*d[1]*sens;e[3*i+2]+=pas*w*d[2]*sens;
   }
  }
  return e;
 }
 // Morceaux : une partie du visage prise à un autre visage de départ.
 const MORCEAUX=[
- {id:'yeux',nom:'Yeux',c:[29,-90,92],r:[27,34,22],cote:1,vue:{cible:[0,-.09,.652],de:[.10,-.87,.02],recul:.42}},
- {id:'nez',nom:'Nez',c:[0,-112,54],r:[19,30,29],vue:{cible:[0,-.10,.61],de:[.42,-.77,.0],recul:.40}},
+ {id:'yeux',nom:'Yeux',c:[29,-90,92],r:[27,34,22],cote:1,vue:{cible:[.029,-.095,.650],de:[.16,-.86,.02],recul:.17}},
+ {id:'nez',nom:'Nez',c:[0,-112,54],r:[19,30,29],vue:{cible:[.004,-.105,.607],de:[.60,-.66,.0],recul:.29}},
  {id:'bouche',nom:'Bouche',c:[0,-104,17],r:[33,26,14],vue:{cible:[0,-.09,.576],de:[.12,-.86,.02],recul:.34}},
  {id:'machoire',nom:'Mâchoire',pente:[46,-10],sauf:'bouche',vue:{cible:[0,-.04,.585],de:[.24,-.84,.0],recul:.58}},
  {id:'oreilles',nom:'Oreilles',c:[71,-3,54],r:[17,24,36],cote:1,vue:{cible:[.05,-.01,.615],de:[.74,-.44,.02],recul:.48}},

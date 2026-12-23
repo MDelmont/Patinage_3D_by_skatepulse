@@ -39,12 +39,22 @@ function habillerVisage(p,nu=voitForme()){
  const vieux=vieillir(p.traits||{},Math.min(1.4,age*part('relachement'))),traits={...vieux.traits};
  if(jeune)for(const [k,v] of Object.entries(JEUNE_TRAITS))traits[k]=(traits[k]||0)+v*jeune;
  deformerVisage(traits,melangeDe(p),vieux.ajout,p.morceaux);
- for(const k of ['peau','iris','cheveux','levres'])couleursVisage[k].value.set(...(p.couleurs[k]?lineaire(p.couleurs[k]):teinte(brut(modeleBrut),k)));
+ reglerIris(p);
+ for(const k of ['peau','cheveux','levres'])couleursVisage[k].value.set(...(p.couleurs[k]?lineaire(p.couleurs[k]):teinte(brut(modeleBrut),k)));
  couleursVisage.sourcils.value.set(...(p.couleurs.sourcils?lineaire(p.couleurs.sourcils):couleursVisage.cheveux.value.toArray()));
  couleursVisage.barbe.value.set(...(p.couleurs.barbe?lineaire(p.couleurs.barbe):couleursVisage.cheveux.value.toArray()));
  for(const k of ['rousseur','maquillage'])couleursVisage[k].value=q(k);
  couleursVisage.barbeRase.value=zones.length||moustache||barbe?.8*pousse:0;
  reglerPoils();
+}
+// Couleurs et motif de chaque œil. Sans réglage propre, l'œil droit copie le gauche.
+function reglerIris(p){
+ const base=p.couleurs.iris?lineaire(p.couleurs.iris):teinte(brut(modeleBrut),'iris'),u=couleursVisage;
+ [p.iris||{},p.irisDroit||p.iris||{}].forEach((q,i)=>{
+  const a=i&&p.irisDroit?.couleur?lineaire(p.irisDroit.couleur):base,v=k=>q[k]??DEPART_IRIS[k];
+  u.irisA.value[i].set(...a);u.irisB.value[i].set(...(q.centre?lineaire(q.centre):centreIris(a)));u.irisC.value[i].set(...(q.bord?lineaire(q.bord):a));
+  u.irisM.value[i].set(Math.max(0,MOTIFS_IRIS.findIndex(m=>m.id===v('motif'))),v('etendue'),q.bord?1:0,.86+.28*v('taille'));
+ });
 }
 let corps=null;
 async function habiller(p){
@@ -163,14 +173,28 @@ function choixBase(){
  setTimeout(dessinerVignettes);
  return element('section',{},element('h3',{textContent:'Visage de départ'}),rang);
 }
-// Choix par morceaux : une partie du visage à la fois, sur les douze visages de départ.
+// Choix par morceaux : une partie du visage à la fois. Nez et yeux ont en plus des formes typées.
 let morceauOuvert='yeux';
 function choixMorceaux(){
- const m=MORCEAUX.find(q=>q.id===morceauOuvert),rang=element('div',{className:'choixPiece'}),b=bloc('Prendre un morceau d’un autre visage',rang),actuel=perso.morceaux?.[m.id]||'';
+ const m=MORCEAUX.find(q=>q.id===morceauOuvert),rang=element('div',{className:'choixPiece'}),b=bloc('Nez, yeux et autres morceaux',rang),actuel=perso.morceaux?.[m.id]||'';
  for(const q of MORCEAUX){const n=element('button',{type:'button',textContent:q.nom+(perso.morceaux?.[q.id]?' •':''),onclick:()=>{morceauOuvert=q.id;b.replaceWith(choixMorceaux());atelierVignettes.rafraichir()}});n.setAttribute('aria-pressed',q.id===m.id);rang.append(n)}
- b.append(grilleChoix('morceau-'+m.id,[{id:'',name:'Le mien',vue:m.id},...BASES.map((q,i)=>({id:q.id,name:String(i+1),vue:m.id}))],actuel,id=>{ESSAIS['morceau-'+m.id](perso,id);b.replaceWith(choixMorceaux());rafraichir()}));
+ const typees=FORMES_TYPEES[m.id]||[],grille=l=>grilleChoix('morceau-'+m.id,l.map(q=>({...q,vue:m.id})),actuel,id=>{ESSAIS['morceau-'+m.id](perso,id);b.replaceWith(choixMorceaux());rafraichir()});
+ const reglages=REGLAGES_FINS.filter(r=>r.galerie===m.id),mien={id:'',name:'Le mien'},visages=BASES.map((q,i)=>({id:q.id,name:String(i+1)}));
+ perso.traits=perso.traits||{};for(const r of reglages)b.append(curseurForme(m.nom,r.id,r.nom,perso.traits));
+ b.append(grille(typees.length?[mien,...typees]:[mien,...visages]));
+ if(typees.length)b.append(element('p',{className:'aide',textContent:'Ou ceux des douze visages de départ :'}),grille(visages));
  return b;
 }
+// Un curseur de forme, de -100 à 100. Un double clic le remet au milieu.
+function curseurForme(groupe,id,nom,valeurs){
+ const valeur=element('output'),curseur=element('input',{type:'range',min:-100,max:100,step:1,value:Math.round(100*(valeurs[id]||0))});
+ curseur.setAttribute('aria-label',groupe+' · '+nom);
+ const ecrire=()=>{const v=+curseur.value;valeur.textContent=(v>0?'+':'')+v;if(v)valeurs[id]=v/100;else delete valeurs[id]};
+ curseur.oninput=()=>{ecrire();rafraichir()};
+ curseur.ondblclick=()=>{curseur.value=0;ecrire();rafraichir()};
+ ecrire();return element('label',{className:'reglage'},element('span',{textContent:nom}),curseur,valeur);
+}
+const EN_GALERIE=new Set(REGLAGES_FINS.filter(r=>r.galerie).map(r=>r.id));
 function panneauForme(){
  const boite=$('teteForme');boite.replaceChildren();
  const reel=estReel(perso),cle=reel?'traits':'forme',valeurs=perso[cle]=perso[cle]||{},choix=element('div',{className:'choixPiece'});
@@ -182,14 +206,7 @@ function panneauForme(){
  if(reel)boite.append(choixBase(),choixMorceaux());
  (reel?FORMES_VISAGE:FORMES).forEach((g,i)=>{
   const bloc=element('details',{open:i<1||g.reglages.some(([k])=>valeurs[k])},element('summary',{textContent:g.groupe}));
-  for(const [id,nom] of g.reglages){
-   const valeur=element('output'),curseur=element('input',{type:'range',min:-100,max:100,step:1,value:Math.round(100*(valeurs[id]||0))});
-   curseur.setAttribute('aria-label',g.groupe+' · '+nom);
-   const ecrire=()=>{const v=+curseur.value;valeur.textContent=(v>0?'+':'')+v;if(v)valeurs[id]=v/100;else delete valeurs[id]};
-   curseur.oninput=()=>{ecrire();rafraichir()};
-   curseur.ondblclick=()=>{curseur.value=0;ecrire();rafraichir()};
-   ecrire();bloc.append(element('label',{className:'reglage'},element('span',{textContent:nom}),curseur,valeur));
-  }
+  for(const [id,nom] of g.reglages)if(!reel||!EN_GALERIE.has(id))bloc.append(curseurForme(g.groupe,id,nom,valeurs));
   boite.append(bloc);
  });
 }
@@ -204,10 +221,41 @@ function palette(k,actuelle){
  }
  return {base,liste};
 }
+// Yeux : couleur principale, mélanges prêts, motif, puis couleurs du centre et du bord. Chaque œil peut avoir les siens.
+let oeilOuvert=0;
+function panneauIris(){
+ if(!perso.irisDroit)oeilOuvert=0;
+ const droit=oeilOuvert===1,cle=droit?'irisDroit':'iris',q=perso[cle]||{},cote=droit?'irisD':'irisG',{base,liste}=palette('iris',perso.couleurs.iris);
+ const principale=(droit&&q.couleur)||perso.couleurs.iris||base,refaire=()=>{panneauCouleurs();rafraichir()};
+ const poser=o=>{const r={...perso[cle],...o};for(const k in r)if(r[k]===undefined)delete r[k];if(droit||Object.keys(r).length)perso[cle]=r;else delete perso[cle]};
+ const poserPrincipale=c=>{if(droit)poser({couleur:c});else{const avant=perso.couleurs.iris||base;if(perso.irisDroit&&!perso.irisDroit.couleur)perso.irisDroit.couleur=avant;perso.couleurs.iris=c}};
+ const s=bloc('Yeux');
+ const c=element('input',{type:'checkbox',checked:!!perso.irisDroit,onchange:()=>{if(c.checked){perso.irisDroit={...perso.iris,couleur:perso.couleurs.iris||base};oeilOuvert=1}else delete perso.irisDroit;refaire()}}),rang=element('div',{className:'choixPiece'},element('label',{},c,' Yeux différents'));
+ if(perso.irisDroit)['Œil gauche','Œil droit'].forEach((nom,i)=>{const b=element('button',{type:'button',textContent:nom,onclick:()=>{oeilOuvert=i;refaire()}});b.setAttribute('aria-pressed',i===oeilOuvert);rang.append(b)});
+ s.append(rang);
+ // Une rangée de pastilles et une couleur libre.
+ const rangee=(nom,couleurs,actuelle,ecrire,vide)=>{
+  const r=element('div',{className:'pastilles'},element('span',{className:'nomTeinte',textContent:nom}));
+  if(vide){const b=element('button',{type:'button',className:'auto',textContent:vide,onclick:()=>{ecrire(undefined);refaire()}});b.setAttribute('aria-pressed',!actuelle);r.append(b)}
+  for(const h of couleurs){const b=element('button',{type:'button',className:'pastille',title:h,onclick:()=>{ecrire(h);refaire()}});b.style.background=h;b.setAttribute('aria-label',nom+' '+h);b.setAttribute('aria-pressed',h===actuelle);r.append(b)}
+  const libre=element('input',{type:'color',value:actuelle||couleurs[0],title:'Choisir une autre couleur'});libre.setAttribute('aria-label',nom+' · autre couleur');libre.classList.toggle('choisie',!!actuelle&&!couleurs.includes(actuelle));
+  libre.oninput=()=>{ecrire(libre.value);rafraichir()};libre.onchange=refaire;r.append(libre);return r;
+ };
+ s.append(rangee('Principale',liste,principale,poserPrincipale));
+ const pareil=m=>m.couleur===principale&&m.motif===q.motif&&m.centre===q.centre&&m.bord===q.bord&&m.etendue===(q.etendue??DEPART_IRIS.etendue);
+ const essayer=(genre,id)=>{if(genre==='melange'&&!droit)poserPrincipale(MELANGES_IRIS.find(m=>m.id===id).couleur);ESSAIS[cote+'-'+genre](perso,id);refaire()};
+ s.append(element('p',{className:'aide',textContent:'Mélanges prêts'}),grilleChoix(cote+'-melange',MELANGES_IRIS.map(m=>({...m,vue:cote})),MELANGES_IRIS.find(pareil)?.id,id=>essayer('melange',id)));
+ s.append(element('p',{className:'aide',textContent:'Motif'}),grilleChoix(cote+'-motif',MOTIFS_IRIS.map(m=>({...m,vue:cote})),q.motif||'uni',id=>essayer('motif',id)));
+ const curseur=(k,nom)=>{const v=element('output'),i=element('input',{type:'range',min:0,max:100,step:1,value:Math.round(100*(q[k]??DEPART_IRIS[k]))});i.setAttribute('aria-label',nom);v.textContent=i.value;i.oninput=()=>{v.textContent=i.value;poser({[k]:i.value/100});rafraichir()};return element('label',{className:'reglage'},element('span',{textContent:nom}),i,v)};
+ if(q.motif&&q.motif!=='uni')s.append(rangee('Deuxième',['#d0a03c','#8a4f22','#c3ccd1','#9fd0b0','#3f7fc0','#3e8a4a'],q.centre,v=>poser({centre:v}),'Auto'),curseur('etendue','Étendue du motif'));
+ s.append(rangee('Bord',['#26323d','#1c3563','#1f4a3a','#3f2412','#5a2f12'],q.bord,v=>poser({bord:v}),'Aucun'),curseur('taille','Taille de l’iris'));
+ return s;
+}
 function panneauCouleurs(){
  const boite=$('teteCouleurs');boite.replaceChildren();
  for(const k of COULEURS){
   if(estReel(perso)&&k==='lunettes')continue;
+  if(estReel(perso)&&k==='iris'){boite.append(panneauIris());continue}
   const rang=element('div',{className:'pastilles'}),auto=AUTOMATIQUE[k],{base,liste}=palette(k,perso.couleurs[k]);
   const actuelle=perso.couleurs[k]||(auto?'':base);
   const choisir=v=>{if(v)perso.couleurs[k]=v;else delete perso.couleurs[k];panneauCouleurs();rafraichir()};
