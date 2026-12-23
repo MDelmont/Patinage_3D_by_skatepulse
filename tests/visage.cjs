@@ -63,15 +63,15 @@ for(const r of FIN.REGLAGES_FINS){if(r.sens)continue;const e=FIN.champFin(r,P,oe
 // Nez et yeux typés : connus, sans peau retournée une fois posés, et tous différents dans leur morceau.
 // PROCHES=1 : affiche les formes les plus ressemblantes au lieu de s'arrêter à la première.
 const interieur=i=>oeil(i)?0:M[8*i+7];
-const proches=[],SEUIL={yeux:.8,nez:.8,bouche:.6,menton:.6,contour:.8,oreilles:.6};let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
+const proches=[],SEUIL={yeux:.8,nez:.8,bouche:.6,menton:.6,contour:.8,oreilles:.6,machoire:.7,crane:.8};let pireForme=0,nomForme='';const moyen=forme(Array(ident.k-1).fill(0)).map((v,j)=>v-P[j]),champ=id=>{const i=f.reglages.findIndex(r=>r.id===id);return i>=0?D[i].reduce((a,v,j)=>(a[j]=v*2e-6,a),new Float32Array(3*n)):FIN.champFin(FIN.REGLAGES_FINS.find(r=>r.id===id),P,oeil)};
 const idsFormes=Object.values(FIN.FORMES_TYPEES).flat().map(q=>q.id);assert.strictEqual(new Set([...idsFormes,...bases.map(b=>b.id)]).size,idsFormes.length+bases.length);
 for(const [id,liste] of Object.entries(FIN.FORMES_TYPEES)){
- const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[],[lx,z0,lz]={yeux:[20,87,11],nez:[16,55,24],bouche:[27,17,14],menton:[30,-15,17],contour:[80,55,95],oreilles:[18,57,34]}[id];
+ const m=FIN.MORCEAUX.find(q=>q.id===id),faites=[],[lx,z0,lz]={yeux:[20,87,11],nez:[16,55,24],bouche:[27,17,14],menton:[30,-15,17],contour:[80,55,95],oreilles:[18,57,34],machoire:[62,2,28],crane:[85,135,55]}[id];
  // Écart moyen entre deux formes, sur la peau que l'on voit.
- const vus=[...Array(n).keys()].filter(i=>!oeil(i)&&P[3*i+1]<({menton:-.06,contour:-.02,oreilles:.045}[id]??-.08)&&(id!=='oreilles'||P[3*i+1]>-.02)&&M[8*i+7]<.3&&((Math.abs(1000*P[3*i])-m.c[0])/lx)**2+((1000*P[3*i+2]-z0)/lz)**2<1);assert(vus.length>120,id+" : "+vus.length);
+ const vus=[...Array(n).keys()].filter(i=>!oeil(i)&&P[3*i+1]<({menton:-.06,contour:-.02,oreilles:.045,machoire:0,crane:.2}[id]??-.08)&&(id!=='oreilles'||P[3*i+1]>-.02)&&M[8*i+7]<.3&&((Math.abs(1000*P[3*i])-m.c[0])/lx)**2+((1000*P[3*i+2]-z0)/lz)**2<1);assert(vus.length>120,id+" : "+vus.length);
  for(const q of liste){
   for(const k in q.traits)assert(connus.has(k),q.id+' : '+k);assert(q.zones.length||Object.keys(q.traits).length,q.id+' vide');
-  const autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.ajoute&&interieur);assert(autre.every(Number.isFinite),q.id);
+  const autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.bas&&interieur);assert(autre.every(Number.isFinite),q.id);
   for(const depart of [new Float32Array(3*n),ecarts[4]]){const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil,q);const k=retourne(e);if(k>pireForme){pireForme=k;nomForme=q.id}if(depart!==ecarts[4]){for(const [a,nom] of faites){let d=0;for(const j of vus)for(let k=0;k<3;k++)d+=(e[3*j+k]-a[3*j+k])**2;d=1000*Math.sqrt(d/vus.length);if(process.env.PROCHES)proches.push([d,q.id+' / '+nom]);else assert(d>SEUIL[id],q.id+' trop proche de '+nom+' '+d.toFixed(2)+' mm')}faites.push([e,q.id])}}
  }
 }
@@ -92,8 +92,8 @@ const caches=e=>{
  };cote(1);cote(-1);return r;
 };
 const departs=[new Float32Array(3*n),...ecarts],couverts=departs.map(caches),percees=[];assert(couverts.every(c=>c.size>40),'intérieur : '+couverts.map(c=>c.size));
-for(const id of ['menton','contour','bouche'])for(const q of FIN.FORMES_TYPEES[id]){
- const m=FIN.MORCEAUX.find(r=>r.id===id),autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.ajoute&&interieur);
+for(const id of ['menton','contour','machoire','bouche'])for(const q of FIN.FORMES_TYPEES[id]){
+ const m=FIN.MORCEAUX.find(r=>r.id===id),autre=FIN.champForme(q,m.ajoute?new Float32Array(3*n):moyen,champ,P,oeil,m.bas&&interieur);
  departs.forEach((depart,i)=>{const e=Float32Array.from(depart);FIN.poserMorceau(m,e,autre,P,oeil,q);const c=caches(e),k=[...couverts[i]].filter(j=>!c.has(j));if(k.length)percees.push([k.length,q.id+' sur visage-'+(i+1)+' ('+k.slice(0,3).map(j=>[0,1,2].map(m=>Math.round(1000*P[3*j+m])).join(','))+')'])});
 }
 //PAIRES
@@ -122,7 +122,7 @@ for(const p of pieces){
   k.forEach((v,i)=>assert(v>400&&peu[i]>.02*v&&peu[i]<.6*v,'zone de barbe '+i+' : '+peu[i]+'/'+v));
  }
 }
-const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/tete.js')+';return {FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,lireIris,REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
+const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/cils.js')+read('src/web/tete.js')+';return {FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,FORMES_CILS,lireIris,REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
 const lu=T.lirePersonnage({visage:'simple',traits:{nez_longueur:9,inconnu:1,menton_largeur:'x'},peau:{rousseur:-3,maquillage:.456}},[]);
 assert.deepStrictEqual([lu.visage,{...lu.traits},{...lu.peau}],['simple',{nez_longueur:1},{rousseur:0,maquillage:.46}]);
 T.PIECES.push(...pieces);for(const k in T.POILS)assert(!T.POILS[k]||pieces.some(p=>p.kind===k&&p.id===T.POILS[k]),'départ '+k);
@@ -135,10 +135,14 @@ const mel=T.lirePersonnage({base:'visage-3',melange:[1.4,-900]},[]);assert.deepS
 for(const m of [[],[1,'x'],Array(61).fill(0),'a'])assert(!('melange' in T.lirePersonnage({melange:m},[])));
 // Mode aléatoire : chaque tirage est un personnage valide, relu sans perte, et les tirages ne se répètent pas.
 const pa=read('src/web/personnage.js'),bloc=n=>pa.slice(pa.indexOf('const '+n+'='),pa.indexOf(n==='TEINTES'?'};':']];',pa.indexOf('const '+n+'='))+3);
-const H=vm.runInThisContext('((T,identites)=>{const {REGLAGES,PIECES,POILS,lirePersonnage,IMPLANTATIONS,MOUSTACHES,BARBES,CICATRICES,FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS}=T,REGLAGES_FINS=T.REGLAGES_FINS,piecesTete=[],estReel=p=>p.visage!=="simple",$=()=>({}),document={querySelectorAll:()=>[]};'+bloc('TEINTES')+read('src/web/hasard.js')+';return auHasard})')(T,ident);
+const H=vm.runInThisContext('((T,identites)=>{const {REGLAGES,PIECES,POILS,lirePersonnage,IMPLANTATIONS,MOUSTACHES,BARBES,CICATRICES,FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,FORMES_CILS}=T,REGLAGES_FINS=T.REGLAGES_FINS,piecesTete=[],estReel=p=>p.visage!=="simple",$=()=>({}),document={querySelectorAll:()=>[]};'+bloc('TEINTES')+read('src/web/hasard.js')+';return auHasard})')(T,ident);
 const vus=new Set(),vu={implantation:new Set(),moustache:new Set(),barbeForme:new Set(),cicatrice:new Set(),coiffure:new Set()};let barbus=0,enfants=0;
 for(let i=0;i<300;i++){const p=H('tout',T.lirePersonnage({nom:'Léa'},[]));assert.strictEqual(p.nom,'Léa');assert.strictEqual(p.melange.length,ident.k-1);assert(/^#[0-9a-f]{6}$/.test(p.couleurs.peau));assert.deepStrictEqual(JSON.stringify(T.lirePersonnage(JSON.parse(JSON.stringify(p)),[])),JSON.stringify(p));vus.add(p.melange.join());if(p.barbeForme)barbus++;for(const k in vu)vu[k].add(k==='coiffure'?p.meches?.coiffure:p[k]);assert(p.peau.ans>=0&&p.peau.ans<=1&&!('age' in p.peau));if(p.peau.ans<.18){enfants++;assert(!p.barbeForme&&!p.moustache,'enfant barbu')}}
 assert(enfants>25);
+// Cils : identifiants uniques, valeurs utilisables tout le long de la paupière, relus depuis un fichier.
+assert.strictEqual(new Set(T.FORMES_CILS.map(q=>q.id)).size,T.FORMES_CILS.length);assert(!T.FORMES_CILS[0].id);
+for(const q of T.FORMES_CILS){for(const k of ['long','bas','courbe','ecart'])for(let t=0;t<=1;t+=.1){const v=typeof q[k]==='function'?q[k](t,.5):q[k]??1;assert(Number.isFinite(v)&&v>=-1.5&&v<=2.6,q.id+' '+k)}assert.strictEqual(T.lirePersonnage({cilsForme:q.id},[]).cilsForme,q.id||undefined)}
+assert(!('cilsForme' in T.lirePersonnage({cilsForme:'inconnu'},[])));
 for(const [k,l] of [['implantation',T.IMPLANTATIONS],['moustache',T.MOUSTACHES],['barbeForme',T.BARBES],['cicatrice',T.CICATRICES]])assert(vu[k].size>=l.length-1,'hasard : '+k);assert(vu.coiffure.size>=pieces.filter(p=>p.kind==='coiffure').length-1);
 assert(vus.size===300&&barbus>60&&barbus<175);
 const seul=H('visage',T.lirePersonnage({couleurs:{peau:'#112233'},barbeZones:['menton']},[]));assert.deepStrictEqual([seul.couleurs.peau,[...seul.barbeZones]],['#112233',['menton']]);

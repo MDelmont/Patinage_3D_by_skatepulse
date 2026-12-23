@@ -31,7 +31,7 @@ function habillerVisage(p,nu=voitForme()){
  couleursVisage.ride.value=rides;couleursVisage.tache.value=nu?0:Math.min(1,borne01(.40,1,age)*part('rides'));
  couleursVisage.grisCheveux.value=gris;couleursVisage.grisBarbe.value=Math.min(1.1,gris*1.12);couleursVisage.grisSourcils.value=Math.min(1,gris*.72);
  poserMarques(nu?0:q('grains'),q('grainsPlace'),nu?'':p.cicatrice);
- poilsVisage.longueur.cils=nu?0:.35+.95*q('cils');poilsVisage.epaisseur.cils=nu?0:.55+.6*q('cils');couleursVisage.argile.value=nu?1:0;poilsVisage.longueur.barbe=.12+1.98*q('barbeLongueur');poilsVisage.longueur.poilMoustache=.12+1.68*q('moustacheLongueur');poilsVisage.longueur.moustache=Math.min(1,.45+1.6*q('moustacheLongueur'));poilsVisage.densite={sourcils:(.1+.9*q('sourcilDensite'))*(1-.35*perte),moustache:.25+.75*q('barbeRemplissage')};poilsVisage.epaisseur.sourcils=.4+1.2*q('sourcilEpaisseur');
+ poilsVisage.longueur.cils=nu?0:.35+.95*q('cils');poserCils(p.cilsForme||'');const formeCils=FORMES_CILS.find(f=>f.id===(p.cilsForme||''));poilsVisage.epaisseur.cils=nu?0:(.55+.6*q('cils'))*(formeCils.epais||1);couleursVisage.argile.value=nu?1:0;poilsVisage.longueur.barbe=.12+1.98*q('barbeLongueur');poilsVisage.longueur.poilMoustache=.12+1.68*q('moustacheLongueur');poilsVisage.longueur.moustache=Math.min(1,.45+1.6*q('moustacheLongueur'));poilsVisage.densite={cils:formeCils.double?1:.5,sourcils:(.1+.9*q('sourcilDensite'))*(1-.35*perte),moustache:.25+.75*q('barbeRemplissage')};poilsVisage.epaisseur.sourcils=.4+1.2*q('sourcilEpaisseur');
  porterMeches(nu?[]:mechesDe(p));
  cheveuxVivants.regler(q('cheveuxSouplesse'));
  taillerCheveux({implantation:p.implantation,front:(q('frontHauteur')-.25)*24,densite:(.15+.85*q('cheveuxDensite'))*(1-perte)});
@@ -315,12 +315,13 @@ function panneauPieces(){
  if(estReel(perso)){
   const genre=k=>MECHES.filter(p=>p.kind===k),choisie=k=>perso.meches?.[k]??POILS[k];
   const i=bloc('Implantation',grilleChoix('implantation',IMPLANTATIONS.map(q=>({...q,vue:q.vue||'front'})),perso.implantation||'naturelle',poserChoix('implantation',panneauPieces)));curseursPeau(i,[['frontHauteur','Hauteur du front'],['cheveuxDensite','Densité des cheveux'],['cheveuxSouplesse','Mouvement des cheveux']]);
-  const s=bloc('Sourcils et cils',grilleChoix('sourcils',genre('sourcils').map(q=>({...q,vue:'yeux'})),choisie('sourcils'),poserMeche('sourcils',panneauPieces)));curseursPeau(s,[['sourcilEpaisseur','Épaisseur des sourcils'],['sourcilDensite','Densité des sourcils'],['cils','Cils']]);
+  const s=bloc('Sourcils',grilleChoix('sourcils',genre('sourcils').map(q=>({...q,vue:'yeux'})),choisie('sourcils'),poserMeche('sourcils',panneauPieces)));curseursPeau(s,[['sourcilEpaisseur','Épaisseur des sourcils'],['sourcilDensite','Densité des sourcils']]);
+  const cils=bloc('Cils',grilleChoix('cilsForme',FORMES_CILS.map(q=>({...q,vue:'cils'})),perso.cilsForme||'',poserChoix('cilsForme',panneauPieces)));curseursPeau(cils,[['cils','Longueur des cils']]);
   // Les coiffures se rangent par famille ; celle de la coiffure portée est ouverte.
   const coiffures=genre('coiffure'),portee=coiffures.find(q=>q.id===choisie('coiffure'))?.famille;familleOuverte=familleOuverte||portee||coiffures[0].famille;
   const rang=element('div',{className:'choixPiece'});
   for(const f of new Set(coiffures.map(q=>q.famille))){const n=element('button',{type:'button',textContent:f+(f===portee?' •':''),onclick:()=>{familleOuverte=f;panneauPieces();atelierVignettes.rafraichir()}});n.setAttribute('aria-pressed',f===familleOuverte);rang.append(n)}
-  boite.append(bloc('Coiffure',rang,grilleChoix('coiffure',coiffures.filter(q=>q.famille===familleOuverte).map(q=>({...q,vue:q.vue||'cheveux'})),choisie('coiffure'),poserMeche('coiffure',panneauPieces))),i,s);
+  boite.append(bloc('Coiffure',rang,grilleChoix('coiffure',coiffures.filter(q=>q.famille===familleOuverte).map(q=>({...q,vue:q.vue||'cheveux'})),choisie('coiffure'),poserMeche('coiffure',panneauPieces))),i,s,cils);
   return;
  }
  for(const [kind,titre,vide,cle] of [['coiffure','Coiffure','Du modèle','modele'],['barbe','Barbe','Aucune',''],['lunettes','Lunettes','Aucune','']]){

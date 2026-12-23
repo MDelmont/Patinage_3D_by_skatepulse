@@ -81,7 +81,37 @@ function deplierPoints(lots,b){
  }
  return r;
 }
-const cilsVisage=filerMeches(visage.brins.map(b=>({...b,lot:b.nom})),visage.points,visage.ancres,visage.brins[0].largeur);
+// Cils : derrière ceux d'origine, un cil de plus entre deux voisins, montré seulement par les formes fournies.
+const cilsVisage=(()=>{
+ const [{nom,n,k,largeur}]=visage.brins,p=visage.points,r=new Int16Array(6*n*k),a=new Uint16Array(2*n*k),x=j=>p[3*j*k],monte=j=>p[3*((j+1)*k-1)+2]>p[3*j*k+2];r.set(p.subarray(0,3*n*k));a.set(visage.ancres.subarray(0,n*k));
+ for(let j=0;j<n;j++){
+  let v=j,m=1e9;for(let i=0;i<n;i++)if(i!==j&&x(i)*x(j)>0&&monte(i)===monte(j)){const d=Math.abs(x(i))-Math.abs(x(j));if(d>0&&d<m){m=d;v=i}}
+  for(let c=0;c<3*k;c++)r[3*(n+j)*k+c]=Math.round((p[3*j*k+c]+p[3*v*k+c])/2);a.set(a.subarray(j*k,(j+1)*k),(n+j)*k);
+ }
+ return filerMeches([{lot:nom,n:2*n,k}],r,a,largeur);
+})();
+// Pose une forme de cils.js : change la longueur, la courbe et l'éventail de chaque cil autour de sa racine.
+let cilsPoses='';
+function poserCils(id){
+ if(id===cilsPoses)return;cilsPoses=id;
+ const b=cilsVisage.cils,f=FORMES_CILS.find(q=>q.id===id)||{},s=b.repos,m=b.forme=s.slice(),tan=b.g.getAttribute('tangente'),monte=c=>s[3*(c.v+2*c.k-2)+2]>s[3*c.v+2];
+ b.tangentes=b.tangentes||tan.array.slice();tan.array.set(b.tangentes);
+ const groupes={};for(const c of b.brins){const n=(c.x>0)+'|'+monte(c),g=groupes[n]=groupes[n]||{min:1e9,max:0};g.min=Math.min(g.min,Math.abs(c.x));g.max=Math.max(g.max,Math.abs(c.x))}
+ if(id)b.brins.forEach((c,n)=>{
+  const sens=monte(c)?1:-1,cote=Math.sign(c.x),{min,max}=groupes[(c.x>0)+'|'+(sens>0)],t=(Math.abs(c.x)-min)/(max-min),h=tirage(n,5),v=(g,d)=>typeof g==='function'?g(t,h):g??d;
+  const garde=f.garde&&!f.garde(t,h,sens>0),long=garde?0:sens>0?v(f.long,1):v(f.bas,1),courbe=sens>0?v(f.courbe,0):0,ecart=v(f.ecart,0),o=3*c.v,pt=6*(c.k-1),taille=Math.hypot(...[0,1,2].map(j=>s[o+pt+j]-s[o+j]));
+  // Touffes : les pointes se rejoignent autour de quelques points.
+  const centre=f.touffes&&(min+(Math.floor(t*f.touffes)+.5)/f.touffes*(max-min)-Math.abs(c.x))/1000;
+  for(let k=1;k<c.k;k++){
+   const q=k/(c.k-1),d=[0,1,2].map(j=>s[o+6*k+j]-s[o+j]);
+   d[0]+=cote*taille*ecart*(t-.35)*q;if(centre!==undefined&&centre!==false)d[0]+=(cote*centre*(sens>0?1:.7)-d[0])*.8*q;
+   d[1]*=1-.42*courbe*q;d[2]+=sens*.5*courbe*taille*q*q;
+   for(let j=0;j<3;j++)m[o+6*k+j]=m[o+6*k+3+j]=s[o+j]+d[j]*long;
+  }
+  if(long)for(let k=0;k<c.k;k++){const a=o+6*Math.max(0,k-1),e=o+6*Math.min(c.k-1,k+1),l=Math.hypot(m[e]-m[a],m[e+1]-m[a+1],m[e+2]-m[a+2])||1;for(let j=0;j<3;j++)tan.array[o+6*k+j]=tan.array[o+6*k+3+j]=(m[e+j]-m[a+j])/l}
+ });
+ tan.needsUpdate=true;
+}
 let portes={...cilsVisage},portees='',traitsVisage={};
 const MECHES=assets.meches.pieces,mechesPretes={};
 async function chargerMeche(id){
@@ -161,7 +191,7 @@ function taillerCheveux({implantation,front,densite}){
 }
 const tetesVisage=[];
 // Densité : on ne dessine qu'une partie des poils, rangés au hasard. Épaisseur et longueur : 1 = d'origine.
-const poilsVisage={densite:{},epaisseur:{},longueur:{}};
+const poilsVisage={densite:{cils:.5},epaisseur:{},longueur:{}};
 function reglerPoils(){
  for(const [lot,b] of Object.entries(portes))if(lot!=='barbe'&&lot!=='cheveux'&&lot!=='duvet')b.g.setDrawRange(0,Math.round(b.tri/b.pas*(poilsVisage.densite[lot]??1))*b.pas);
  for(const t of tetesVisage)t.coiffer();
@@ -211,7 +241,7 @@ function degagerYeux(e,avant){
  }
  return e;
 }
-const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const ajoute=MORCEAUX.some(m=>m.ajoute&&FORMES_TYPEES[m.id]?.includes(f)),moyen=ajoute?RIEN:Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage,ajoute&&(i=>globeVisage(i)?0:visage.masques[8*i+7])),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
+const ecartBase=id=>morceauxPrets[id]=morceauxPrets[id]||(()=>{const f=formeTypee(id);if(f){const morceau=MORCEAUX.find(m=>FORMES_TYPEES[m.id]?.includes(f)),moyen=morceau.ajoute?RIEN:Float32Array.from(deplacerIdentite(VISAGE_MOYEN));return degagerYeux(champForme(f,moyen,champReglage,visage.repos,globeVisage,morceau.bas&&(i=>globeVisage(i)?0:visage.masques[8*i+7])),moyen)}const b=assets.visages.bases.find(q=>q.id===id);return b?.melange?Float32Array.from(deplacerIdentite(b.melange)):new Float32Array(3*visage.n)})();
 // Quand un pli recouvre le bord de la paupière, les cils du haut repartent du devant du pli.
 // q : points des cils. e : visage en cours. avant : visage dont les cils sont déjà bien placés.
 function sortirCils(q,b,e,avant){
@@ -244,7 +274,7 @@ function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
  for(let j=0;j<n;j++)p.array[j]=visage.repos[j]+e[j];
  p.needsUpdate=true;peauVisage.computeVertexNormals();
  for(const [lot,b] of Object.entries(portes)){
-  const q=b.g.getAttribute('position'),l=lot==='moustache'?1:poilsVisage.longueur[lot]??1,m=lot==='moustache'?raccourcir(b,poilsVisage.longueur.moustache??1):b.repos;
+  const q=b.g.getAttribute('position'),l=lot==='moustache'?1:poilsVisage.longueur[lot]??1,m=lot==='moustache'?raccourcir(b,poilsVisage.longueur.moustache??1):b.forme||b.repos;
   // La moustache a sa propre longueur.
   if(lot==='barbe'){
    const z=mechesPretes.barbe.poils,k=b.anc.length/(z.length/3);
@@ -253,7 +283,7 @@ function deformerVisage(forme={},melange=null,ajout=null,morceaux=null){
   }
   if(l===1)for(let i=0;i<b.anc.length;i++)for(let k=0;k<3;k++)q.array[3*i+k]=m[3*i+k]+e[3*b.anc[i]+k];
   else for(let i=0;i<b.anc.length;i++)for(let k=0;k<3;k++){const o=m[3*b.pied[i]+k];q.array[3*i+k]=o+(m[3*i+k]-o)*l+e[3*b.anc[i]+k]}
-  if(lot==='cils'&&(avant||morceaux?.yeux))sortirCils(q.array,b,e,morceaux?.yeux?RIEN:avant);
+  if(lot==='cils'&&(avant||morceaux?.yeux||cilsPoses))sortirCils(q.array,b,e,morceaux?.yeux||cilsPoses?RIEN:avant);
   assouplir(b,q.array,m,e);q.needsUpdate=true;
  }
 }

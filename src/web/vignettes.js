@@ -2,7 +2,7 @@
 // Elles sont faites une par une, quand l'éditeur est au repos, puis gardées tant que rien d'autre ne change.
 const VUES={
  cheveux:{cible:[0,.012,.640],de:[.40,-.80,.10],recul:.98},dos:{cible:[0,.030,.625],de:[.72,.52,.12],recul:1.05},long:{cible:[0,.02,.585],de:[.46,-.78,.06],recul:1.32},
- front:{cible:[0,.0,.668],de:[.20,-.86,.16],recul:.78},haut:{cible:[0,.01,.665],de:[.42,-.62,.50],recul:.86},yeux:{cible:[.018,-.09,.654],de:[.22,-.86,.02],recul:.36},bas:{cible:[.006,-.06,.572],de:[.34,-.82,-.02],recul:.50},bouche:{cible:[.004,-.08,.584],de:[.26,-.84,.02],recul:.32},visage:{cible:[0,-.01,.628],de:[.26,-.84,.02],recul:.74},irisG:{cible:[.0298,-.10,.6435],de:[.06,-.87,.02],recul:.115},irisD:{cible:[-.0298,-.10,.6435],de:[-.06,-.87,.02],recul:.115}
+ front:{cible:[0,.0,.668],de:[.20,-.86,.16],recul:.78},haut:{cible:[0,.01,.665],de:[.42,-.62,.50],recul:.86},cils:{cible:[.031,-.097,.6475],de:[.50,-.70,.05],recul:.135},yeux:{cible:[.018,-.09,.654],de:[.22,-.86,.02],recul:.36},bas:{cible:[.006,-.06,.572],de:[.34,-.82,-.02],recul:.50},bouche:{cible:[.004,-.08,.584],de:[.26,-.84,.02],recul:.32},visage:{cible:[0,-.01,.628],de:[.26,-.84,.02],recul:.74},irisG:{cible:[.0298,-.10,.6435],de:[.06,-.87,.02],recul:.115},irisD:{cible:[-.0298,-.10,.6435],de:[-.06,-.87,.02],recul:.115}
 };
 // Pour chaque genre : comment essayer un choix sur une copie du personnage.
 const ESSAIS={
@@ -11,7 +11,8 @@ const ESSAIS={
  implantation:(p,id)=>{p.implantation=id},
  moustache:(p,id)=>{p.moustache=id},
  barbe:(p,id)=>{delete p.barbeZones;p.barbeForme=id},
- cicatrice:(p,id)=>{p.cicatrice=id}
+ cicatrice:(p,id)=>{p.cicatrice=id},
+ cilsForme:(p,id)=>{p.cilsForme=id}
 };
 for(const m of MORCEAUX){VUES[m.id]=m.vue;ESSAIS['morceau-'+m.id]=(p,id)=>{const q={...p.morceaux};if(id)q[m.id]=id;else delete q[m.id];if(Object.keys(q).length)p.morceaux=q;else delete p.morceaux}}
 // Iris : le même essai pour chaque œil. Un mélange change aussi la couleur principale.

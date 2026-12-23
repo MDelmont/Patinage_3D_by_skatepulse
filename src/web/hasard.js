@@ -30,7 +30,7 @@ const auHasard=(()=>{
   if(!estReel(p)){for(const kind of ['coiffure','barbe'])p[kind]=pris([kind==='coiffure'?'modele':'',...piecesTete.filter(q=>q.kind===kind).map(q=>q.id)]);return}
   p.meches={};for(const kind in POILS)p.meches[kind]=pris(PIECES.filter(q=>q.kind===kind)).id;
   const choix=(cle,liste,chance)=>{if(Math.random()<chance)p[cle]=pris(liste.slice(1)).id;else delete p[cle]};delete p.barbeZones;
-  choix('implantation',IMPLANTATIONS,.55);choix('moustache',MOUSTACHES,.35);choix('barbeForme',BARBES,.42);
+  choix('implantation',IMPLANTATIONS,.55);choix('moustache',MOUSTACHES,.35);choix('barbeForme',BARBES,.42);choix('cilsForme',FORMES_CILS,.5);
   p.peau={...p.peau,cils:entre(.05,.8),sourcilEpaisseur:entre(.25,.9),sourcilDensite:entre(.5,1),barbeLongueur:entre(0,.8),moustacheLongueur:entre(.1,.6),barbeRemplissage:entre(.35,1),barbeJoue:entre(.35,.9),barbeContour:entre(0,1),frontHauteur:entre(.1,.6),cheveuxDensite:entre(.6,1)};
  }
  function age(p){

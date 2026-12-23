@@ -6,7 +6,7 @@
 
 ![En haut à gauche l’ancienne tête, puis la nouvelle avec plusieurs réglages](images/visage-realiste.jpg)
 
-Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 49 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
+Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 53 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
 
 | Élément | Fichier |
 |---|---|
@@ -17,7 +17,8 @@ Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne têt
 | Outils communs aux mèches | `src/models/meches/atelier.py`, `outils/coiffer.py` |
 | Implantations des cheveux, formes de moustache et de barbe | `src/web/implantations.js` |
 | Réglages fins, asymétrie, morceaux, enfance | `src/web/finesse.js` |
-| Formes typées : contour, nez, yeux, bouche, menton, oreilles | `src/web/formes.js` |
+| Formes de cils | `src/web/cils.js` |
+| Formes typées : contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne | `src/web/formes.js` |
 | Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
 | Rides et effets de l'âge | `src/web/rides.js` |
@@ -55,7 +56,11 @@ Pour ajouter un réglage fin : une ligne dans `finesse.js` (centre, étendue et 
 
 ![Les dix-huit oreilles](images/oreilles.jpg)
 
-Vingt formes de visage, vingt nez, vingt formes d'yeux, dix-huit bouches, dix-huit mentons et dix-huit oreilles, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. Le contour, le menton et les oreilles typés, eux, modifient ceux du visage en cours (`ajoute` dans `MORCEAUX`) : ils suivent ainsi chaque tête. L'intérieur de la bouche recule alors un peu, et le test vérifie qu'il ne traverse la joue sur aucun des douze visages. **Taille** et **Épaisseur du nez**, **Taille des yeux**, **Taille de la bouche**, **Épaisseur des lèvres**, **Taille** et **Épaisseur du menton**, **Longueur** et **Largeur du visage**, **Taille des oreilles** et **Épaisseur du bord** sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
+![Les seize mâchoires](images/machoires.jpg)
+
+![Les dix-huit crânes](images/cranes.jpg)
+
+Vingt formes de visage, vingt nez, vingt formes d'yeux, dix-huit bouches, dix-huit mentons, dix-huit oreilles, seize mâchoires et dix-huit crânes, en plus de ceux des douze visages. Une forme typée part du visage moyen et se pose comme un morceau : elle donne donc le même nez sur tous les visages, et tous les curseurs s'y ajoutent. Le contour, le menton, les oreilles, la mâchoire et le crâne typés, eux, modifient ceux du visage en cours (`ajoute` dans `MORCEAUX`) : ils suivent ainsi chaque tête. L'intérieur de la bouche recule alors un peu, et le test vérifie qu'il ne traverse la joue sur aucun des douze visages. **Taille** et **Épaisseur du nez**, **Taille des yeux**, **Taille de la bouche**, **Épaisseur des lèvres**, **Taille** et **Épaisseur du menton**, **Longueur** et **Largeur du visage**, **Taille des oreilles** et **Épaisseur du bord**, **Hauteur de l’angle** et **Ligne nette** de la mâchoire, **Volume du crâne** et **Front bombé** sont au-dessus des vignettes. Les paupières ne peuvent pas entrer dans le globe, et les cils ressortent devant un pli qui les couvrirait.
 
 Pour ajouter une forme : une ligne dans `formes.js`, en millimètres, puis `outils/pack.py`. Le test refuse deux formes trop proches (moins de 0,8 mm d'écart moyen pour un nez ou des yeux, 0,8 mm pour un contour, 0,6 mm pour une bouche, un menton ou des oreilles).
 
@@ -84,7 +89,8 @@ En bas de l'éditeur : **Tout**, **Visage**, **Couleurs**, **Âge et peau** ou *
 | Coiffures attachées | Chignon, queue de cheval, tresse, chignon bas, deux chignons, queue basse, couettes, deux nattes, natte africaine, couronne tressée |
 | Coiffures texturées | Afro, tresses collées, afro court, plateau, pompon afro, nœuds bantous, vanilles, locks, tresses libres |
 | Implantation des cheveux | Naturelle, droite, arrondie, en pointe, en cœur, front haut, tempes dégarnies, front dégarni, sommet clairsemé, couronne, chauve. Hauteur du front et densité réglables |
-| Sourcils et cils | Naturels, droits épais, arqués fins, avec épaisseur et densité. Cils réglables |
+| Sourcils | Dix-sept formes, une ligne chacune dans `sourcils.py`, avec épaisseur et densité |
+| Cils | Dix-sept formes, une ligne chacune dans `cils.js`, avec leur longueur. Les formes fournies ajoutent un cil entre deux |
 | Moustache | Naturelle, fine, brosse, chevron, guidon, tombante, avec sa longueur |
 | Barbe | Mouche, bouc étroit, bouc, en pointe, ancre, collier fin, collier, favoris, favoris larges, joues et cou, complète, ou zones cochées à la main. Longueur, hauteur sur les joues, remplissage, contour |
 
@@ -99,6 +105,10 @@ Chaque choix a une **vignette**, dessinée sur le personnage en cours avec ses c
 **Implantation et coiffure sont indépendantes.** Une implantation est une règle qui dit quels cheveux garder, selon l'endroit où ils sont plantés. Elle marche donc avec toutes les coiffures. Pour en ajouter une : une ligne dans `implantations.js`, avec le recul de la lisière en millimètres selon l'angle autour de la tête. Une forme de barbe s'ajoute de la même façon. Aucune fabrication n'est nécessaire, seulement `outils/pack.py`.
 
 La barbe est une seule pièce, `barbe.py` : chaque poil connaît sa zone, son rang de remplissage et sa distance à la ligne de joue. Le lecteur montre les poils demandés et ombre la peau dessous. À longueur zéro, il ne reste que l'ombre. Seul le guidon a sa propre pièce, `guidon.py`. Une barbe très longue en demanderait une aussi.
+
+![Les dix-sept sourcils](images/sourcils.jpg)
+
+![Les dix-sept formes de cils](images/cils.jpg)
 
 ### Âge et peau
 

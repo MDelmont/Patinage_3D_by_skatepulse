@@ -206,7 +206,7 @@ function lirePersonnage(o,pieces){
  for(const {id,sansDepart} of MORCEAUX)if([...sansDepart?[]:BASES,...FORMES_TYPEES[id]||[]].some(b=>b.id===o.morceaux?.[id]))(r.morceaux=r.morceaux||{})[id]=o.morceaux[id];
  if(Array.isArray(o.barbeZones)){const z=BARBE.filter(k=>o.barbeZones.includes(k));if(z.length)r.barbeZones=z;if(o.barbeZones.includes('moustache'))r.moustache='naturelle'}
  // Choix simples, rangés dans implantations.js et marques.js.
- for(const [cle,liste] of [['implantation',IMPLANTATIONS],['moustache',MOUSTACHES],['barbeForme',BARBES],['cicatrice',CICATRICES]])if(liste.some((q,i)=>i&&q.id===o[cle]))r[cle]=o[cle];
+ for(const [cle,liste] of [['implantation',IMPLANTATIONS],['moustache',MOUSTACHES],['barbeForme',BARBES],['cicatrice',CICATRICES],['cilsForme',FORMES_CILS]])if(liste.some((q,i)=>i&&q.id===o[cle]))r[cle]=o[cle];
  if(r.barbeForme)delete r.barbeZones;
  // Iris : réglages des deux yeux, puis œil droit seul s'il est différent.
  const i=lireIris(o.iris,false),d=lireIris(o.irisDroit,true);if(i)r.iris=i;if(d)r.irisDroit=d;

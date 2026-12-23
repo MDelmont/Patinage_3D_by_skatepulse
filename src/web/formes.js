@@ -1,4 +1,4 @@
-// Formes typées : nez, yeux, bouche, menton, contour du visage, oreilles. Une ligne par forme : la recette part du visage moyen, puis se pose comme un morceau d'un autre visage.
+// Formes typées : nez, yeux, bouche, menton, contour du visage, oreilles, mâchoire, crâne. Une ligne par forme : la recette part du visage moyen, puis se pose comme un morceau d'un autre visage.
 // Pour en ajouter une : une ligne ici, un identifiant jamais utilisé, puis outils/pack.py.
 // Mesures en millimètres sur la tête de départ. Positif : vers l'avant, vers le haut, vers l'extérieur.
 const recetteNez=o=>({zones:[
@@ -202,7 +202,68 @@ const FORMES_OREILLES=[
  {id:'oreilles-droites',name:'Droites',...recetteOreilles({incline:-6})},
  {id:'oreilles-epaisses',name:'Bord épais',...recetteOreilles({bord:4,lobeLarge:2})}
 ];
-const FORMES_TYPEES={nez:FORMES_NEZ,yeux:FORMES_YEUX,bouche:FORMES_BOUCHE,menton:FORMES_MENTON,contour:FORMES_CONTOUR,oreilles:FORMES_OREILLES};
+const recetteMachoire=recette([
+ ['large',[[50,-48,4],[24,42,22],v=>[v,0,0]]],
+ ['angle',[[54,-26,8],[16,22,15],v=>[v,0,-.35*v]]],              // coin sous l'oreille, vers l'extérieur
+ ['bas',[[53,-26,4],[17,27,17],v=>[0,0,-v]]],                    // coin plus bas
+ ['muscle',[[59,-38,25],[14,20,15],v=>[v,.1*v,0]]],
+ ['ligne',[[41,-64,-11],[16,27,10],v=>[.8*v,.35*v,-.35*v]],[[34,-48,-30],[20,28,9],v=>[0,0,1.1*v]]],
+ ['bajoue',[[44,-64,-5],[18,27,15],v=>[.8*v,.4*v,-.9*v]]],
+ ['avance',[[0,-95,-4],[48,42,20],v=>[0,v,0]]]
+]);
+const FORMES_MACHOIRE=[
+ {id:'machoire-carree',name:'Carrée',...recetteMachoire({angle:7,large:2.5,bas:2})},
+ {id:'machoire-large',name:'Large',...recetteMachoire({large:6,angle:2})},
+ {id:'machoire-etroite',name:'Étroite',...recetteMachoire({large:-5.5,angle:-3})},
+ {id:'machoire-v',name:'En V',...recetteMachoire({angle:-3,bas:-3,large:-4.5,ligne:1.5})},
+ {id:'machoire-u',name:'En U',...recetteMachoire({large:4,angle:-5.5,bas:-3.5,ligne:1.5,bajoue:1})},
+ {id:'machoire-haute',name:'Angle haut',...recetteMachoire({bas:-7,angle:1.5})},
+ {id:'machoire-basse',name:'Angle bas',...recetteMachoire({bas:7,angle:2})},
+ {id:'machoire-nette',name:'Ligne nette',...recetteMachoire({ligne:4.5,angle:2.5})},
+ {id:'machoire-effacee',name:'Effacée',...recetteMachoire({ligne:-3.5,angle:-4,bas:-1})},
+ {id:'machoire-musclee',name:'Musclée',...recetteMachoire({muscle:6,angle:4.5})},
+ {id:'machoire-anguleuse',name:'Anguleuse',...recetteMachoire({angle:9.5,muscle:-5.5,ligne:2,large:-2.5})},
+ {id:'machoire-ronde',name:'Ronde',...recetteMachoire({bajoue:4,large:4.5,ligne:-3.5,muscle:2})},
+ {id:'machoire-bajoues',name:'Bajoues',...recetteMachoire({bajoue:6.5,large:-1.5})},
+ {id:'machoire-avancee',name:'Avancée',...recetteMachoire({avance:4.8})},
+ {id:'machoire-reculee',name:'Reculée',...recetteMachoire({avance:-6})},
+ {id:'machoire-massive',name:'Massive',...recetteMachoire({large:5,angle:6,muscle:4,bas:4,ligne:1.5})}
+];
+const recetteCrane=recette([
+ ['haut',[[0,0,168],[85,95,34],v=>[0,0,v]]],
+ ['pointe',[[0,28,170],[38,42,26],v=>[0,0,v]]],
+ ['arriere',[[0,82,100],[85,55,62],v=>[0,-v,0]]],
+ ['nuque',[[0,68,45],[55,36,28],v=>[0,-v,0]]],
+ ['couronne',[[0,62,150],[55,42,32],v=>[0,-.6*v,.8*v]]],
+ ['cotes',[[74,15,122],[26,62,36],v=>[v,0,0]]],
+ ['coins',[[52,0,160],[24,60,22],v=>[.7*v,0,.7*v]]],              // bord du dessus : crâne carré
+ ['tempes',[[66,-40,108],[16,34,18],v=>[v,0,0]]],
+ ['front',[[0,-98,138],[52,30,24],v=>[0,v,0]]],
+ ['pente',[[0,-78,158],[62,38,24],v=>[0,-v,-.25*v]]],             // positif : le front part vers l'arrière
+ ['bosses',[[27,-95,140],[15,20,15],v=>[.2*v,v,.2*v]]],
+ ['arcade',[[22,-102,107],[24,17,8],v=>[0,v,0]]]
+]);
+const FORMES_CRANE=[
+ {id:'crane-rond',name:'Rond',...recetteCrane({haut:3,cotes:4,arriere:-5,couronne:3,pente:-1})},
+ {id:'crane-long',name:'Allongé',...recetteCrane({arriere:11,cotes:-2.5})},
+ {id:'crane-court',name:'Court',...recetteCrane({arriere:-10,nuque:-2,cotes:2})},
+ {id:'crane-haut',name:'Haut',...recetteCrane({haut:11})},
+ {id:'crane-bas',name:'Bas',...recetteCrane({haut:-9})},
+ {id:'crane-plat',name:'Dessus plat',...recetteCrane({haut:-4,pointe:-5,coins:4})},
+ {id:'crane-pointu',name:'Pointu',...recetteCrane({pointe:11,coins:-2.5})},
+ {id:'crane-large',name:'Large',...recetteCrane({cotes:8,tempes:2.5})},
+ {id:'crane-etroit',name:'Étroit',...recetteCrane({cotes:-6.5,tempes:-2.5})},
+ {id:'crane-carre',name:'Carré',...recetteCrane({coins:8,cotes:3})},
+ {id:'crane-oeuf',name:'En œuf',...recetteCrane({couronne:10,arriere:3,haut:2})},
+ {id:'crane-nuque',name:'Nuque ronde',...recetteCrane({nuque:9,arriere:3})},
+ {id:'crane-front',name:'Front bombé',...recetteCrane({front:8,pente:-3})},
+ {id:'crane-fuyant',name:'Front fuyant',...recetteCrane({pente:11,front:-3.5})},
+ {id:'crane-droit',name:'Front droit',...recetteCrane({pente:-8,coins:1.5})},
+ {id:'crane-bosses',name:'Bosses du front',...recetteCrane({bosses:5.5})},
+ {id:'crane-arcades',name:'Arcades fortes',...recetteCrane({arcade:7,front:-2.5,pente:3})},
+ {id:'crane-tempes',name:'Tempes creuses',...recetteCrane({tempes:-7,arcade:2,cotes:1.5})}
+];
+const FORMES_TYPEES={nez:FORMES_NEZ,yeux:FORMES_YEUX,bouche:FORMES_BOUCHE,menton:FORMES_MENTON,contour:FORMES_CONTOUR,oreilles:FORMES_OREILLES,machoire:FORMES_MACHOIRE,crane:FORMES_CRANE};
 const formeTypee=id=>Object.values(FORMES_TYPEES).flat().find(q=>q.id===id);
 // Déplacement d'une forme typée. moyen : visage moyen. champ(id) : déplacement d'un curseur poussé à fond.
 // interieur(i), pour les formes qui s'ajoutent : l'intérieur de la bouche recule, pour ne pas traverser une joue amincie.
