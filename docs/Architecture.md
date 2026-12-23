@@ -43,6 +43,8 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/web/physique.js et cheveux.js | Mouvement des cheveux : calcul seul, puis lien avec la lecture |
 | src/web/finesse.js | Réglages fins, asymétrie, morceaux de visage, proportions d'enfant |
 | src/web/cils.js | Formes de cils |
+| src/web/maquillages.js | Maquillage : formes, matières, fiches prêtes et relecture des fichiers |
+| src/web/maquillage.js, src/web/atelierMaquillage.js | Peinture des calques sur la peau, puis atelier |
 | src/web/formes.js, src/web/iris.js | Formes typées (contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne), couleurs et motifs de l'iris |
 | src/web/rides.js, src/web/marques.js | Âge, grains de beauté, cicatrices |
 | src/web/vignettes.js | Images des choix dans l'éditeur |

@@ -122,7 +122,7 @@ for(const p of pieces){
   k.forEach((v,i)=>assert(v>400&&peu[i]>.02*v&&peu[i]<.6*v,'zone de barbe '+i+' : '+peu[i]+'/'+v));
  }
 }
-const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/cils.js')+read('src/web/tete.js')+';return {FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,FORMES_CILS,lireIris,REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
+const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/cils.js')+read('src/web/maquillages.js')+read('src/web/tete.js')+';return {FORMES_TYPEES,MOTIFS_IRIS,MELANGES_IRIS,FORMES_CILS,FORMES_FARD,LOOKS,PARTIES,OUTILS,LIMITES,partieDe,extraire,estVide,remplacerPartie,tournerTeintes,MAQUILLAGES,MATIERES,ZONES_FARD,REGLAGES_FARD,CALQUES_MAX,POINTS_MAX,PAUPIERE_HAUT,PAUPIERE_BAS,nouveauCalque,lireCalque,lireMaquillage,lireIris,REGLAGES_FINS,IMPLANTATIONS,MOUSTACHES,BARBES,ZONES_BARBE,CICATRICES,zonesBarbe,suite,angleTete,borne01,TRAITS,PIECES,POILS,BASES,REGLAGES,melangeDe,lirePersonnage}})()');T.TRAITS.push(...connus);
 const lu=T.lirePersonnage({visage:'simple',traits:{nez_longueur:9,inconnu:1,menton_largeur:'x'},peau:{rousseur:-3,maquillage:.456}},[]);
 assert.deepStrictEqual([lu.visage,{...lu.traits},{...lu.peau}],['simple',{nez_longueur:1},{rousseur:0,maquillage:.46}]);
 T.PIECES.push(...pieces);for(const k in T.POILS)assert(!T.POILS[k]||pieces.some(p=>p.kind===k&&p.id===T.POILS[k]),'départ '+k);
@@ -143,6 +143,44 @@ assert(enfants>25);
 assert.strictEqual(new Set(T.FORMES_CILS.map(q=>q.id)).size,T.FORMES_CILS.length);assert(!T.FORMES_CILS[0].id);
 for(const q of T.FORMES_CILS){for(const k of ['long','bas','courbe','ecart'])for(let t=0;t<=1;t+=.1){const v=typeof q[k]==='function'?q[k](t,.5):q[k]??1;assert(Number.isFinite(v)&&v>=-1.5&&v<=2.6,q.id+' '+k)}assert.strictEqual(T.lirePersonnage({cilsForme:q.id},[]).cilsForme,q.id||undefined)}
 assert(!('cilsForme' in T.lirePersonnage({cilsForme:'inconnu'},[])));
+// Maquillage : chaque forme trace quelque chose dans la carte, avec tous ses réglages au plus bas et au plus haut.
+{
+ const vu=new Set();
+ for(const f of T.FORMES_FARD){
+  assert(!vu.has(f.id)&&T.ZONES_FARD.some(([z])=>z===f.zone)&&Object.keys(f.r).every(k=>k in T.REGLAGES_FARD),f.id);vu.add(f.id);
+  for(const v of [null,0,1]){
+   const q=T.nouveauCalque(f.id,'#102030',{...(v===null?{}:Object.fromEntries(Object.keys(f.r).map(k=>[k,v]))),touches:f.zone==='libre'?[{o:'trait',e:3,d:.3,f:1,p:[0,0,100,100]}]:0});let traits=0,pts=0;
+   const point=(...a)=>{for(let i=0;i+1<a.length;i+=2){pts++;assert(Number.isFinite(a[i])&&Number.isFinite(a[i+1])&&Math.abs(a[i])<420&&Math.abs(a[i+1])<420,f.id+' '+v+' '+a)}};
+   const c=new Proxy({},{get:(o,k)=>k in o?o[k]:['fill','stroke'].includes(k)?()=>{traits++}:['moveTo','lineTo','quadraticCurveTo','bezierCurveTo','ellipse','arc'].includes(k)?(...a)=>{assert(a.every(x=>typeof x==='boolean'||Number.isFinite(x)),f.id+' '+k+' '+a);if(k!=='ellipse'&&k!=='arc')point(...a);else{pts+=9;assert(a[2]>=0&&(k==='arc'||a[3]>=0),f.id+' rayon '+a)}}:()=>{},set:(o,k,v)=>{o[k]=v;return true}});
+   f.trace(c,q,()=>{traits++;pts+=9});assert(f.zone==='libre'||traits&&pts>1,f.id+' ne trace rien');if(f.relief)f.relief(c,q);
+   assert.strictEqual(JSON.stringify(T.lireCalque(JSON.parse(JSON.stringify(q)))),JSON.stringify(q),f.id+' mal relu');
+  }
+ }
+ // Les repères des paupières suivent la racine des vrais cils, des deux côtés.
+ const cils=f.brins[0];let loin=0;for(let j=0;j<cils.n;j++){const [x,,z]=[0,1,2].map(k=>B[3*j*cils.k+k]/100),haut=B[3*(j*cils.k+cils.k-1)+2]>B[3*j*cils.k+2],l=haut?T.PAUPIERE_HAUT:T.PAUPIERE_BAS,a=Math.abs(x),i=Math.max(1,l.findIndex(p=>p[0]>=a)),[p,q]=[l[i-1],l[i]];loin=Math.max(loin,Math.abs(z-p[1]-(q[1]-p[1])*(a-p[0])/(q[0]-p[0])))}
+ assert(loin<.35,'paupières à '+loin+' mm des cils');
+ assert(T.MAQUILLAGES.every(m=>m&&m.id&&m.nom&&m.calques.length));assert.strictEqual(new Set(T.MAQUILLAGES.map(m=>m.id)).size,T.MAQUILLAGES.length);
+ for(const m of T.MAQUILLAGES){assert.strictEqual(JSON.stringify(T.lireMaquillage(JSON.parse(JSON.stringify(m)))),JSON.stringify(m));const p=T.lirePersonnage({maquillage:m},[]);assert.strictEqual(JSON.stringify(p.maquillage),JSON.stringify({id:m.id,calques:m.calques}));assert.strictEqual(JSON.stringify(T.lirePersonnage(JSON.parse(JSON.stringify(p)),[])),JSON.stringify(p))}
+ // Fichiers abîmés : écartés ou ramenés dans les bornes, jamais d'erreur.
+ for(const o of [null,7,[],{},{calques:7},{calques:[]},{calques:[null,{forme:'x'},7]}])assert.strictEqual(T.lireMaquillage(o),null);assert(!('maquillage' in T.lirePersonnage({maquillage:{calques:[{}]}},[])));
+ const mq=T.lireMaquillage({id:'<b>',nom:'  A ',prix:-5,rarete:'z',calques:Array(99).fill({forme:'etoile',couleur:'red',couleur2:'url(x)',matiere:'x',force:9,cote:'x',x:1e9,z:NaN,taille:-3,angle:-8,autre:1})});
+ assert.deepStrictEqual([mq.id,mq.nom,mq.prix,mq.rarete,mq.calques.length],[undefined,'A',0,'commun',T.CALQUES_MAX]);assert.deepStrictEqual({...mq.calques[0]},{forme:'etoile',couleur:'#8d293e',matiere:'mat',force:1,cote:'deux',taille:0,angle:-1,flou:0,x:115,z:66});
+const t={o:'trait',e:3,d:.3,f:1},li=T.lireCalque({forme:'libre',touches:[{...t,p:[1,2,3]},{...t,p:[1,'x']},7,null,{...t,o:'x',p:[1,2]},{...t,p:[5,6]},{...t,p:Array(2*T.POINTS_MAX).fill(1)},{o:'gomme',e:900,d:-4,f:NaN,p:[9e9,-9e9]}]});
+ assert.deepStrictEqual(JSON.parse(JSON.stringify(li.touches)),[{...t,p:[5,6]},{o:'gomme',e:45,d:0,f:1,p:[2500,-2500]}]);assert.strictEqual(li.partie,'motifs');
+ // Déplacements, limites, trois couleurs : gardés s'ils servent, écartés sinon.
+ const de=T.lireCalque({forme:'fard',dx:3,dz:0,ech:9,rot:-.5,dans:'levres',couleur2:'#112233',couleur3:'#445566',sens:'rond',partie:'joues'});assert.deepStrictEqual([de.dx,'dz' in de,de.ech,de.rot,de.dans,de.couleur3,de.sens,de.partie],[3,false,1,-.5,'levres','#445566','rond','joues']);
+ const nu=T.lireCalque({forme:'fard',dx:NaN,ech:0,dans:'x',couleur3:'#445566',sens:'rond',partie:'yeux'});for(const k of ['dx','ech','dans','couleur3','sens','partie','touches'])assert(!(k in nu),k);
+ // Looks par partie : chacun reste dans la sienne, se relit, et se mélange aux autres sans les toucher.
+ assert.strictEqual(new Set(T.LOOKS.map(m=>m.id)).size,T.LOOKS.length);
+ for(const m of T.LOOKS){const {partie,...f}=m;assert(m.id&&!T.estVide(m)&&m.calques.every(q=>T.partieDe(q)===partie),m.id);assert.strictEqual(JSON.stringify(T.lireMaquillage(JSON.parse(JSON.stringify(f)))),JSON.stringify(f),m.id);
+  for(const e of T.MAQUILLAGES){const x=T.remplacerPartie(e,partie,m);for(const [p] of T.PARTIES)assert.strictEqual(JSON.stringify(T.extraire(x,p)),JSON.stringify(T.extraire(p===partie?m:e,p)),m.id+' '+e.id+' '+p)}}
+ for(const [p] of T.PARTIES)assert(T.LOOKS.some(m=>m.partie===p)&&T.FORMES_FARD.some(q=>q.zone===p),p);
+ assert.strictEqual(T.remplacerPartie(T.LOOKS[0],'yeux',null),null);
+ // Mascara et faux cils sans aucun calque, puis valeurs abîmées.
+ const ma=T.lirePersonnage({maquillage:{calques:[],cils:{couleur:'#1F4AD0',forme:'scene',force:4},sourcils:{couleur:'x'}}},[]).maquillage;assert.deepStrictEqual(JSON.parse(JSON.stringify(ma)),{calques:[],cils:{couleur:'#1f4ad0',force:1,forme:'scene'}});
+ assert.deepStrictEqual([T.tournerTeintes('#ff0000',120),T.tournerTeintes('#808080',90),T.tournerTeintes('#2f6fd0',360)],['#00ff00','#808080','#2f6fd0']);
+ console.log('OK '+vu.size+' formes de maquillage, '+T.MATIERES.length+' matières, '+T.MAQUILLAGES.length+' maquillages prêts, '+T.LOOKS.length+' looks par partie, paupières à '+loin.toFixed(2)+' mm des cils au pire');
+}
 for(const [k,l] of [['implantation',T.IMPLANTATIONS],['moustache',T.MOUSTACHES],['barbeForme',T.BARBES],['cicatrice',T.CICATRICES]])assert(vu[k].size>=l.length-1,'hasard : '+k);assert(vu.coiffure.size>=pieces.filter(p=>p.kind==='coiffure').length-1);
 assert(vus.size===300&&barbus>60&&barbus<175);
 const seul=H('visage',T.lirePersonnage({couleurs:{peau:'#112233'},barbeZones:['menton']},[]));assert.deepStrictEqual([seul.couleurs.peau,[...seul.barbeZones]],['#112233',['menton']]);

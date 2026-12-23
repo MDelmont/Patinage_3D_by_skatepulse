@@ -355,7 +355,7 @@ void main(){float w=m2.w>1.5?1.:m2.y;p=poser(position,w);n=tourner(normal,w);r=r
  #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 const peauF=eclairage+`
-uniform sampler2D grain;uniform mat4 osTete;uniform vec3 peau,levres,irisA[2],irisB[2],irisC[2],cheveux,sourcils,barbe;uniform vec4 irisM[2];uniform sampler2D rides;uniform vec4 grainsBeaute[16],cicatrice[3];uniform float rousseur,barbeRase,maquillage,argile,ride,tache,grisCheveux,grisBarbe;const vec3 ARGILE=vec3(.46,.38,.33);
+uniform sampler2D grain;uniform mat4 osTete;uniform vec3 peau,levres,irisA[2],irisB[2],irisC[2],cheveux,sourcils,barbe;uniform vec4 irisM[2];uniform sampler2D rides,fardC,fardM;uniform float fard;uniform vec4 grainsBeaute[16],cicatrice[3];uniform float rousseur,barbeRase,maquillage,argile,ride,tache,grisCheveux,grisBarbe;const vec3 ARGILE=vec3(.46,.38,.33);
 varying vec3 p,n,r;varying vec4 a1,a2;
 vec4 trois(vec3 q,vec3 w){return texture2D(grain,q.yz)*w.x+texture2D(grain,q.xz)*w.y+texture2D(grain,q.xy)*w.z;}
 vec3 bosse(vec3 q,vec3 w){vec2 a=texture2D(grain,q.yz).xy-.5,b=texture2D(grain,q.xz).xy-.5,c=texture2D(grain,q.xy).xy-.5;return vec3(0.,a.x,a.y)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z;}
@@ -392,6 +392,8 @@ void oeil(vec3 N,vec3 V,float s){
  vec3 z=c*L+decor(reflect(-V,N),.05)*fr*mix(.35,1.,ao)*mix(.45,1.,s)*1.25;
  SORTIE(z)
 }
+// Pigment : l'inverse de film(), pour qu'en pleine lumière la couleur vue soit celle qui a été choisie.
+vec3 pigment(vec3 h){vec3 y=min(h,vec3(1.))*.93,a=1.9-1.91*y,b=.14-.59*y;return (sqrt(b*b+.88*a*y)-b)/(3.7*a);}
 float segment(vec3 q,vec3 a,vec3 b){vec3 d=b-a;return length(q-a-d*clamp(dot(q-a,d)/dot(d,d),0.,1.));}
 void main(){
  vec3 N=normalize(n),V=normalize(cameraPosition-p);
@@ -426,6 +428,14 @@ void main(){
  c=mix(c,vec3(dot(c,vec3(.3,.59,.11)))*vec3(1.08,1.,.88),tache*.16);
  c=mix(c,peau*vec3(.20,.13,.11)+vec3(.006,.003,.002),gb*.88);c=mix(c,c*vec3(1.14,.98,.96)+vec3(.115,.075,.070),ci*.9);
  vec3 cl=mix(peau*vec3(.93,.62,.60),levres,maquillage)*(.82+.45*nu.a);c=mix(c,cl,lv*.92*(1.-.38*ride*(1.-maquillage)));
+ // Maquillage : couleur et effet lus sur le visage de repos. Voir maquillage.js.
+ float fa=0.;vec3 ef=vec3(0.);
+ if(fard>.5&&argile<.5&&a2.w<.3){
+  vec3 q=r*1000.;vec2 uv=(vec2(q.x+sign(q.x)*.9*max(0.,q.y+84.)*smoothstep(34.,52.,abs(q.x)),q.z)+vec2(120.,36.))/vec2(240.,180.);
+  vec4 t=texture2D(fardC,uv);float bord=(1.-smoothstep(-8.,14.,q.y))*(1.-smoothstep(.1,.3,a2.w))*(1.-cu)*(1.-smoothstep(-66.,-48.,q.y)*(1.-smoothstep(-22.,-6.,q.z)));
+  fa=t.a*bord;ef=texture2D(fardM,uv).rgb*bord;
+  vec3 co=mix(sqrt(max(c,0.)),sqrt(pigment(t.rgb/max(t.a,.004)))*(.96+.08*nu.a),fa*(.90+.10*smoothstep(.2,.6,np.b)));c=co*co;
+ }
  // Poils coupés à ras : ombre de la couleur de la barbe, plus marquée au creux des pores.
  c=mix(c,mix(c*vec3(.34,.37,.42),mix(barbe*1.3+.01,vec3(.34),min(1.,grisBarbe)*.8),.35),barbeRase*ba*clamp(.35+1.1*np.b,0.,1.));
  c=mix(c,mix(c*.55,sourcils*1.6+.012,.45),so*.62*(.75+.5*nu.a));
@@ -446,7 +456,18 @@ void main(){
  sp+=decor(reflect(-V,Nd),.75)*fr*ao*ao*.8;
  // Même voile de reflet que la peau du corps, sinon le visage paraît plus foncé que les bras.
  float vo=pow(max(0.,dot(N,h1)),6.)*s+.45*pow(max(0.,dot(N,h2)),6.)*ao+.85*ao;
- vec3 z=c*L*mix(1.36,1.10,smoothstep(.08,.24,mix(dot(peau,vec3(.3,.59,.11)),.3,argile)))+vec3(.034,.032,.029)*vo*(1.-lv*.6)*(1.-cu)+sp*bri*(1.+.9*lv)*(1.-.92*cu);
+ vec3 z=c*L*mix(1.36,1.10,smoothstep(.08,.24,mix(dot(peau,vec3(.3,.59,.11)),.3,max(argile,fa))))+vec3(.034,.032,.029)*vo*(1.-lv*.6)*(1.-cu)+sp*bri*(1.+.9*lv)*(1.-.92*cu);
+ if(ef.r+ef.g+ef.b>.004){
+  // Brillant : film net. Métal : reflets teintés. Paillettes : grains orientés au hasard, qui s'allument un par un.
+  vec3 Nf=normalize(mix(Nd,N,.6)),R=reflect(-V,Nf);float f0=pow(1.-max(0.,dot(Nf,V)),5.);
+  #define FILM(e) (cK*s*pow(max(0.,dot(Nf,h1)),e)+cF*ao*pow(max(0.,dot(Nf,h2)),e)+cB*ao*pow(max(0.,dot(Nf,h3)),e))
+  z+=ef.r*(FILM(90.)*.55+decor(R,.10)*(.045+.5*f0)*ao);
+  z=mix(z,c*(L*.30+FILM(9.)*1.6+decor(R,.30)*.75*ao)+FILM(60.)*(c*1.4+.10),ef.g*.9);
+  if(ef.b>.01){vec3 q=r*1500.;q/=exp2(max(0.,ceil(log2(length(fwidth(q))*.8))));vec3 k=floor(q);float g1=hash(k.xy+k.z*7.31),g2=hash(k.yz+k.x*3.17+5.),g3=hash(k.zx+k.y*5.71+9.);
+   vec3 G=normalize(Nf+1.1*(vec3(g1,g2,g3)-.5));
+   float e=pow(max(0.,dot(G,h1)),70.)*s+.7*pow(max(0.,dot(G,h2)),70.)+.7*pow(max(0.,dot(G,h3)),70.);
+   vec3 v=fract(q)-.5;z+=ef.b*(mix(c,vec3(1.),.45)*e*5.*(1.-smoothstep(.30,.62,length(v)))+c*(.35*g2-.10));}
+ }
  if(a2.w>.5)z*=.10;
  SORTIE(z)
 }`;
@@ -492,13 +513,13 @@ void main(){vec3 x0=position,t0=tangente,n0=normal;
  #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 const brinF=eclairage+`
-uniform vec3 teinte;uniform float brillance,douceur,gris;varying vec3 p,n,tg;varying vec4 b;
+uniform vec3 teinte;uniform vec4 fardPoil[2];uniform float brillance,douceur,gris;varying vec3 p,n,tg;varying vec4 b;
 void main(){
  vec3 N=normalize(n),X=normalize(tg),V=normalize(cameraPosition-p);
  #ifdef MIROIR
  V=normalize(vec3(cameraPosition.xy,-cameraPosition.z)-p);
  #endif
- float s=eclaire(p,N,.004);vec3 c=mix(mix(teinte+douceur,vec3(.16,.16,.158),.45*clamp(gris,0.,1.)),vec3(.43,.43,.42)*(.72+.5*b.w),1.-smoothstep(gris-.03,gris+.03,b.w))*(.62+.85*b.z)*(1.+.25*b.x*b.x),z=vec3(0.);float ao=.55+.45*smoothstep(0.,.25,b.y);
+ float s=eclaire(p,N,.004);vec3 c=mix(mix(teinte+douceur,vec3(.16,.16,.158),.45*clamp(gris,0.,1.)),vec3(.43,.43,.42)*(.72+.5*b.w),1.-smoothstep(gris-.03,gris+.03,b.w))*(.62+.85*b.z)*(1.+.25*b.x*b.x);c=mix(c,mix(fardPoil[0].rgb,fardPoil[1].rgb,smoothstep(.25,.75,b.y))*(.8+.4*b.z),fardPoil[0].a);vec3 z=vec3(0.);float ao=.55+.45*smoothstep(0.,.25,b.y);
  #define BRIN(L,C,o) {float tl=dot(X,L),d=sqrt(max(0.,1.-tl*tl))*clamp((dot(N,L)+.35)/1.35,0.,1.);vec3 H=normalize(L+V);vec3 X1=normalize(X-N*(.10+.10*(b.z-.5))),X2=normalize(X+N*(.13+.14*(b.z-.5)));float h1=dot(X1,H),h2=dot(X2,H),v=smoothstep(-.15,.35,dot(N,L));z+=C*o*(c*d+brillance*v*(vec3(.055)*pow(max(0.,1.-h1*h1),190.)+(c*1.5+.006)*pow(max(0.,1.-h2*h2),42.)));}
  BRIN(K,cK,s) BRIN(F,cF,ao) BRIN(B,cB,ao)
  z+=c*ambiance(N)*ao;
@@ -519,8 +540,9 @@ function creerVisage(rendu,monde,rig,oeil,avecMiroir){
  const brins=[['cheveux','cheveux',1.,.55,.003,.16,1],['duvet','cheveux',.5,.12,0,.12],['sourcils','sourcils',.25,.16,.016,.12],['barbe','barbe',.30,.16,.010,.10,1],['moustache','barbe',.45,.16,.008,.10,1],['cils','sombre',.2,.14,0,.001]],rien=new T.BufferGeometry(),poils=[];let vu=true;
  u.sombre={value:new V(.006,.004,.004)};
  for(const m of avecMiroir?[{},{MIROIR:1}]:[{}])jour.push(lot(monde,m,peauV,peauF,peauVisage,{}));
+ const sansFard={value:[new T.Vector4(0,0,0,0),new T.Vector4(0,0,0,0)]};
  for(const [nom,teinte,brillance,mini,douceur,racine,miroir] of brins){
-  const plus={gris:couleursVisage[{cheveux:'grisCheveux',duvet:'grisCheveux',sourcils:'grisSourcils',barbe:'grisBarbe',moustache:'grisBarbe'}[nom]]||{value:0},teinte:teinte==='sombre'?u.sombre:couleursVisage[teinte],brillance:{value:brillance},douceur:{value:douceur},largeur:{value:.0001},mini:{value:mini},racine:{value:racine}};
+  const plus={gris:couleursVisage[{cheveux:'grisCheveux',duvet:'grisCheveux',sourcils:'grisSourcils',barbe:'grisBarbe',moustache:'grisBarbe'}[nom]]||{value:0},teinte:teinte==='sombre'?u.sombre:couleursVisage[teinte],fardPoil:couleursVisage['fard_'+nom]||sansFard,brillance:{value:brillance},douceur:{value:douceur},largeur:{value:.0001},mini:{value:mini},racine:{value:racine}};
   const o=avecMiroir&&miroir?[{},{MIROIR:1}]:[{}],sou=nom==='cheveux'||nom==='duvet'?{SOUPLE:1,NOEUDS}:{},l=o.map(m=>lot(monde,{...m,...sou},brinV,brinF,rien,plus));
   if(nom!=='duvet')l.push(lot(nuit,{OMBRE:1,...sou},brinV,vide,rien,{...plus,mini:{value:0}}));
   poils.push({nom,l,largeur:plus.largeur,racine:plus.racine,pied:racine});
