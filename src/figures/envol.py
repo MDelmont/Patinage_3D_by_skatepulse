@@ -6,53 +6,19 @@ from contacts import sample
 from transitions import Anchor, rotate_pose, side
 from positions import rotation, between, local
 from footwork import back
-import assise
-from camel import sweep
+import socle_pirouette as socle
+from assemblage import GRAVITY, connect, mass_center, sweep
 
 OFF=160
-GRAVITY=9.81
 # Temps en centièmes, angles en degrés. Le dernier échantillon coïncide
 # avec la première pose tenue, dans le repère du patin de réception.
 TIMES={'sit':(206,264,730.),'camel':(200,254,400.)}
-
-def mass_center(d):
-    """Estimation segmentaire. La flexion des jambes déplace le bassin en vol."""
-    def p(k):return d[k].translation
-    c=p('Bassin')*.18+p('Buste')*.32+p('Tête')*.08
-    for k in ('.G','.D'):
-        c+=p('Cuisse'+k)*.055+p('Jambe'+k)*.08+p('Patin'+k)*.025
-        c+=p('Bras'+k)*.015+p('Avant-bras'+k)*.022+p('Main'+k)*.013
-    return c
 
 def ankle_under(r,dy):
     # Le talon se soulève. Le pivot glisse du patin vers les griffes.
     z=floor(r)
     x=.002 if r[2][0]<0 else -.002
     return -(r@V((x,dy,(-z-r[2][0]*x-r[2][1]*dy)/r[2][2])))
-
-def connect(a,b,u,support):
-    """Raccord articulé de poses proches. Partir de la lame chargée pour que
-    le bassin suive la flexion du genou. Reconstruire tous les segments."""
-    if u<=0:return a
-    if u>=1:return b
-    def r(k):return between(rotation(a,k),rotation(b,k),u)
-    k=side(support)
-    foot=a['Patin'+k].translation.lerp(b['Patin'+k].translation,u)
-    foot.z=floor(r('Patin'+k))
-    hips=r('Bassin')
-    root=foot+r('Jambe'+k)@Z*SH+r('Cuisse'+k)@Z*TH-hips@X*(support*H)
-    chest=r('Buste')
-    d={'Bassin':tr(root,hips),'Buste':tr(root+chest@Z*.227,chest),
-       'Tête':tr(root+chest@V((0,-.013,.558)),r('Tête'))}
-    for s,k in ((1,'.G'),(-1,'.D')):
-        for point,parts in ((root+hips@X*(s*H),[('Cuisse',TH),('Jambe',SH),('Patin',0)]),
-                            (root+chest@V((s*SW,0,SZ)),[('Bras',UA),('Avant-bras',FA),('Main',0)])):
-            for part,length in parts:
-                axis=r(part+k)
-                d[part+k]=tr(point,axis)
-                if part=='Jambe':d['Genou'+k]=tr(point,between(r('Cuisse'+k),axis,.5))
-                point-=axis@Z*length
-    return d
 
 def pose_local(i,sit):
     """Balayage du patin droit, poussée du gauche et mouvement des bras.
@@ -155,9 +121,9 @@ def generate(key,fn,hold):
     landing_side=1 if sit else -1
     omega=420. if sit else 324.
     end_rate=460. if sit else 350.
-    ref=assise.yaw(1.20)
+    ref=socle.yaw(1.20)
     def yaw(i):
-        if i<=120:return assise.yaw(i/100)-ref
+        if i<=120:return socle.yaw(i/100)-ref
         return (sweep(i,120,OFF,88.,omega)+sweep(i,OFF,land,omega,end_rate)
                 +sweep(i,land,steady,end_rate,rate))*.01
     final=yaw(steady)
@@ -179,18 +145,18 @@ def generate(key,fn,hold):
     start+=shift
     pre=[shift.copy()]
     for i in reversed(range(OFF)):
-        v=assise.inc((i+.5)/100).length
+        v=socle.inc((i+.5)/100).length
         pre.append(pre[-1]+rot(z=yaw(i+.5)-final)@Y*(.01*v))
     pre.reverse()
 
     def approach(i):
         t=i/100
         if i<=94:
-            return rotate_pose(assise.pose(t),-ref-final,pre[i]-rot(z=-ref-final)@assise.gl(t))
+            return rotate_pose(socle.pose(t),-ref-final,pre[i]-rot(z=-ref-final)@socle.gl(t))
         p=pose_local(i,sit)
         if i<130:
-            ref_pose=rotate_pose(assise.pose(t),0,-assise.gl(t))
-            ref_pose=rotate_pose(ref_pose,-assise.yaw(t),O)
+            ref_pose=rotate_pose(socle.pose(t),0,-socle.gl(t))
+            ref_pose=rotate_pose(ref_pose,-socle.yaw(t),O)
             p=connect(ref_pose,p,sm(94,130,i),1)
         return rotate_pose(p,yaw(i)-final,pre[i])
     rows=[approach(i) for i in range(OFF+1)]
@@ -220,7 +186,7 @@ def generate(key,fn,hold):
             for j in range(len(rows)):rows[j]=rotate_pose(rows[j],0,-correction)
             pre[0]-=correction
     # Même ancrage et même vitesse que l'assise historique, déplacés en bloc.
-    def entrance(t):return rotate_pose(assise.pose(t),-ref-final,pre[0]-rot(z=-ref-final)@assise.gl(0))
+    def entrance(t):return rotate_pose(socle.pose(t),-ref-final,pre[0]-rot(z=-ref-final)@socle.gl(0))
     start=Anchor(entrance,0,(1,1,1)).props()
     props=dict(flight=[[OFF/100,land/100]],rate=rate,
           phases=[[0,'Avant extérieur'],[1.23,'Flexion'],[1.46,'Appel'],[(OFF+1)/100,'Vol · '+('groupé' if sit else 'ciseaux')],
@@ -242,4 +208,3 @@ def build(models,emit):
         emit(name,rows,anchor,None,props)
         clips['^'+key]=name
     return clips
-

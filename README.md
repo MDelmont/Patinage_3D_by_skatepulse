@@ -281,12 +281,15 @@ Pour étudier les appuis, passez en vue **Patins** à **0,25×** et avancez avec
 | Modifier une famille de sauts | [Son module](src/figures/sauts/), un fichier par famille |
 | Régler l’appui et les reprises d’une famille | [Familles de sauts](config/sauts.json) |
 | Régler les pirouettes | [Configuration](config/pirouettes.json), [appuis](outils/appuis_pirouettes.py) et [lecture des tours](src/web/spins.js) |
+| Modifier une position de pirouette | [Assise](src/figures/assise.py), [debout](src/figures/debout.py) ou [allongée](src/figures/camel.py) |
+| Modifier l’entrée ou la sortie de toutes les pirouettes | [Socle commun](src/engine/socle_pirouette.py) |
 | Combiner les positions | [Articulations](src/engine/positions.py), [rotation continue](src/web/positions.js) et [éditeur](src/web/positionEditor.js) |
 | Changer de pied | [Appuis et sortie](src/engine/footwork.py), [vitesses angulaires](src/web/footwork.js) et [essais](tests/transfert.cjs) |
 | Adapter les entrées sautées | [Appel et vol](src/figures/envol.py), [raccord au premier tour](src/web/flying.js) et [essais](tests/envol.cjs) |
 | Adapter la cambrée ou la Biellmann | [Pose et prise de lame](src/figures/cambree.py), [variations](src/web/variations.js) et [contacts](tests/cambree.cjs) |
 | Adapter le Y ou le I | [Positions et bottine](src/figures/extensions.py), [passages](src/web/variations.js) et [essais](tests/extensions.cjs) |
 | Modifier les mouvements de bras et le repère | [Chorégraphie](src/web/choreo.js), [éditeur](src/web/positionEditor.js) et [lecteur](src/web/interface.js) |
+| Modifier la prise d’une spirale en Y ou Biellmann | [Gestes des spirales](src/figures/gestes_spirale.py), séparés de ceux des pirouettes |
 | Ajouter un pas | [Animation](src/figures/pas.py), [carres et appuis](outils/appuis_pas.py), [combinaisons](src/web/steps.js) et [contrôles](tests/pas.cjs) |
 | Modifier le schéma et les arrêts du pas | [Guide de lecture](src/web/stepStudy.js) |
 | Modifier les gestes | [Modules Python](src/figures/) |

@@ -14,6 +14,11 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/figures/sauts/ | Un module autonome par famille de sauts. moteur.py contient la mécanique commune, sans réglage de saut |
 | config/sauts/ | Une fiche par saut, avec ses temps et ses retouches de geste |
 | src/engine/membres.py | Géométrie des bras et des jambes, sans données de mouvement |
+| src/engine/socle_pirouette.py | Entrée, appui et sortie communs aux pirouettes |
+| src/engine/postures.py | Construction de la pose debout et des prises de patin à partir des tables de chaque figure |
+| src/engine/carres.py | Appuis, bras et jambes communs aux pas et aux glisses |
+| src/engine/assemblage.py | Raccord de deux poses, intégration d’une rotation et centre de masse |
+| src/figures/gestes_spirale.py | Prises en Y et Biellmann propres aux spirales |
 | config/sauts.json et outils/catalogue.py | Appuis, reprises et liste des sauts de chaque famille |
 | config/pirouettes.json et outils/appuis_pirouettes.py | Tours tenus, vitesses, appuis symétriques et entrée depuis l’arrière |
 | src/web/spins.js | Calcul des rotations et adaptation des contacts au pied choisi |
@@ -37,7 +42,9 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 
 Les 43 mouvements de base et leurs réglages utilisent 20 profils d’entrée et 17 profils de sortie. Le moteur génère donc 340 liaisons, dont huit prolongements courts sur une même carre. Les huit nouveaux profils de pas sont réutilisables en entrée et en sortie. Avant de partager un profil, la compilation compare les positions et les orientations de toutes les articulations dans le repère du patin porteur. Elle contrôle aussi le pied, la carre, le sens et la vitesse. Les anciennes fiches gardent leur identifiant, leurs données et leurs liaisons d’origine.
 
-Les pirouettes [debout](../src/figures/debout.py) (`upright`) et [allongée](../src/figures/camel.py) (`camel`) reprennent les profils d’entrée et de sortie de l’[assise](../src/figures/assise.py) (`sit`) dans la table `profiles` du [catalogue](../config/catalog.json). Chaque module calcule sa posture et sa vitesse de rotation. Un tour tenu dure 0,60 s en position debout et 0,90 s en allongée. Le décompte des trois tours exclut l’entrée et la sortie.
+Les pirouettes [debout](../src/figures/debout.py) (`upright`) et [allongée](../src/figures/camel.py) (`camel`) partagent avec l’[assise](../src/figures/assise.py) (`sit`) les profils d’entrée et de sortie du [socle commun](../src/engine/socle_pirouette.py), déclarés dans la table `profiles` du [catalogue](../config/catalog.json). Chaque module calcule sa posture et sa vitesse de rotation. Un tour tenu dure 0,60 s en position debout et 0,90 s en allongée. Le décompte des trois tours exclut l’entrée et la sortie.
+
+L’assise, la debout et l’allongée se modifient séparément. Une retouche de l’assise change aussi les passages qui y mènent et l’entrée sautée assise. Modifier le socle change toutes les pirouettes. La cambrée, la Biellmann, le Y et le I restent des variations de la debout, dont elles reprennent la pose de départ. Le I prolonge le Y et partage sa table. Le [test d’indépendance](../tests/independance.py) refuse tout autre lien entre deux figures.
 
 Le [test des pirouettes](../tests/pirouettes.py) mesure les tours à partir de l’orientation du bassin et le centrage à partir du contact de la lame. Pour l’allongée, il compare aussi la hauteur du genou droit à celle de la hanche droite et contrôle l’alignement du buste et de la jambe en projection sur la glace.
 
@@ -87,7 +94,7 @@ Les [abréviations du système ISU 2026-2027](https://www.eislauf-union.de/files
 
 ### Entrées sautées
 
-Le [générateur d’envol](../src/figures/envol.py) part de l’appui de l’assise. Il déplace le centre de masse estimé des segments suivant une parabole en vol. La vitesse horizontale reste constante entre les deux contacts. Les durées, la hauteur et le partage des masses sont des paramètres pédagogiques. L’assise se reçoit sur la lame d’appel. L’allongée se reçoit sur l’autre lame et démarre sa rotation sur le deuxième appui. Les deux gestes sont reflétés pour l’autre sens.
+Le [générateur d’envol](../src/figures/envol.py) part de l’appui du socle commun. Il déplace le centre de masse estimé des segments suivant une parabole en vol. La vitesse horizontale reste constante entre les deux contacts. Les durées, la hauteur et le partage des masses sont des paramètres pédagogiques. L’assise se reçoit sur la lame d’appel. L’allongée se reçoit sur l’autre lame et démarre sa rotation sur le deuxième appui. Les deux gestes sont reflétés pour l’autre sens.
 
 Le [montage](../src/web/flying.js) ajoute exactement une entrée avant la première tenue. Il rejoint la cadence demandée sur les 24 derniers centièmes de la stabilisation. La position et la durée du vol restent identiques pour les huit nombres de tours et les trois vitesses. Le profil de liaison suit le pied d’appel, même si le premier appui tenu est différent. Le séparateur de changement de pied reste réservé au transfert entre deux tenues.
 
@@ -121,7 +128,7 @@ Le trois et l’accolade changent de carre sur une seule courbe. Le rocker et le
 
 ### Croisements et appuis alternés
 
-[croises.py](../src/figures/croises.py) réutilise la géométrie des lames, les poses de glisse et le calcul des articulations de [pas.py](../src/figures/pas.py). Les courbes circulaires sont calculées directement à l’instant demandé. Le corps reste articulé sur le squelette commun.
+[croises.py](../src/figures/croises.py) partage avec [pas.py](../src/figures/pas.py) la géométrie des lames, les poses de glisse et le calcul des articulations de [carres.py](../src/engine/carres.py). Les courbes circulaires sont calculées directement à l’instant demandé. Le corps reste articulé sur le squelette commun.
 
 | Mouvement | Départ gauche avant | Mesure contrôlée |
 |---|---|---|
@@ -178,8 +185,8 @@ Les relevés des deux lames restent disponibles dans le fichier de poses. Pour l
 [spirales.py](../src/figures/spirales.py) construit le mouvement dans le repère du patin porteur. Les trois spirales conservent leur carre de l’entrée à la sortie. Le rayon est celui des pas de base. Le lecteur transporte sur la courbe la pose entre 2 et 5 secondes, pendant la durée choisie. Les 12 références sur le pied gauche, leurs miroirs sur le droit et les neuf durées donnent 216 réglages. Aucune nouvelle liaison entre paires de figures n’est nécessaire.
 
 - La Charlotte coordonne la bascule du bassin, l’extension arrière de la jambe libre et le rapprochement des mains vers le tibia. Les doigts gardent une marge au-dessus de la glace.
-- Pour la spirale en Y, un repli latéral précède la montée du genou. La prise de la bottine réutilise [extensions.py](../src/figures/extensions.py). La main arrive à 1,03 s.
-- La Biellmann reprend la montée de [cambree.py](../src/figures/cambree.py). La première main rejoint la lame à 0,99 s et la seconde à 1,57 s. Les mains relâchent la lame dans l’ordre inverse.
+- Pour la spirale en Y, un repli latéral précède la montée du genou. La prise de la bottine a sa propre table dans [gestes_spirale.py](../src/figures/gestes_spirale.py). La main arrive à 1,03 s.
+- La Biellmann a aussi sa propre table, distincte de celle de la pirouette. La première main rejoint la lame à 0,99 s et la seconde à 1,57 s. Les mains relâchent la lame dans l’ordre inverse.
 
 Le [guide international de danse solo de l’ISU, p. 23 et 24](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Fansite/Figure-Skating/2025-2026/Events/Solo-Ice-Dance/Documents/Updated-2025-2026-International-Solo-Ice-Dance-Levels-Final-Version-3-1-PDF-1756289545-8053.pdf#page=23) illustre la Charlotte et les spirales avec prise. Les angles, les durées et les placements des mains sont des choix d’animation pour l’étude du mouvement. Le lecteur ne valide aucun niveau de compétition.
 

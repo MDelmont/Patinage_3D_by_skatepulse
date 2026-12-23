@@ -22,6 +22,19 @@ for path in [*(root/'src').rglob('*.py')]:
         else:continue
         assert not found&FAMILLES,(path.name,found&FAMILLES)
 
+# Entre les autres figures, seuls ces liens sont admis. La cambrée, la Biellmann,
+# le Y et le I sont des variations de la debout. Tout autre partage passe par
+# le moteur, sans tables de geste.
+LIENS={('cambree','debout'),('extensions','debout'),('aeriens','elan_aerien'),('spirales','gestes_spirale')}
+figures={p.stem:p for p in (root/'src/figures').glob('*.py')}
+liens=set()
+for folder in ('figures','engine'):
+    for path in (root/'src'/folder).glob('*.py'):
+        for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
+            names=[node.module or ''] if isinstance(node,ast.ImportFrom) else [a.name for a in node.names] if isinstance(node,ast.Import) else []
+            liens.update((path.stem,n) for n in names if n in figures)
+assert liens<=LIENS,('Dépendance entre figures',liens-LIENS)
+
 def trace(pose,end,start=0):
     n=24
     return [unpack(pose(start+(end-start)*i/n)) for i in range(n+1)]
@@ -73,4 +86,5 @@ for faux in [{'bras':1},{'main_G':{'0.2':[1,2]}},{'main_G':{'0.3':None}},{'bassi
     try:fusionner(gestes,faux)
     except ValueError:pass
     else:raise AssertionError(faux)
+print('OK',len(figures),'modules de figures, liens admis',len(liens))
 print('OK',len(cards),'sauts indépendants,',len(modules),'familles isolées,',len(cards)*(len(reglages)+1),'retouches')

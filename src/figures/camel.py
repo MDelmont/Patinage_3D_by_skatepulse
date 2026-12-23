@@ -1,6 +1,7 @@
 """Pirouette allongée avant sur le pied gauche. Unités en mètres et secondes."""
 from rig import *
-import assise
+import socle_pirouette as socle
+from assemblage import sweep
 from transitions import rotate_pose, mix
 
 PIVOT = 1.86
@@ -10,35 +11,30 @@ PERIOD = .90
 OPEN = HOLD + PERIOD*TURNS
 RISE = 5.99
 CHANGE = 6.50
-SHIFT = assise.CHANGE - CHANGE
+SHIFT = socle.CHANGE - CHANGE
 DURATION = round(8.80-SHIFT,2)
 RATE = 360/PERIOD
 
-# Conserver la courbe de départ et la tangente de sortie de l'assise.
+# Conserver la courbe de départ et la tangente de sortie du socle.
 # Le corps déployé tourne moins vite. Lors du redressement, la réduction
 # du rayon de la jambe libre produit une brève accélération avant le freinage.
-rates = dict(assise.speed)
-entry = assise.yaw(PIVOT)
+rates = dict(socle.speed)
+entry = socle.yaw(PIVOT)
 on_axis = entry + (HOLD-PIVOT)*(rates[PIVOT]+RATE)/2
 after_turns = on_axis + TURNS*360
-exit_angle = assise.yaw(assise.CHANGE)-4*360
+exit_angle = socle.yaw(socle.CHANGE)-4*360
 peak = (2*(exit_angle-after_turns)-RATE*(RISE-OPEN)
-        -rates[assise.CHANGE]*(CHANGE-RISE))/(CHANGE-OPEN)
+        -rates[socle.CHANGE]*(CHANGE-RISE))/(CHANGE-OPEN)
 assert RATE < peak < 600
 
-def sweep(t,a,b,w0,w1):
-    """Intégrale d'une vitesse angulaire dont les deux pentes limites sont nulles."""
-    u=clamp((t-a)/(b-a))
-    return (b-a)*(w0*u+(w1-w0)*u**3*(1-.5*u))
-
 def angle(t):
-    if t<PIVOT:return assise.yaw(t)
+    if t<PIVOT:return socle.yaw(t)
     if t<HOLD:return entry+sweep(t,PIVOT,HOLD,rates[PIVOT],RATE)
     if t<OPEN:return on_axis+(t-HOLD)*RATE
     if t<CHANGE:
         return (after_turns + sweep(t,OPEN,RISE,RATE,peak)
-                + sweep(t,RISE,CHANGE,peak,rates[assise.CHANGE]))
-    return assise.yaw(t+SHIFT)-4*360
+                + sweep(t,RISE,CHANGE,peak,rates[socle.CHANGE]))
+    return socle.yaw(t+SHIFT)-4*360
 
 def arms(d,t):
     """L'épaule gauche mène la courbe, la droite s'ouvre en arrière."""
@@ -73,8 +69,8 @@ def extension(t,source):
     def K(*keys):return series(t,*keys)
     # La lame passe du dehors avant gauche au petit cercle arrière intérieur.
     # Seul le contact est partagé. La jambe droite reste derrière le corps.
-    ankle,blade=assise.point(source)
-    ankle+=rot(z=-assise.yaw(source))@assise.gl(source)
+    ankle,blade=socle.point(source)
+    ankle+=rot(z=-socle.yaw(source))@socle.gl(source)
     shin,thigh,sway=K(
         (.80,21,26,.17),(1.30,27,34,.205),(1.58,31,40,.16),
         (1.80,24,30,.109),(2.07,15,19,.082),(2.35,8,7,.077),
@@ -126,12 +122,12 @@ def extension(t,source):
     return d
 
 def reference(t):
-    return rotate_pose(assise.pose(t),-assise.yaw(t),O)
+    return rotate_pose(socle.pose(t),-socle.yaw(t),O)
 
 def pose(t):
     t=min(DURATION,max(0.,t))
-    if t<=.80:return assise.pose(t)
-    if t>=7.06:return assise.pose(t+SHIFT)
+    if t<=.80:return socle.pose(t)
+    if t>=7.06:return socle.pose(t+SHIFT)
     source=t if t<OPEN else t+SHIFT
     # Les fondus des jambes se font uniquement avant l'ouverture du bassin
     # ou après sa fermeture. La rotation commune est appliquée une seule fois.

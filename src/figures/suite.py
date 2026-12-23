@@ -1,8 +1,7 @@
 """Retournements réglables sur les profils de pas, indépendants de trois et tw."""
 from functools import lru_cache
 from rig import *
-from pas import RATE, SPEED, support, body, free_leg, limb, envelope
-from croises import arc, height, mix, pose_legs
+from carres import *
 from transitions import side
 
 LENGTH={'threeEdge':4.,'twEdge':4.}

@@ -5,7 +5,7 @@ from rig import *
 from transitions import Anchor, rotate_pose, mix
 from positions import local, rotation, between, frame
 from contacts import sample
-import assise
+import socle_pirouette as socle
 
 REFLECT=M.Diagonal(V((-1,1,1,1)))
 SWAP={k:k[:-1]+('G' if k.endswith('.D') else 'D') if k.endswith(('.G','.D')) else k for k in NAMES}
@@ -95,10 +95,10 @@ def release():
     t0=7.33
     start=gate(GATE)
     speed=260.
-    end_rate=(assise.yaw(t0+.005)-assise.yaw(t0-.005))*100
+    end_rate=(socle.yaw(t0+.005)-socle.yaw(t0-.005))*100
     def yaw(f):return n*.01*(f*speed+(end_rate-speed)*f**3*(1-.5*f))
-    ang=yaw(1)-assise.yaw(t0)
-    def gliding(t):return rotate_pose(assise.pose(t),ang,O)
+    ang=yaw(1)-socle.yaw(t0)
+    def gliding(t):return rotate_pose(socle.pose(t),ang,O)
     base=gliding(t0)
     anchor=base['Patin.D'].translation
     dest=rotate_pose(base,-yaw(1),O)

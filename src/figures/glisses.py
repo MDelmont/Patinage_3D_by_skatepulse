@@ -1,12 +1,8 @@
 """Glisses sur deux pieds. Repère centré sur le centre des arcs de lame."""
 from rig import *
-from pas import SPEED, RATE, body, support, free_leg
-from croises import height, mix, pose_legs
+from carres import *
 from transitions import side
 
-HOLD=3.
-DURATION=4.+HOLD
-RADIUS=SPEED/radians(RATE)
 
 def stretch(hip,foot,flex):
     dx=hip.x-foot.x

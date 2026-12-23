@@ -6,81 +6,52 @@ from rig import *
 from transitions import rotate_pose
 from positions import between
 from footwork import back
-from envol import connect
-import debout,assise
-from camel import sweep
+from assemblage import connect, sweep
+from postures import prise_dorsale
+import debout
+import socle_pirouette as socle
 
 # Repères en centièmes. Le mouvement est lu à l'envers lors de l'ouverture.
 ARCH=132
-LIFT=168
-CATCH=65
-TWO=119
-def hand_on_blade(boot,s):
-    # Le talon est côté +Y du patin. La paume se pose sur le flanc de la
-    # lame, le pouce vers le patin. Les deux mains se décalent le long du fer.
-    grip=boot@V((s*.002,.026 if s>0 else -.031,-.135))
-    axis=boot.to_3x3()
-    direction=axis@V((0,-.55,-.835))
-    hand=down(direction,axis@X*s,'Y')
-    return grip-hand@V((0,-.017,-.080)),hand
+BIELLMANN = {
+    # Repères en centièmes de seconde.
+    'prise': 65, 'deux_mains': 119, 'fin': 168,
+    # temps, avant, côté, torsion, tête, avancée du bassin, inclinaison
+    'buste': (
+        (0,-48,-6,-8,-33,-0.105,4),
+        (43,-43,-8,-10,-31,-0.093,5),
+        (65,-39,-9,-11,-24,-0.078,7),
+        (97,-25,-6,-5,-12,-0.048,10),
+        (119,-11,-3,-1,0,-0.024,14),
+        (168,4,0,0,-7,0.006,19),
+    ),
+    # temps, cuisse, tibia, ouverture, pointe
+    'jambe': (
+        (0,46,99,31,26),
+        (40,58,120,21,24),
+        (65,73,137,15,21),
+        (97,96,164,9,21),
+        (119,116,179,4,23),
+        (168,147,185,0,28),
+    ),
+    # temps, x, y, z avant la prise
+    'main_G': (
+        (0,0.388,0.133,0.3),
+        (50,0.46,0.106,0.181),
+        (79,0.372,0.253,0.251),
+        (104,0.168,0.346,0.314),
+        (119,0.082,0.33,0.32),
+    ),
+    # temps, x, y, z avant la prise
+    'main_D': (
+        (0,-0.446,0.196,0.025),
+        (37,-0.31,0.282,-0.141),
+        (65,-0.1,0.306,-0.142),
+    ),
+}
+LIFT,CATCH,TWO=(BIELLMANN[k] for k in ('fin','prise','deux_mains'))
 
-def arch(i):
-    def K(*keys):return series(i,*keys)
-    # Extension arrière du buste et de la nuque. Avancer le bassin puis le
-    # ramener au-dessus de la lame lorsque les mains élèvent le patin.
-    pitch,lean,wind,neck,y,roll=K(
-        (0,-48,-6,-8,-33,-.105,4),(43,-43,-8,-10,-31,-.093,5),
-        (65,-39,-9,-11,-24,-.078,7),(97,-25,-6,-5,-12,-.048,10),
-        (119,-11,-3,-1,0,-.024,14),(LIFT,4,0,0,-7,.006,19))
-    ankle,r=assise.point(3.40)
-    ankle+=X*.041
-    hips=rot(13*sm(72,LIFT,i),roll)
-    chest=rot(pitch,lean,wind)
-    half=hips@X*H
-    root=V((.042-.008*sm(0,LIFT,i),y,0))
-    hip=root+half
-    bend=9-3*sm(0,LIFT,i)
-    span2=TH**2+SH**2+2*TH*SH*cos(radians(bend))
-    root.z=ankle.z+sqrt(span2-(hip.x-ankle.x)**2-(hip.y-ankle.y)**2)-half.z
-    hip=root+half
-    knee=ik(hip,ankle,V((.04,-1,0)),TH,SH)
-    a=down(knee-hip,X)
-    b=down(ankle-knee,X)
-    # Le genou se déplie à mesure que le patin monte, sans allonger les os.
-    thigh,shin,spread,tip=K(
-        (0,46,99,31,26),(40,58,120,21,24),(CATCH,73,137,15,21),
-        (97,96,164,9,21),(TWO,116,179,4,23),(LIFT,147,185,0,28))
-    f=rot(thigh,0,spread)
-    g=rot(shin,0,spread)
-    free=root-half
-    joint=free-f@Z*TH
-    boot=tr(joint-g@Z*SH,g@rot(tip))
-    d={'Bassin':tr(root,hips),'Buste':tr(root+chest@Z*.227,chest),
-       'Tête':tr(root+chest@V((0,-.013,.558)),chest@rot(neck,0,-wind*.6)),
-       'Cuisse.G':tr(hip,a),'Jambe.G':tr(knee,b),'Genou.G':tr(knee,between(a,b,.5)),
-       'Patin.G':tr(ankle,r),'Cuisse.D':tr(free,f),'Jambe.D':tr(joint,g),
-       'Genou.D':tr(joint,between(f,g,.5)),'Patin.D':boot}
-    for s,k in ((1,'.G'),(-1,'.D')):
-        shoulder=root+chest@V((s*SW,0,SZ))
-        target,grip=hand_on_blade(boot,s)
-        if s>0:
-            reach=V(K((0,.388,.133,.30),(50,.46,.106,.181),
-                      (79,.372,.253,.251),(104,.168,.346,.314),(119,.082,.33,.32)))
-            weight=sm(76,TWO,i)
-        else:
-            reach=V(K((0,-.446,.196,.025),(37,-.31,.282,-.141),(65,-.10,.306,-.142)))
-            weight=sm(24,CATCH,i)
-        if weight>=1:assert (target-shoulder).length<UA+FA,(i,k,(target-shoulder).length)
-        wrist=(shoulder+reach).lerp(target,weight)
-        pole=V((s*.90,.44-.74*weight,-.63+1.23*weight))
-        elbow=ik(shoulder,wrist,pole,UA,FA)
-        u=down(elbow-shoulder,V((0,-1,.19)),'Y')
-        v=down(wrist-elbow,V((s*.48,-.42,.97)),'Y')
-        palm=down((wrist-elbow).normalized()+reach.normalized(),V((0,-1,.31)),'Y')
-        d['Bras'+k]=tr(shoulder,u)
-        d['Avant-bras'+k]=tr(elbow,v)
-        d['Main'+k]=tr(wrist,between(palm,grip,weight))
-    return d
+def arch(i):return prise_dorsale(BIELLMANN,i,socle.point(3.40))
 
 @lru_cache(None)
 def sweep_back(i):

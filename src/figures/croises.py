@@ -4,52 +4,9 @@ On place les lames avant de résoudre les genoux. Une pose de bord est
 identique à celle du module pas pour permettre le raccord sur la carre.
 """
 from rig import *
-from pas import RATE, SPEED, support, body, free_leg, limb, envelope
+from carres import *
 
 LENGTH={'cross':3.84,'roll':3.60,'toesteps':4.10}
-
-def arc(t,f,e):
-    radius=e*SPEED/radians(RATE)
-    h=f*e*RATE*t
-    a=radians(h)
-    return V((radius*(1-cos(a)),-radius*sin(a),0)),h
-
-def timed(u,slow,duration):
-    # Intégrale d'une vitesse qui retrouve SPEED aux extrémités.
-    x=clamp(abs(u)/duration)
-    return u-(1-slow/SPEED)*copysign(duration*(x-x**3+.5*x**4),u)
-
-def blade(p,h,roll=0,pitch=0,rise=0):
-    a,r=support(pitch,roll,-.195 if pitch>=40 else -.012)
-    B=rot(z=h)
-    return p+B@a+Z*rise,B@r,B
-
-def mix(A,B,v,lift=0):
-    a,r,k=A
-    b,q,j=B
-    if v>=1 and not lift:return B
-    if v<=0 and not lift:return A
-    R=r.to_quaternion().slerp(q.to_quaternion(),v).to_matrix()
-    ankle=a.lerp(b,v)
-    ankle.z=floor(R)+blend(a.z-floor(r),b.z-floor(q),v)+lift
-    return ankle,R,k.to_quaternion().slerp(j.to_quaternion(),v).to_matrix()
-
-def height(e):
-    a,_=support(0,9*e,-.012)
-    delta=V((e*.083+H,.044,0))-a
-    return a.z+sqrt(TH*TH+SH*SH+2*TH*SH*cos(radians(36))-delta.x**2-delta.y**2)
-
-def pose_legs(d,root,hips,feet):
-    axis=rot(z=hips)@X
-    for s,(end,R,Q) in zip((1,-1),feet):
-        hip=root+axis*(s*H)
-        knee=ik(hip,end,Q@(-Y),TH,SH)
-        limb(d,s,hip,knee,end,R,Q@X)
-    return d
-
-def trailing(root,h,s):
-    B=rot(z=h)
-    return free_leg(root+B@X*(s*H),s,B,32,12,10,19)
 
 def crossover(t,f):
     # Deux poussées dans le même lobe. Le patin qui croise passe

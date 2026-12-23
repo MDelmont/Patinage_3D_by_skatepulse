@@ -1,20 +1,12 @@
 """Spirales sur une carre continue. Un seul patin porteur pour toute la figure."""
 from functools import lru_cache
 from rig import *
-from pas import RATE, body, support, free_leg
-from croises import height, pose_legs
-from glisses import DURATION, RADIUS
+from carres import *
 from positions import between
-from envol import connect
-import extensions, cambree
+from assemblage import connect
+from gestes_spirale import BIELLMANN, Y_LATERAL, biellmann, y_lateral
 
 EDGES=('LFO','LFI','LBO','LBI')
-
-def normal(e,sig):
-    root=V((.083*e,.044,height(e)))
-    foot,r=support(0,9*e,-.012)
-    d=body(root,0,-13*sig,11,6*e,17*sig,.12*sig,.486,0)
-    return pose_legs(d,root,0,[(foot,r,rot()),free_leg(root-X*H,-1,rot(),32,12,10,19)])
 
 def folded(base):
     # Replier la jambe sur le côté avant de passer le genou en avant.
@@ -63,15 +55,14 @@ def charlotte(u):
 
 @lru_cache(maxsize=720)
 def gesture(kind,u):
-    # Les prises viennent des articulations de la pirouette, avant
-    # toute rotation. Le poignet et la chaussure changent de repère ensemble.
+    # Les prises sont construites avant le placement sur la carre. Le poignet et la chaussure changent de repère ensemble.
     if kind=='charlotte':return charlotte(u)
     if kind=='yspiral':
-        i,=series(u,(.18,30),(.72,69),(1.03,extensions.FIRST),(2,extensions.RAISE))
-        return extensions.extension(i)
+        i,=series(u,(.18,30),(.72,69),(1.03,Y_LATERAL['prise']),(2,Y_LATERAL['montee']))
+        return y_lateral(i)
     assert kind=='bspiral'
-    i,=series(u,(.11,0),(.47,19),(.99,cambree.CATCH),(1.57,cambree.TWO),(2,cambree.LIFT))
-    return cambree.arch(i)
+    i,=series(u,(.11,0),(.47,19),(.99,BIELLMANN['prise']),(1.57,BIELLMANN['deux_mains']),(2,BIELLMANN['fin']))
+    return biellmann(i)
 
 def pose(t,kind,entry='LFO'):
     assert entry in EDGES

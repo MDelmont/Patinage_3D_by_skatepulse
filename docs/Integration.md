@@ -28,6 +28,10 @@ Pour les trois positions de base et leurs variations, [pirouettes.json](../confi
 
 En modifiant un geste, vérifier que les deux bornes de la tenue diffèrent d’un nombre entier de tours. Inspecter le profil, la vue de dessus et les contacts dans les deux sens. La commande `node tests/enchainements.cjs` exécute aussi les [contrôles des réglages](../tests/reglages.cjs) sur toutes les combinaisons prévues. Après modification des profils ou des options dans la configuration, reconstruire avec Blender en mode `motion-only`.
 
+## Modifier une position de pirouette
+
+Les tables de l’[assise](../src/figures/assise.py), de la [debout](../src/figures/debout.py) et de l’[allongée](../src/figures/camel.py) sont séparées. Dans `CENTRE`, les temps de l’assise vont de 2,48 à 6,49 s. L’entrée et la sortie se règlent dans le [socle commun](../src/engine/socle_pirouette.py), pour toutes les pirouettes à la fois. Reconstruire les mouvements, puis lancer `node tests/tout.cjs`. Certains essais fixent aussi la forme d’une position. La jambe du Y doit par exemple rester entre 42 et 56° au-dessus de l’horizontale.
+
 ## Tester les changements de position
 
 Dans [pirouettes.json](../config/pirouettes.json), chaque entrée de `positions` fournit son nom et sa contribution à la durée du passage en centièmes de seconde. La transition allongée vers assise dure ainsi 64 + 55 centièmes. Le [générateur des poses](../src/engine/positions.py) utilise les deux extrémités réelles des tenues. Relancer la construction des mouvements après modification des fiches ou des gestes.
@@ -57,7 +61,7 @@ Avec **Ouvrir**, sélectionner [les deux entrées](../programmes/Pirouettes%20sa
 ## Tester le Y, le I et les bras
 
 1. Ouvrir [Du Y au I](../programmes/Du%20Y%20au%20I.json). En vue Suivi, cliquer sur **Prise** puis **2 mains**. À 0,25×, suivre la première main entre 7,16 et 8,28 s. Elle accompagne le patin. Passer sur le pied droit, inverser les positions et vérifier que le patin reste en main au retour.
-2. Pour une nouvelle prise, donner au générateur le repère réel de la matière saisie. Dans [extensions.py](../src/figures/extensions.py), `cuff` suit le tibia au-dessus de la cheville. Les [essais numériques](../tests/extensions.cjs) comparent cette cible à la paume après les transformations du lecteur. Une mesure sur ces points ne détecte pas toutes les intersections possibles entre les doigts et la chaussure. Vérifier également les deux modèles à l’écran.
+2. Pour une nouvelle prise, donner au générateur le repère réel de la matière saisie. Dans [postures.py](../src/engine/postures.py), `cuff` suit le tibia au-dessus de la cheville. Les [essais numériques](../tests/extensions.cjs) comparent cette cible à la paume après les transformations du lecteur. Une mesure sur ces points ne détecte pas toutes les intersections possibles entre les doigts et la chaussure. Vérifier également les deux modèles à l’écran.
 3. Pour ajouter un geste, modifier [choreo.js](../src/web/choreo.js) et les contrôles correspondants dans [verifier.py](../tests/verifier.py). Respecter les mains occupées et préserver la longueur de chaque bras. Les gestes commencent et se terminent sans décalage. Contrôler les deux côtés, les tours rapides et les tenues sur un seul tour.
 4. Charger [la pirouette chorégraphique](../programmes/Pirouette%20chor%C3%A9graphique.json). Placer le temps fort au troisième tour de la dernière position. Réduire cette tenue à deux tours puis la passer à 120 %. Le repère doit revenir au deuxième tour, à 13,98 s. Enregistrer et rouvrir le fichier. Ajouter un saut devant la pirouette et vérifier que le losange suit le déplacement dans le programme.
 

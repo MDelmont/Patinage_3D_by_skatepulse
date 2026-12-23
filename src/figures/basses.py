@@ -1,8 +1,6 @@
 """Glisses basses. Appuis exprimés en mètres dans le repère du cercle."""
 from rig import *
-from pas import RATE, body, support, free_leg
-from croises import height, mix, pose_legs
-from glisses import DURATION, RADIUS
+from carres import *
 
 # Le flanc de la chaussure et le tissu au genou ont leur propre épaisseur.
 FLANK=.0518

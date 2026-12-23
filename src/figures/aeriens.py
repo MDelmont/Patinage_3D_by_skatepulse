@@ -1,12 +1,10 @@
 """Sauts chorégraphiques sur les profils de pas. Temps en secondes, unités SI."""
 from functools import lru_cache
 from rig import *
+from carres import *
 from transitions import rotate_pose, side
-from pas import body, support, SPEED
-from croises import arc, pose_legs
-from envol import connect, mass_center, GRAVITY
+from assemblage import GRAVITY, connect, mass_center
 from positions import between
-from spirales import normal
 import elan_aerien
 
 OFF=1.84
