@@ -83,7 +83,7 @@ Pour ajouter un mélange : une ligne dans `iris.js`. Un nouveau motif demande au
 
 ![Douze personnages tirés au hasard](images/visages-hasard.jpg)
 
-En bas de l'éditeur : **Tout**, **Visage**, **Couleurs**, **Âge et peau** ou **Cheveux et barbe**. **Précédent** revient en arrière. Forme, couleurs, coiffure, implantation, barbe et âge sont tirés séparément. Tout est dans `src/web/hasard.js`.
+En bas de l'éditeur : **Tout**, **Visage**, **Couleurs**, **Âge et peau**, **Cheveux et barbe** ou **Tenue**. **Précédent** revient en arrière. Forme, couleurs, coiffure, implantation, barbe et âge sont tirés séparément. Tout est dans `src/web/hasard.js`.
 
 ### Coiffures, barbes et sourcils
 
@@ -211,6 +211,39 @@ Les cheveux ont un poids, de l'élan, et glissent sur la tête, le dos et les br
 - **Changer le comportement** : la ligne `PHYSIQUE` en haut de `physique.js` (poids, air, frottement, tenue, forme). Puis `outils/pack.py`.
 - **Retour en arrière** : un repère est gardé toutes les demi-secondes. Un passage déjà vu se rejoue à l'identique.
 - **Méthode** : celle de TressFX (AMD), réécrite ici. Aucun code extérieur n'est copié.
+
+### Tenues
+
+![Douze tenues de départ](images/tenues.jpg)
+![Une tenue ample en mouvement sur la glace](images/tenues-glace.jpg)
+
+Onglet **Tenue**. Sept parties se combinent librement : haut, manches, bas, jupe, voiles, ceinture, gants. Aucune n'est réservée à un genre.
+
+- **Départ** : 18 tenues entières et 58 kits par partie, ou le générateur.
+- **Coupe** : formes ajustées (peintes sur la peau) ou amples (vrai tissu), avec longueur, ampleur et, selon la forme, un seul côté.
+- **Couleurs** : trois couleurs, quatre dégradés, douze motifs, sept matières, galon.
+- **Strass** : sept placements, couleur, quantité et grosseur. Au plus 3 200 pierres sur la peau.
+- **Mes tenues** : enregistrer, exporter, ouvrir un fichier.
+
+#### Générateur
+
+![Seize tenues générées : vaporeux, puis surprise](images/tenues-generateur.jpg)
+
+Dans **Tout**, il propose huit tenues à la fois selon l'ambiance, la coupe et la quantité de strass. **Garder** conserve les couleurs ou certaines parties. **Tirage précédent** revient en arrière. Dans chaque partie, **Au hasard** ne réinvente que celle-ci.
+
+Tout est dans `src/web/generateur.js` : `GOUTS_TENUE` règle les tissus, motifs et chances de chaque ambiance, `paletteTenue` les couleurs. L'écharpe n'est jamais tirée, car elle traverse le corps dans les rotations rapides.
+
+Sans tenue choisie, le personnage garde celle de son modèle (Lagon ou Grenat).
+
+| À modifier | Où |
+|---|---|
+| Formes, matières, motifs | `src/web/tenue.js` (`FORMES_TENUE`, `MATIERES_TENUE`, `MOTIFS_TENUE`) |
+| Tenues, kits, prix | `src/web/tenues.js` |
+| Dessin des matières et motifs | `src/web/corpsRendu.js` (`habit`, `dessin`) |
+| Boutons de l'onglet | `src/web/atelierTenue.js` |
+
+- **Contrôles** : `tests/tenue.cjs` (formes, kits, sauvegardes) et `tests/tissu.cjs` (chaque pièce ample dans quatorze figures, sur cinq corps en alternance).
+- **Limites** : les tissus ne se cognent pas entre eux. L'écharpe et le volant d'épaule peuvent entrer dans le corps dans les rotations rapides (jusqu'à 16 % et 8 % de leurs points). Les prix sont affichés, sans achat réel pour l'instant.
 
 ### Jupe en tissu
 

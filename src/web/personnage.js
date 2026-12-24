@@ -62,10 +62,10 @@ async function habiller(p){
   const jeton=++assemblage,base=modeleBrut,cle=JSON.stringify(p.couleurs);
   const ids=mechesDe(p);if(ids.some(id=>!mechesPretes[id])){await preparerMeches(ids);if(jeton!==assemblage||base!==modeleBrut)return}
   // Un curseur du visage ne touche pas au corps : inutile de le réassembler.
-  if(corps&&corps.base===base&&corps.cle===cle&&actor.geometry===corps.g){formerCorps(corps.g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);changed=dirty=true;if(apercu)apercu.sale=true;return}
+  if(corps&&corps.base===base&&corps.cle===cle&&actor.geometry===corps.g){formerCorps(corps.g,corps.source,p.corps,p.tenue);reglerGabarit(p.corps);habillerVisage(p);changed=dirty=true;if(apercu)apercu.sale=true;return}
   const r=assembler(brut(base),[],{couleurs:p.couleurs},osTete),old=actor.geometry;
   const g=geometrie(r.array,r.index);g.userData.zones=base.userData.zones;g.setIndex(new T.BufferAttribute(Uint32Array.from(horsCorps(base,sansTete(g))),1));
-  corps={base,cle,g,source:r.array.slice()};formerCorps(g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);actor.geometry=mirror.geometry=g;if(apercu)apercu.forme.geometry=g;if(old!==modeleBrut)old.dispose();
+  corps={base,cle,g,source:r.array.slice()};formerCorps(g,corps.source,p.corps,p.tenue);reglerGabarit(p.corps);habillerVisage(p);actor.geometry=mirror.geometry=g;if(apercu)apercu.forme.geometry=g;if(old!==modeleBrut)old.dispose();
   parure.porter(p,voitForme());changed=dirty=true;if(apercu)apercu.sale=true;return;
  }
  // Un réglage plus récent annule un assemblage encore en attente de ses pièces.
@@ -76,7 +76,7 @@ async function habiller(p){
  // Le maillage d'origine n'est jamais touché : il sert de départ à chaque réglage.
  const r=assembler(brut(base),ids.map(id=>piecesChargees[id]),p,osTete),next=geometrie(r.array,Uint32Array.from(horsCorps(base,r.index)));
  couleursVisage.peau.value.set(...(p.couleurs.peau?lineaire(p.couleurs.peau):teinte(brut(base),'peau')));
- corps={base,cle:'',g:next,source:r.array.slice()};formerCorps(next,corps.source,p.corps);reglerGabarit(p.corps);
+ corps={base,cle:'',g:next,source:r.array.slice()};formerCorps(next,corps.source,p.corps,p.tenue);reglerGabarit(p.corps);
  const old=actor.geometry;
  actor.geometry=mirror.geometry=next;if(apercu)apercu.forme.geometry=next;
  if(old!==modeleBrut&&old!==next)old.dispose();
@@ -364,9 +364,9 @@ function panneauPieces(){
  }
  boite.append(element('section',{},element('h3',{textContent:'Détails'}),details));
 }
-function toutAfficher(){panneauForme();panneauCouleurs();panneauPieces();panneauBarbe();panneauPeau();panneauFard();panneauAccessoires();panneauCorps();panneauListe()}
+function toutAfficher(){panneauForme();panneauCouleurs();panneauPieces();panneauBarbe();panneauPeau();panneauFard();panneauAccessoires();panneauTenue();panneauCorps();panneauListe()}
 const oublierBases=()=>{for(const k in traitsParBase)delete traitsParBase[k]};
-function adopter(p){oublierBases();perso=p;noterFard();toutAfficher();rafraichir()}
+function adopter(p){oublierBases();perso=p;noterFard();noterTenue();toutAfficher();rafraichir()}
 
 
 // Personnages gardés dans ce navigateur, ou échangés par fichier.
@@ -390,14 +390,14 @@ function initPersonnage(){
  const onglet=id=>{
   document.querySelectorAll('[data-tete]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tete===id));
   document.querySelectorAll('#tetePanneaux>div').forEach(d=>d.hidden=d.id!==id);
-  $('teteSeule').hidden=id!=='teteForme'||!estReel(perso);if(apercu&&id!=='teteFard')apercu.point=id==='teteCorpsReglages'?[0,0,-.03,6.3]:null;cadrerEntier(id==='teteCorpsReglages');if(apercu)apercu.zoom=1;rafraichir();
+  $('teteSeule').hidden=id!=='teteForme'||!estReel(perso);if(apercu&&id!=='teteFard')apercu.point=id==='teteCorpsReglages'?[0,0,-.03,6.3]:null;cadrerEntier(id==='teteCorpsReglages');if(apercu)apercu.zoom=1;if(id==='teteTenue')allerTenue(partieTenue);rafraichir();
  };
  document.querySelectorAll('[data-tete]').forEach(b=>b.onclick=()=>onglet(b.dataset.tete));
  $('teteSeule').onclick=()=>montrerForme(!formeSeule);
  document.querySelectorAll('[data-angle]').forEach(b=>b.onclick=()=>regarder(+b.dataset.angle));
  $('perso').onclick=()=>{
   play(false);if(!apercu)creerApercu();
-  oublierBases();avantEdition=JSON.stringify(perso);toutAfficher();ouvrirFard();onglet('teteForme');boite.showModal();
+  oublierBases();avantEdition=JSON.stringify(perso);toutAfficher();ouvrirFard();ouvrirTenue();onglet('teteForme');boite.showModal();
   apercu.ouvert=apercu.sale=true;apercu.dessiner();montrerForme(true);
  };
  const fermer=garder=>{

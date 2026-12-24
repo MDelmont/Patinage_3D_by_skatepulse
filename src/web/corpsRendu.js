@@ -7,6 +7,11 @@ const geometriePeau=(()=>{
  g.setAttribute('os',new T.BufferAttribute(Float32Array.from(corpsReel.os4),4));g.setAttribute('poids',new T.BufferAttribute(corpsReel.poids4,4));g.setAttribute('qui',new T.BufferAttribute(corpsReel.qui,2));g.setIndex(new T.BufferAttribute(corpsReel.tris,1));return g;
 })();
 const tenueU={tenueC:{value:null},tenueM:{value:null}},tenues=new Map();let geometrieOrne=new T.BufferGeometry(),tenuePortee=null,corpsCourant=null;
+// Tenue composée (tenue.js) : distances au bord sur la peau, strass posés, nombres pour le rendu. neuf : 0 tenue du modèle, 1 tenue composée.
+const bordsA=new T.BufferAttribute(new Float32Array(3*corpsReel.total),3),bordsB=new T.BufferAttribute(new Float32Array(3*corpsReel.total),3);geometriePeau.setAttribute('bordA',bordsA);geometriePeau.setAttribute('bordB',bordsB);
+const tableau=(n,V)=>({value:Array.from({length:n},()=>new V())}),composeeU={neuf:{value:0},tA:tableau(8,V),tB:tableau(8,V),tC:tableau(8,V),tG:tableau(8,V),tM:tableau(8,T.Vector4),tS:tableau(8,T.Vector4),tH:tableau(8,T.Vector2)};
+let tenueVoulue=null,tenueCle='',coupeCle='',strassPoses=null,pierres=null;
+const mettreTenue=t=>{tenueVoulue=t||null};
 const texteCorps=(d,l,h)=>{const t=new T.DataTexture(d,l,h,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 function tenueDe(modele){
  if(!tenues.has(modele)){
@@ -20,13 +25,30 @@ function tenueDe(modele){
 const horsCorps=(modele,index)=>{const {classe}=tenueDe(modele).tri,r=[];for(let i=0;i<index.length;i+=3)if(!classe[index[i]]&&!classe[index[i+1]]&&!classe[index[i+2]])r.push(index[i],index[i+1],index[i+2]);return r};
 let corpsFormes='';
 function porterCorps(modele,corps){
- const cle=JSON.stringify(corps||null),t=tenueDe(modele),change=cle!==corpsFormes;
- if(change||!corpsCourant){corpsFormes=cle;corpsCourant=formeReelle(corpsReel,corps);fil.position.array.set(corpsCourant.position);fil.normal.array.set(corpsCourant.normale);fil.position.needsUpdate=fil.normal.needsUpdate=true}
- if(change||t!==tenuePortee){tenuePortee=t;const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;for(const c of corpsPoses)c.vetir();jupeVivante.porter(t.jupe,corpsCourant)}
+ const cle=JSON.stringify(corps||null),t=tenueDe(modele),change=cle!==corpsFormes||!corpsCourant,compo=tenueVoulue?JSON.stringify(tenueVoulue.pieces):'',autre=compo!==tenueCle;
+ if(change){corpsFormes=cle;corpsCourant=formeReelle(corpsReel,corps);fil.position.array.set(corpsCourant.position);fil.normal.array.set(corpsCourant.normale);fil.position.needsUpdate=fil.normal.needsUpdate=true}
+ if(!change&&!autre&&t===tenuePortee)return;tenuePortee=t;tenueCle=compo;composeeU.neuf.value=tenueVoulue?1:0;
+ if(tenueVoulue)composer(tenueVoulue,change,cle);
+ else{coupeCle='';const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;jupeVivante.porter(t.jupe?[JUPE_MODELE]:[],corpsCourant,cle)}
+ for(const c of corpsPoses)c.vetir();
+}
+const JUPE_MODELE={k:-1,cle:'modele',coudre:c=>{const a=coudreJupe(JUPES.petales,c);return {couper:q=>({...a.couper(q),long:JUPES.petales.longueur}),tisser:a.tisser}}};
+// Changer une couleur ne recoupe rien : seules les formes et les strass demandent un nouveau calcul.
+function composer(t,change,cleCorps){
+ const q=nombresTenue(t);q.A.forEach((_,k)=>{for(const [u,l] of [['tA',q.A],['tB',q.B],['tC',q.C],['tG',q.G],['tM',q.M],['tS',q.S],['tH',q.H]])composeeU[u].value[k].set(...l[k])});
+ const coupe=JSON.stringify(Object.entries(t.pieces).map(([k,p])=>[k,p.forme,p.cote,p.longueur,p.ampleur,p.illusion,p.strass&&[p.strass.motif,p.strass.densite,p.strass.taille]]));
+ if(coupe!==coupeCle){
+  coupeCle=coupe;const B=bordsTenue(corpsReel,t);for(let v=0;v<corpsReel.total;v++)for(let e=0;e<3;e++){bordsA.array[3*v+e]=B[PEINTES*v+e];bordsB.array[3*v+e]=B[PEINTES*v+3+e]}bordsA.needsUpdate=bordsB.needsUpdate=true;
+  strassPoses=taillerStrass(corpsReel,t,B);const m=strassPoses.m;pierres?.dispose();pierres=new T.BufferGeometry();
+  for(const [k,v,n] of [['position',new Float32Array(3*m),3],['normal',new Float32Array(3*m),3],['tint',new Float32Array(3*m),3],['finish',new Float32Array(3*m).fill(-1),3],['os',Float32Array.from(strassPoses.os),4],['poids',strassPoses.poids,4]])pierres.setAttribute(k,new T.BufferAttribute(v,n));change=true;
+ }
+ const a=pierres.attributes;if(change&&strassPoses.n){strassPoses.placer(corpsCourant,a.position.array,a.normal.array);a.position.needsUpdate=a.normal.needsUpdate=true}
+ for(let i=0;i<strassPoses.m;i++)a.tint.array.set(q.G[strassPoses.qui[Math.floor(i/18)]],3*i);a.tint.needsUpdate=true;geometrieOrne=pierres;
+ jupeVivante.porter(tissusTenue(t),corpsCourant,cleCorps);
 }
 const corpsV=`
 #ifndef ORNE
-attribute vec3 repos;attribute vec2 qui;varying vec3 r;varying vec2 q2;varying vec3 nr;
+attribute vec3 repos,bordA,bordB;attribute vec2 qui;varying vec3 r,bA,bB;varying vec2 q2;varying vec3 nr;
 #else
 attribute vec3 tint,finish;varying vec3 tc,tf;
 #endif
@@ -53,7 +75,7 @@ void main(){
  p=mix(p,droit,.45);
  m=normalize(m/e);n=m+2.*cross(A.xyz,cross(A.xyz,m)+A.w*m);
  #ifndef ORNE
- r=repos;q2=qui;nr=normal;
+ r=repos;q2=qui;nr=normal;bA=bordA;bB=bordB;
  #else
  tc=tint;tf=finish;
  #endif
@@ -67,19 +89,70 @@ void main(){
 const corpsF=eclairage+`
 uniform sampler2D grain,tenueC,tenueM;uniform vec3 peau;uniform float argile;varying vec3 p,n;
 #ifndef ORNE
-varying vec3 r;varying vec2 q2;varying vec3 nr;
+varying vec3 r,bA,bB;varying vec2 q2;varying vec3 nr;
 #else
 varying vec3 tc,tf;
 #endif
+uniform int neuf;uniform vec3 tA[8],tB[8],tC[8],tG[8];uniform vec4 tM[8],tS[8];uniform vec2 tH[8];
 // La peau suit le visage, qui écrit film() tel quel ; le tissu suit les patins, convertis pour l'écran.
 vec3 ecran(vec3 x){x=film(x);return mix(12.92*x,1.055*pow(max(x,1e-5),vec3(1./2.4))-.055,step(.0031308,x));}
 // Tissu : mêmes lumières que les patins et les autres pièces du modèle.
 vec3 tissu(vec3 c,vec3 f,vec3 N,vec3 V,float g){
  vec3 K1=normalize(vec3(.48,-.62,.76)),F1=normalize(vec3(-.84,-.43,.46)),B1=normalize(vec3(-.51,.66,.31));float nk=max(0.,dot(N,K1)),nf=max(0.,dot(N,F1)),nb=max(0.,dot(N,B1)),rim=pow(1.-clamp(dot(V,N),0.,1.),3.),sh=3./(f.x*f.x+.005);
  float sp=pow(max(dot(N,normalize(K1+V)),0.),sh)+.5*pow(max(dot(N,normalize(F1+V)),0.),sh)+1.4*pow(max(dot(N,normalize(B1+V)),0.),sh);
- vec3 li=vec3(.44,.49,.59)+vec3(1.05,.94,.82)*nk+vec3(.29,.42,.55)*nf+vec3(.44,.65,.85)*nb,z=c*(li*(1.-.33*f.y)+f.z)*g+mix(vec3(.038),c,f.y)*sp*(1.55+.03*sh);
+ vec3 li=vec3(.44,.49,.59)+vec3(1.05,.94,.82)*nk+vec3(.29,.42,.55)*nf+vec3(.44,.65,.85)*nb,z=c*(li*(1.-.33*f.y)+f.z)*g+mix(vec3(.038),c,f.y)*sp*(1.55+.03*sh)*(f.x>.895?.12:1.);
  z+=rim*vec3(.07,.14,.22)*(.36+nb*2.7)+rim*f.y*c;return z*(.74+.26*smoothstep(0.,.09,p.z));}
+// --- Tenue composée. R : place au repos, a : mètres autour du membre depuis le devant, h : 0 en haut, 1 en bas, b : mètres jusqu'au bord. ---
+float al(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float bruit(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(al(i),al(i+vec3(1,0,0)),f.x),mix(al(i+vec3(0,1,0)),al(i+vec3(1,1,0)),f.x),f.y),mix(mix(al(i+vec3(0,0,1)),al(i+vec3(1,0,1)),f.x),mix(al(i+vec3(0,1,1)),al(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float nuage(vec3 p){return .55*bruit(p)+.28*bruit(p*2.1+7.)+.17*bruit(p*4.3+3.);}
+float net(float d){float w=fwidth(d)+1e-5;return clamp(.5+d/w,0.,1.);}
+struct Habit{vec3 c;vec3 f;float op;};
+// Dessin du motif, de 0 à 1. t2 : seconde teinte à mêler, pour les motifs à trois couleurs.
+float dessin(int m,vec3 R,float a,float h,float e,out float t2){
+ t2=0.;vec2 q=vec2(a,R.z);
+ if(m==1){float x=a/(.030*e);return net((abs(fract(x)-.5)-.30)*.030*e);}
+ if(m==2){float x=(abs(a)*.8-R.z)/(.052*e);return net((abs(fract(x)-.5)-.27)*.052*e);}
+ if(m==3){float x=(R.z+.012*e*sin(a*46./e)+.006*sin(a*91./e+1.))/(.026*e);return net((abs(fract(x)-.5)-.36)*.026*e);}
+ if(m==4){float x=a*13./e,n=bruit(vec3(x*.9,h*3.,1.)),l=abs(fract(x+.55*(n-.5)+.18*sin(h*11.))-.5)*2.,H=.98-.62*(1.-pow(l,1.25))*(.55+.75*al(vec3(floor(x),3.,1.)));t2=smoothstep(H+.05,H+.34,h);return smoothstep(H-.012,H+.012,h);}
+ if(m==5){vec2 u=vec2(q.x+.55*q.y,q.y*.55)/(.040*e),i=floor(u);float d1=9.,d2=9.,k=0.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 c=i+vec2(x,y),o=c+vec2(al(vec3(c,1.)),al(vec3(c,2.)));float d=length((u-o)*vec2(1.,.8));if(d<d1){d2=d1;d1=d;k=al(vec3(c,5.));}else d2=min(d2,d);}t2=step(.78,k)*.9;return step(.42,k)*(.35+.65*fract(k*7.))*smoothstep(.015,.06,d2-d1);}
+ if(m==6){vec2 u=q/(vec2(.040,.066)*e);float x=sin(3.14159*(u.x+u.y))*sin(3.14159*(u.x-u.y));return net(x*.012*e);}
+ if(m==7){float n=nuage(R*vec3(9.,9.,6.)/e+2.*nuage(R*5./e));t2=smoothstep(.62,.74,n)*.7;return smoothstep(.40,.60,n);}
+ if(m==8){float n=nuage(R*vec3(8.,8.,5.)/e+1.7*nuage(R*4./e+4.));vec2 u=q/.0085,i=floor(u);float s=al(vec3(i,9.));t2=step(.90,s)*smoothstep(.30,.05,length(fract(u)-.5-.25*(vec2(al(vec3(i,1.)),al(vec3(i,2.)))-.5)))*(.4+.6*fract(s*77.));return smoothstep(.46,.72,n)*.85;}
+ if(m==9){vec2 u=q/(.046*e);u.x+=.5*mod(floor(u.y),2.);vec2 i=floor(u),f=fract(u)-.5;float l=length(f),k=atan(f.y,f.x)+al(vec3(i,4.))*3.,p=.33+.10*cos(6.*k),x=net((p-l)*.046*e)*(1.-net((.10-abs(l-.20))*.0184*e)*.8);x=max(x,net((.055-l)*.046*e));float t=min(abs(fract((q.x+q.y)/.0052)-.5),abs(fract((q.x-q.y)/.0052)-.5));return max(x,.55*net((.10-t)*.0052));}
+ if(m==10){vec2 u=q/(vec2(.026,.030)*e);float best=0.;for(int k=1;k>=0;k--){float y=floor(u.y)+float(k),x=u.x+.5*mod(y,2.);vec2 f=vec2(fract(x)-.5,u.y-y);float l=length(vec2(f.x,(f.y+.05)*.62));if(f.y<1.0&&l<.60&&best==0.)best=.25+.75*smoothstep(.15,.58,l);}return best;}
+ float n=nuage(R*vec3(13.,13.,10.)/e+1.2*nuage(R*6./e)),x=abs(fract(n*5.)-.5);return smoothstep(.10,.06,x);
+}
+// Couleur, matière et transparence d'une pièce. N est penchée pour les paillettes.
+Habit habit(int k,vec3 R,float a,float h,float b,inout vec3 N,vec3 V){
+ vec4 M=tM[k];int m=int(M.x+.5),dg=int(M.z+.5);vec3 c=tA[k];float t=0.,t2;
+ if(dg==1)t=smoothstep(.08,.95,h);else if(dg==2)t=smoothstep(.12,.88,.5+R.x*2.4+(h-.5)*.85);else if(dg==3)t=smoothstep(.02,.17,abs(a));else if(dg==4)t=net(k==1||k==3?a:R.x);
+ // Mélange des teintes en lumière douce : le milieu reste vif.
+ c=pow(mix(pow(c,vec3(.5)),pow(tB[k],vec3(.5)),t),vec3(2.));
+ float d=0.;int mo=int(M.y+.5);if(mo>0){d=dessin(mo,R,a,h,M.w,t2);c=mix(c,tC[k],d);if(mo==8)c=mix(c,vec3(1.),t2);else c=mix(c,mix(tC[k]*1.5+.02,tB[k],.35),t2);if(mo==10)c=mix(tA[k]*.55,c,.35+.65*d);}
+ bool gal=mod(tS[k].w,2.)>.5;if(gal){float g=1.-smoothstep(.0075,.0085,b);c=mix(c,tC[k],g);d*=1.-g;}
+ vec3 f=m==0?vec3(.62,0.,0.):m==1?vec3(.30,.18,0.):m==2?vec3(.90,0.,0.):m==3?vec3(.22,.82,.03):m==4?vec3(.20,.55,.04):vec3(.45,.05,0.);
+ if(m==2){float r=pow(1.-clamp(dot(N,V),0.,1.),2.4);c=c*(.50+1.7*r)+.012*r;}
+ float op=1.;
+ if(m==4){vec2 u=vec2(a,R.z)/.0042;u.x+=.5*mod(floor(u.y),2.);vec2 i=floor(u),z=fract(u)-.5;vec3 g=vec3(al(vec3(i,1.)),al(vec3(i,2.)),al(vec3(i,3.)))-.5;float loin=smoothstep(.9,.25,fwidth(u.y));N=normalize(N+g*.75*loin);c*=mix(1.,smoothstep(.56,.42,length(z))*.6+.5,loin);float x=pow(max(0.,dot(N,normalize(V+vec3(.48,-.62,.76)))),90.);f.z+=x*5.;}
+ if(m==5)op=.40;if(m==6){vec2 u=vec2(a+R.z,a-R.z)/.0068,z=abs(fract(u)-.5);float w=fwidth(u.x)+1e-4,x=max(smoothstep(.34-w,.34+w,z.x),smoothstep(.34-w,.34+w,z.y));op=mix(x,.45,smoothstep(.25,.8,w));}
+ if(op<1.){float face=max(.30,abs(dot(N,V)));op=max(1.-pow(1.-op,1./face),(mo==9||mo==11||mo==3||mo==1||mo==2||mo==4||mo==5)?d*.95:0.);if(gal)op=max(op,1.-smoothstep(.0075,.0085,b));if(b<.0025)op=max(op,.8);}
+ // Doublure : un haut ou un bas transparent reste opaque là où il faut.
+ if(k==0&&R.z<.362)op=1.;if(k==2&&R.z+.112>.62*max(0.,abs(R.x)-.012))op=1.;
+ // Couture du bord.
+ c*=mix(.72,1.,smoothstep(.0008,.0030,b));return Habit(c,f,op);
+}
+// Pierre taillée : elle prend la lumière d'un coup, une facette à la fois.
+vec3 gemme(vec3 c,vec3 N,vec3 V){vec3 d=reflect(-V,N),e=decor(d,.12);float x=pow(max(0.,dot(N,normalize(V+vec3(.44,-.57,.70)))),26.)+.8*pow(max(0.,dot(N,normalize(V+vec3(-.85,-.43,.30)))),26.)+pow(max(0.,dot(N,normalize(V+vec3(-.59,.73,.35)))),26.);vec3 feu=.5+.5*cos(6.283*(dot(N,V)*2.3+vec3(0.,.33,.67)));return c*(.30+.55*e)+mix(vec3(1.),c+.35*feu,.55)*(x*2.6)+.10*c*feu;}
 #ifdef JUPE
+uniform int quelle;uniform float tour;
+// Strass cousus sur le tissu : une pierre par case, selon le dessin choisi.
+float pierre(int k,vec2 q,float h,float b,out vec3 g){
+ int m=int(tS[k].x+.5);g=vec3(0.);if(m==0)return 0.;float d=tS[k].y,r=tS[k].z*1.25,pas=m==4?r*2.9:.0125/sqrt(d);vec2 u=q/pas;if(m!=4)u.x+=.5*mod(floor(u.y),2.);vec2 i=floor(u),o=m==4?vec2(0.):.42*(vec2(al(vec3(i,1.)),al(vec3(i,2.)))-.5);
+ float s=al(vec3(i,3.)),w=m==1?.30:m==2?pow(1.-h,1.8):m==3?pow(h,1.8):m==5?step(.5,mod(i.x,5.)/4.99)*step(mod(i.x,5.),.5)+0.:m==6?exp(-6.*h)*1.2:m==7?smoothstep(.16,.10,abs(sin(q.x*46.+2.4*sin(q.y*31.))+sin(q.y*38.+2.2*sin(q.x*41.))))*1.2:0.;
+ if(m==5){w=abs(fract(q.x/.052)-.5)<pas*.5/.052?.95:0.;o*=.3;}
+ vec2 z=fract(u)-.5-o;if(m==4){float v=b/pas;z=vec2(fract(u.x)-.5,v-.75);w=1.;}
+ float l=length(z)*pas,rr=r*(m==4?1.:.6+.5*fract(s*13.));if(s>w||l>rr)return 0.;float a=floor(atan(z.y,z.x)/1.0472+.5)*1.0472+s;g=vec3(cos(a),sin(a),0.)*.62;return 1.-smoothstep(rr*.86,rr,l);}
 // Tissu de la jupe : panneaux, galon au bord, strass au milieu. k : panneaux et place, hauteur, longueur en mètres.
 uniform vec3 jupeC[5],jupeF[4];
 void motif(vec3 k,out vec3 c,out vec3 f){
@@ -112,26 +185,39 @@ void main(){
  // Sous un bras levé, la normale calculée s'écarte de la vraie surface : elle y revient.
  vec3 G=normalize(cross(dFdx(p),dFdy(p)));if(dot(G,V)<0.)G=-G;if(dot(N,G)<0.)N=-N;N=normalize(mix(N,G,smoothstep(.12,.45,1.-dot(N,G))));
  #endif
- if(dot(N,V)<0.)N=-N;
+ if(dot(N,V)<0.)N=-N;float opaque=1.;
  #ifdef JUPE
- vec3 c,f;motif(tc,c,f);vec3 z=ecran(tissu(c,f,N,V,1.));
+ vec3 z;if(quelle<0){vec3 c,f;motif(tc,c,f);z=ecran(tissu(c,f,N,V,1.));}
+ else{float a=(tc.x-.5)*tour,b=tc.z*(1.-tc.y);vec3 M=N,g;Habit q=habit(quelle,tf,a,tH[quelle].y>tH[quelle].x-.001?tc.y:quelle>5?tc.y:clamp((tH[quelle].x-tf.z)/(tH[quelle].x-tH[quelle].y),0.,1.),b,M,V);z=ecran(tissu(q.c,q.f,M,V,1.));opaque=q.op;
+  float s=pierre(quelle,vec2(a,tc.y*tc.z),tc.y,b,g);if(s>0.){vec3 X=normalize(cross(vec3(0.,0.,1.),N)+1e-4),Y=cross(N,X);z=mix(z,ecran(gemme(tG[quelle],normalize(N+X*g.x+Y*g.y),V)),s);opaque=max(opaque,s);}}
  #elif defined(ORNE)
- vec3 z=ecran(tissu(tc,tf,N,V,1.));
+ vec3 z=ecran(tf.x<0.?gemme(tc,N,V):tissu(tc,tf,N,V,1.));
  #else
+ vec3 z=vec3(0.);
+ if(neuf==1){
+  // Pièces peintes, de la plus haute à la plus basse, puis la peau.
+  float reste=1.,B[6];B[0]=bA.x;B[1]=bA.y;B[2]=bA.z;B[3]=bB.x;B[4]=bB.y;B[5]=bB.z;
+  bool g=r.x>0.;float br=step(.5,q2.y),ja=step(.5,q2.x)*(1.-br),ax=(g?1.:-1.)*(br*.175+ja*.085),R0=mix(mix(.125,.075,ja),.042,br);float an=atan(r.x-ax,-r.y)*(br+ja>.5&&!g?-1.:1.);
+  int O[6];O[0]=3;O[1]=4;O[2]=1;O[3]=0;O[4]=2;O[5]=5;float proche=-1.;
+  for(int i=0;i<6;i++){int k=O[i];float b=B[k];proche=max(proche,b);if(reste<.01||b<-.004)continue;float w=fwidth(b)+1e-6,v=clamp(.5+b/w,0.,1.);if(v<=0.)continue;
+   vec3 M=N;Habit q=habit(k,r,k==0||k>3?atan(r.x,-r.y)*.125:an*R0,clamp((tH[k].x-r.z)/(tH[k].x-tH[k].y),0.,1.),max(b,0.),M,V);float p=v*q.op;z+=reste*p*ecran(tissu(q.c,q.f,M,V,1.));reste*=1.-p;}
+  // Le tissu fait une petite ombre sur la peau, juste à côté de lui.
+  if(reste>.01)z+=reste*film(chair(N,V))*mix(.80,1.,smoothstep(0.,.005,-proche));
+ }else{
  vec2 l=lieu();vec4 c=texture2D(tenueC,l);vec3 f=texture2D(tenueM,l).rgb;float nu=r.z<${(info.rest[OS.cotes[0].main][2]+.012).toFixed(4)}&&q2.y>.5?1.:1.-smoothstep(.35,.65,c.a);
- vec3 z=vec3(0.);if(nu>0.)z+=nu*film(chair(N,V));if(nu<1.)z+=(1.-nu)*ecran(tissu(c.rgb*c.rgb,f,N,V,1.));
+ if(nu>0.)z+=nu*film(chair(N,V));if(nu<1.)z+=(1.-nu)*ecran(tissu(c.rgb*c.rgb,f,N,V,1.));}
  #endif
  #ifdef MIROIR
  z=mix(vec3(.27,.46,.58),z,.6);
  #endif
- gl_FragColor=vec4(z,1.);
+ gl_FragColor=vec4(z,opaque);
 }`;
 const corpsPoses=[];
 // Les 17 os d'un rendu : rotation, place du pivot, échelle.
 const osLus=rig=>{const t=new V(),q=new Q(),s=new V();return Array.from({length:17},(_,j)=>{rig[j].decompose(t,q,s);t.fromArray(info.rest[j]).applyMatrix4(rig[j]);return {q:q.toArray(),t:t.toArray(),s:s.toArray()}})};
 // rig : matrices des 17 os. Un corps par rendu : la patinoire, puis l'aperçu.
 function creerCorps(monde,rig,avecMiroir){
- const u={qr:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4(0,0,0,1))},qd:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4())},ech:{value:Array.from({length:NOS_CORPS},()=>new V(1,1,1))},pivots:{value:Array.from({length:NOS_CORPS},(_,j)=>new V(...info.rest[PARENT_OS[j]]))},grip:{value:avecMiroir?gripAmount:new T.Vector2()},grain:{value:grainPeau},peau:couleursVisage.peau,argile:couleursVisage.argile,...tenueU};
+ const u={qr:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4(0,0,0,1))},qd:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4())},ech:{value:Array.from({length:NOS_CORPS},()=>new V(1,1,1))},pivots:{value:Array.from({length:NOS_CORPS},(_,j)=>new V(...info.rest[PARENT_OS[j]]))},grip:{value:avecMiroir?gripAmount:new T.Vector2()},grain:{value:grainPeau},peau:couleursVisage.peau,argile:couleursVisage.argile,...tenueU,...composeeU};
  const pieces=[];for(const m of avecMiroir?[{},{MIROIR:1}]:[{}])for(const orne of [false,true]){const o=new T.Mesh(orne?geometrieOrne:geometriePeau,new T.ShaderMaterial({defines:{...m,...(orne?{ORNE:1}:{})},uniforms:u,vertexShader:corpsV,fragmentShader:corpsF,side:T.DoubleSide}));o.frustumCulled=false;o.renderOrder=m.MIROIR?1:2;monde.add(o);pieces.push([o,orne]);
   // Les os sont relus juste avant chaque dessin : la pose vient d'être calculée.
   if(!orne)o.onBeforeRender=()=>lire()}

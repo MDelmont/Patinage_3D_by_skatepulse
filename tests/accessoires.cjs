@@ -1,7 +1,7 @@
 // Accessoires : catalogue, relecture des sauvegardes et modèles, sans navigateur.
 const fs=require('fs'),path=require('path'),assert=require('assert');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,'src/web',f+'.js'),'utf8');
-const T=new Function(['implantations','marques','finesse','formes','iris','cils','maquillages','accessoires','morphologie','tete'].map(read).join('\n')+';return {PLACES,ACCESSOIRES,MODELES,ANCRES,TEINTES_PATIN,lireAccessoires,couleurAccessoire,modelerAccessoire,lirePersonnage,personnageVierge}')();
+const T=new Function(['implantations','marques','finesse','formes','iris','cils','maquillages','accessoires','morphologie','tissu','tenue','tete'].map(read).join('\n')+';return {PLACES,ACCESSOIRES,MODELES,ANCRES,TEINTES_PATIN,lireAccessoires,couleurAccessoire,modelerAccessoire,lirePersonnage,personnageVierge}')();
 const copie=o=>JSON.parse(JSON.stringify(o)),places=new Map(T.PLACES.map(p=>[p.id,p]));
 // Catalogue : identifiants uniques, emplacement connu, un prix ou un mérite, et de quoi le montrer.
 assert.strictEqual(new Set(T.ACCESSOIRES.map(a=>a.id)).size,T.ACCESSOIRES.length);

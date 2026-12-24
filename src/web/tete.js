@@ -213,6 +213,7 @@ function lirePersonnage(o,pieces){
  const fard=lireMaquillage(o.maquillage);if(fard){r.maquillage={...(fard.id?{id:fard.id}:{}),calques:fard.calques};for(const k of ['cils','sourcils'])if(fard[k])r.maquillage[k]=fard[k]}
  for(const kind in POILS){const v=o.meches?.[kind];if(PIECES.some(p=>p.id===v&&p.kind===kind)&&v!==POILS[kind])(r.meches=r.meches||{})[kind]=v}
  const acc=lireAccessoires(o.accessoires);if(acc)r.accessoires=acc;
+ const tenue=lireTenue(o.tenue);if(tenue){delete tenue.nom;r.tenue=tenue}
  const corps=lireCorps(o.corps);if(corps)r.corps=corps;
  if(typeof o.nom==='string'&&o.nom.trim())r.nom=o.nom.trim().slice(0,40);
  if(typeof o.modele==='string')r.modele=o.modele.slice(0,40);

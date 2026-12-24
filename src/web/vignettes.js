@@ -40,7 +40,7 @@ const atelierVignettes=(()=>{
     const p=JSON.parse(JSON.stringify(perso));ESSAIS[t.kind](p,t.id);
     const ids=mechesDe(p);await preparerMeches([...new Set([...ids,...mechesDe(perso)])]);
     if(apercu.ouvert&&cle===cleDe(t.kind,t.id)&&mechesDe(perso).every(id=>mechesPretes[id])){
-     if(t.kind==='silhouette')formerCorps(corps.g,corps.source,p.corps);habillerVisage(p,vignetteNue(t.kind));image=apercu.photo(132,t.kind==='sourcils'?84:t.kind==='silhouette'?220:132,VUES[t.vue]);formerCorps(corps.g,corps.source,perso.corps);habillerVisage(perso);changed=dirty=true;
+     const enPied=t.kind==='silhouette'||t.kind.startsWith('tenue');if(enPied)formerCorps(corps.g,corps.source,p.corps,p.tenue);habillerVisage(p,vignetteNue(t.kind));image=apercu.photo(132,t.kind==='sourcils'?84:t.kind==='silhouette'||t.kind==='tenue'?220:132,VUES[t.vue]);if(enPied)formerCorps(corps.g,corps.source,perso.corps,perso.tenue);habillerVisage(perso);changed=dirty=true;
      faites.set(cle,image);if(faites.size>400)faites.delete(faites.keys().next().value);
     }
     // Une coiffure juste essayée est rendue : dix coiffures en mémoire seraient trop lourdes.
@@ -58,7 +58,7 @@ const atelierVignettes=(()=>{
 })();
 // Grille de choix en images.
 function grilleChoix(kind,choix,actuel,choisir){
- const rang=element('div',{className:'choixImages'+(kind==='sourcils'?' larges':kind==='silhouette'?' hautes':'')});
+ const rang=element('div',{className:'choixImages'+(kind==='sourcils'?' larges':kind==='silhouette'||kind==='tenue'?' hautes':'')});
  for(const c of choix){
   const m=element('img',{alt:''});Object.assign(m.dataset,{kind,id:c.id,vue:c.vue});
   const b=element('button',{type:'button',className:'choixImage',onclick:()=>choisir(c.id)},m,element('span',{textContent:c.name}));

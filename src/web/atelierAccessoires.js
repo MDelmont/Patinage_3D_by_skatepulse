@@ -14,6 +14,7 @@ function porterAccessoire(place,v){
  panneauAccessoires();rafraichir();
 }
 function panneauAccessoires(){
+ if($('partiesTenue').firstChild)panneauTenue();
  const boite=$('teteAccessoires'),reel=estReel(perso);boite.replaceChildren();
  boite.append(element('p',{className:'aide',textContent:'Touchez un accessoire pour le porter, encore une fois pour le retirer. Tout est ouvert à l’essai : les prix en jetons serviront à la future boutique.'}));
  for(const groupe of new Set(PLACES.map(p=>p.groupe))){

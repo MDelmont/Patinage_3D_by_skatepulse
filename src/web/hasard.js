@@ -38,7 +38,8 @@ const auHasard=(()=>{
   p.peau={...p.peau,ans:entre(0,1),rides:entre(.25,.75),gris:entre(.2,.8),relachement:entre(.25,.75),perte:entre(.1,.7),rousseur:Math.random()<.3?entre(.2,.9):0,grains:Math.random()<.5?entre(.1,.7):0,grainsPlace:entre(0,1)};
   if(Math.random()<.15)p.cicatrice=pris(CICATRICES.slice(1)).id;else delete p.cicatrice;
  }
- const actions={tout:p=>{visage(p);couleurs(p);poils(p);age(p);if(p.peau?.ans<.18){delete p.moustache;delete p.barbeForme}},visage,couleurs,poils,age};
+ const tenue=p=>{p.tenue={pieces:genererTenue({eclat:pris(['aucun','peu','peu','beaucoup'])}).pieces}};
+ const actions={tenue,tout:p=>{visage(p);couleurs(p);poils(p);age(p);tenue(p);if(p.peau?.ans<.18){delete p.moustache;delete p.barbeForme}},visage,couleurs,poils,age};
  return (quoi,p)=>{const q=JSON.parse(JSON.stringify(p));actions[quoi](q);return lirePersonnage(q,piecesTete)};
 })();
 // Les derniers tirages restent accessibles : « Précédent » revient au personnage d'avant.

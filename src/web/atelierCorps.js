@@ -25,8 +25,8 @@ function tenirApercu(){if(!apercu)return;osDebout(apercu.repos,gabaritApercu,!!a
 // Montrer l'aperçu en pied ou près du visage.
 function cadrerEntier(v){if(!apercu||!!apercu.entier===v)return;apercu.entier=v;tenirApercu()}
 // Donne au maillage la forme demandée. Le patineur de la piste et l'aperçu partagent ce maillage.
-function formerCorps(g,source,reglage){
- porterCorps(modeleBrut,reglage);
+function formerCorps(g,source,reglage,tenue){
+ mettreTenue(tenue);porterCorps(modeleBrut,reglage);
  const cle=JSON.stringify(reglage||null);if(g.userData.corps!==cle){
   const b=g.getAttribute('position').data;modelerCorps(source,b.array,reglage);b.needsUpdate=true;g.userData.corps=cle;
  }

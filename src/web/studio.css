@@ -523,7 +523,7 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
 #teteFard .reglage{grid-template-columns:124px 1fr 56px}#teteFard .reglage output{white-space:nowrap}
 #teteCorpsReglages .reglage{grid-template-columns:150px 1fr 56px}#teteCorpsReglages .reglage output{white-space:nowrap}
 .outilsFard{background:#eaf4f4;border-radius:10px;padding:8px}.outilsFard .barreTete{margin-top:7px}
-#partiesFard{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}#personnage #partiesFard button{padding:8px 11px;font-size:13px}#personnage #partiesFard .garnie::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle}
+:is(#partiesFard,#partiesTenue){display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}#personnage :is(#partiesFard,#partiesTenue) button{padding:8px 11px;font-size:13px}#personnage :is(#partiesFard,#partiesTenue) .garnie::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle}
 #teteFard>.choixPiece,#teteFard>.barreTete{margin-bottom:10px}#teteFard section>.barreTete{margin-bottom:9px}
 #teteGauche>#anneauFard{inset:auto;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px #0009;pointer-events:none}#teteGauche>#anneauFard[hidden]{display:none}
 .puceFard{width:20px;height:20px;border-radius:50%;box-shadow:0 0 0 1px #9fb9c3;flex:none}
@@ -551,3 +551,5 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
 .dessinEffet{display:block;width:100%;aspect-ratio:1;background:linear-gradient(#17384f,#3c7391)}.dessinEffet svg{display:block;width:100%;height:100%}
 #teteAccessoires .pastilles{margin:2px 0 12px}#teteAccessoires .nomPlace{margin-top:10px;font-weight:700}
 @media(min-width:761px){#teteOnglets{flex-wrap:wrap}#personnage #teteOnglets button{flex:1 0 auto;padding:7px 9px;white-space:nowrap}}
+
+#tenueZone>.barreTete{margin-bottom:10px}#tenueZone section>.barreTete{margin-bottom:9px}#tenueZone section>.choixPiece,#tenueZone section>.pastilles{margin:9px 0}#tenueZone .choixPiece{gap:5px}#tenueZone .nomPlace{margin-top:10px;font-weight:700}
