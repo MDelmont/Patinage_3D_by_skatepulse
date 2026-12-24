@@ -8,6 +8,20 @@ Pour essayer les nouveaux sauts, cliquez sur **Ouvrir** et chargez [Sauts et Eul
 
 Pour refaire votre tête, cliquez sur **Personnage**. Vous pouvez régler sa forme avec des curseurs, puis choisir les couleurs, la coiffure, la barbe et les lunettes. Voir [Personnaliser son personnage](docs/Personnages.md).
 
+## Placer les figures sur la patinoire
+
+Ouvrez [Placement sur la piste](programmes/Placement%20sur%20la%20piste.json), puis cliquez sur **Piste** en haut de l’écran. Sur téléphone, utilisez le bouton en forme de patinoire à côté du modèle.
+
+1. Glissez un numéro sur le plan, choisissez une case sous le tracé ou cliquez sur sa courbe. Le numéro marque l’entrée de la case. Le carré indique la fin du programme. Les coordonnées en mètres partent du centre. Les valeurs positives vont vers la droite et vers le haut.
+2. Faites tourner la flèche avec **Direction d’entrée**. Le zéro pointe à droite. Les angles augmentent dans le sens horaire. La flèche est orientée dans le sens du déplacement, y compris en marche arrière.
+3. **Ajuster les liaisons voisines** cherche à limiter le déplacement des cases voisines. Les deux curseurs permettent ensuite de régler chaque raccord. Décochez cette option pour déplacer ou tourner tout le tracé d’un bloc.
+4. Si le trajet déborde, utilisez **Recentrer le tracé**, ajustez les courbes ou revenez au **Placement automatique**. Le contour orange représente les deux derniers mètres. La marge estime la proximité du bassin et des patins. Le studio demande 65 cm de dégagement pour appliquer le placement. Ce seuil est un choix de visualisation.
+5. **Appliquer** place le lecteur au début de la case. **Voir du dessus** valide et démarre la lecture en vue aérienne. **Lire avec les liaisons** valide puis joue le raccord d’entrée, la case et le raccord de sortie en vue de suivi. **Annuler** ferme le plan sans enregistrer le brouillon.
+
+Les cases forment une chaîne. Déplacer une nouvelle entrée peut déplacer les autres. Le studio conserve une entrée de référence et les courbures des raccords. Si vous supprimez la case de référence ou si une modification fait déborder le tracé, le placement redevient automatique. Le bouton **Annuler** du montage permet de revenir en arrière.
+
+[Placement et combinaison directe](programmes/Placement%20et%20combinaison%20directe.json) associe 3Lz + 3T, pirouette assise et ChSq. [Glisses au centre](programmes/Glisses%20au%20centre.json) offre plus de place pour expérimenter. Les boutons **Plan de piste** des StSq et ChSq affichent toujours le détail d’une seule case.
+
 ## Composer une séquence chorégraphique
 
 Utilisez **+ ChSq** à côté de **+ Combo**. La proposition de départ dure 21,76 s et reste modifiable. Pour créer votre propre séquence à partir d’une glisse ou d’un saut chorégraphique, ouvrez **Modifier** sur sa case puis cochez **Séquence chorégraphique · ChSq**.

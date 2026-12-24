@@ -2,7 +2,7 @@
 
 **Reprise du 23 décembre 2026 · Étape 7**
 
-Commencer le **placement sur la patinoire**. Afficher le programme complet, sélectionner une case puis régler son orientation et son point de passage en contrôlant les deux raccords. Réutiliser les mesures du plan de piste. Pour revoir le dernier ajout, ouvrir [Séquence chorégraphique](../programmes/S%C3%A9quence%20chor%C3%A9graphique.json).
+Poursuivre avec la **vitesse entre deux figures**. Mesurer la vitesse de glisse des appuis à la sortie et à l’entrée, puis proposer une reprise d’élan si nécessaire en préservant les combinaisons directes. Pour revoir le dernier ajout, ouvrir [Placement sur la piste](../programmes/Placement%20sur%20la%20piste.json) et cliquer sur **Piste**.
 
 L’objectif est de composer un programme individuel de compétition, de regarder chaque geste séparément, puis de jouer l’ensemble avec le même personnage. Les pirouettes passent en premier parce que chacun des 24 programmes étudiés comporte une pirouette combinée avec changement de pied. Voir le [bilan de compétition 2026-2027](Bilan-competition-2026-2027.md).
 
@@ -99,7 +99,7 @@ La figure dure 16,35 s. Les quatre tenues totalisent douze tours. Le seul double
 
 ## 7. Trajectoires et vitesse
 
-- [ ] Permettre de placer et d’orienter les éléments sur un plan de la patinoire. Afficher les courbes et les zones proches des bandes.
+- [x] Permettre de placer et d’orienter les éléments sur un plan de la patinoire. Afficher les courbes et les zones proches des bandes.
 - [ ] Relier la vitesse de sortie à la vitesse d’entrée suivante. Ajouter des poussées et des croisés quand une reprise d’élan est nécessaire.
 - [ ] Distinguer le rythme physique du patineur du ralenti utilisé pour l’observation.
 
@@ -159,5 +159,6 @@ La figure dure 16,35 s. Les quatre tenues totalisent douze tours. Le seul double
 | 23/12/2026 | Personnage · Contour et oreilles | 20 formes de visage et 18 oreilles typées, longueur et largeur du visage, épaisseur du bord de l'oreille. Intérieur de la bouche vérifié sur les douze visages. | Corps réaliste et silhouettes |
 | 23/12/2026 | Personnage · Bouche et menton | 18 bouches et 18 mentons typés, taille et épaisseur des lèvres et du menton, menton séparé de la mâchoire. | Corps réaliste et silhouettes |
 | 23/12/2026 | Personnage · Nez et yeux | 20 nez et 20 formes d'yeux typés, taille et épaisseur du nez, iris à trois couleurs, yeux différents. Au pire 0,37 % de triangles retournés. 515 fichiers générés identiques. | Corps réaliste et silhouettes |
+| 23/12/2026 | 7 · Placement sur la patinoire | Piste complète, déplacement, direction d’entrée, courbure des raccords, marge aux bandes et lecture avec liaisons. 101 placements, 57 188 points et 60 programmes. Sauvegarde v17. | 7 · Vitesse et reprises d’élan |
 
 Pour chaque nouvelle étape, ajouter une ligne avec l’essai réalisé et la prochaine action. Les [commandes de reconstruction et de contrôle](../README.md#reconstruire-depuis-le-dossier-du-projet) et le [contrôle visuel](Integration.md#contrôle-visuel) permettent de vérifier que les anciennes figures fonctionnent toujours.

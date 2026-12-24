@@ -33,6 +33,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | outils/build.py | Compilation Blender et vérification des raccords |
 | generated/ | Données communes, modèles, figures et raccords séparés en JSON |
 | src/web/path.js et pose.js | Placement du parcours puis interpolation des poses |
+| src/web/placement.js et rinkEditor.js | Position de référence, courbures entre cases, plan interactif et marge aux bandes |
 | src/web/scene.js, camera.js, traces.js, avatars.js | Rendu, caméras, sillons et changement de modèle |
 | src/models/zones.py | Nom de chaque zone des modèles : peau, iris, cheveux, lèvres, bijoux |
 | src/models/coiffures/, src/models/visage/ et config/tetes.json | Coiffures, barbes et lunettes, exportées séparément |
@@ -232,6 +233,14 @@ La tête suit un seul os. Sa forme peut donc changer sans toucher aux animations
 
 Le fichier d’un programme peut contenir un champ `personnage`, facultatif. Une valeur inconnue est écartée à la lecture. Le [test de la tête](../tests/tete.cjs) contrôle l’absence de repli de la peau et les assemblages.
 
+## Placement du programme sur la piste
+
+Le placement automatique de `path.js` reste la référence. Dans `placement.js`, chaque mouvement et chaque liaison interne conserve son alignement relatif dans sa case. La courbure des raccords entre cases peut varier dans les limites du calculateur d’origine. Un raccord court sur la même carre reste fixe. Le passage direct entre deux sauts reste interne au combo.
+
+`anchoredRoute` assemble les segments dans leur ordre d’origine, puis applique la même rotation et la même translation au trajet pour faire coïncider le patin d’entrée de la case choisie avec la cible. Aucune durée ne change. `followEntry` teste indépendamment les deux raccords voisins et affine la courbure en minimisant les écarts de position et de cap des entrées voisines. Les autres cases suivent le mouvement. Il n’y a pas de verrouillage simultané de plusieurs entrées.
+
+Le plan reprend la taille de la piste calculée pour le programme automatique, avec une base de 54 × 30 m et un rayon de 7 m dans les angles. Cette taille reste fixe pendant les réglages. La trajectoire du bassin et les positions des patins sont échantillonnées tous les 50 ms et aux extrémités. Le minimum des distances signées aux bords sert à afficher la zone de vigilance de 2 m et à bloquer les placements avec moins de 0,65 m de marge. Cette approximation ne couvre pas les mains ni le volume complet du personnage.
+
 ## Programmes enregistrés
 
 Le format JSON version 2 encode chaque case simple par un identifiant et chaque groupe par une liste. Le programme `{"version":2,"figures":[["3F","Eu","3S"],"sit"]}` contient deux cases. Une combinaison reste une liste d’éléments de base. Les identifiants historiques `lutz`, `triple` et `toe` correspondent à 2Lz, 3Lz et 3T. Le lecteur traduit l’ancienne case `combo` en groupe 3Lz + 3T.
@@ -267,3 +276,5 @@ La version 14 ajoute `charlotte`, `yspiral` et `bspiral` avec une tenue de 3 s s
 La version 15 est utilisée dès qu’un programme contient `split`, `russian` ou `butterfly`, seuls ou en combo. Les clés miroir sont `split:RBI`, `russian:RBI` et `butterfly:RFO`. Le lecteur réfléchit les poses, les contacts de lame et les profils d’entrée et de sortie avec le même squelette. Les figures aériennes restent exclues des suites de pas StSq.
 
 La version 16 ajoute `{"type":"ChSq","moves":["yspiral:LFO:2.5","threeEdge","split","bauer:RFO:2.5:arch"]}`. La première et la dernière ligne doivent être des mouvements. Les pas réglables peuvent s’intercaler. La limite globale de 80 figures s’applique aux lignes après développement. Sans ChSq, le lecteur sélectionne encore la version la plus ancienne compatible avec les gestes présents.
+
+La version 17 ajoute `placement` au programme lorsqu’un placement manuel est actif. Exemple pour trois cases, `{"anchor":1,"x":4,"y":-4,"angle":-162,"bends":[2.6,-38]}`. L’indice de la case de référence commence à zéro. Le moteur utilise ses coordonnées monde en mètres et un cap en degrés. Le plan affiche l’horizontale y, la verticale −x et le cap 180° − angle ramené entre −180° et 180°. La liste contient une courbure en degrés par intervalle entre cases. Le calcul limite les valeurs selon la durée des liaisons. Le mode automatique réutilise le format antérieur compatible. L’historique garde ensemble figures et placement.

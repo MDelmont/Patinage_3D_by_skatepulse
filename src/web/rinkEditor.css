@@ -1,0 +1,113 @@
+#rinkOpen.positioned{border-color:#82eed8;color:#98f4e3;background:#153947}
+@media(min-width:621px) and (max-width:1000px){
+ nav button span{display:none}
+ nav button{width:37px;padding:0}
+ nav{gap:6px}
+}
+@media(max-width:385px){
+ .brand small,.brand svg{display:none}
+ .brand h1{font-size:15px;white-space:nowrap}
+ nav{gap:4px}
+ nav button{width:31px;height:33px}
+ nav #skins{max-width:68px;padding-inline:3px}
+ nav #rinkOpen{width:30px}
+ nav button{max-width:30px}
+ header{padding-inline:8px}
+}
+#rinkEditor{border:0;width:min(1040px,96vw);max-height:96dvh;padding:23px 26px;border-radius:20px;color:#102d45;overscroll-behavior:contain}
+#rinkEditor::backdrop{background:#03172dc2;backdrop-filter:blur(4px)}
+#rinkEditor button{font-size:13px;border-radius:9px;padding:9px 13px;border:1px solid #c5d9e3;color:#214355}
+#rinkEditor button:hover{background:#e8f5f4}
+#rinkEditor button:disabled{opacity:.42}
+#rinkEditor h2{font-size:29px;margin-top:3px}
+#rinkEditor small{color:#08766d;font-size:10px;font-weight:700;letter-spacing:1.75px}
+.rkHead,.rkFoot,.rkStatus,.rkLegend,.rkFoot div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rkLayout{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:24px;margin:17px 0}
+.rkMain,.rkPanel,.rkXY label{min-width:0}
+.rkLegend{font-size:12px;color:#395872;gap:14px;flex-wrap:wrap}
+.rkLegend span{display:flex;gap:5px;align-items:center}
+.rkLegend span:before{content:'';width:14px;border-top:3px solid #00786e}
+.rkLegend span:nth-child(2):before{border-color:#547698}
+.rkLegend span:nth-child(3):before{border-top:2px dashed #b16225}
+.rkLegend b{margin-left:auto;font-weight:600}
+#rkPlot{display:block;width:100%;height:auto;max-height:52dvh;stroke:none;pointer-events:all;touch-action:none;cursor:crosshair;background:#eaf3f8;border-radius:15px;margin-top:10px}
+#rkPlot [data-case]{cursor:pointer}
+#rkPlot [data-pin]{cursor:grab}
+#rkPlot text{font:650 11px 'Segoe UI',sans-serif;user-select:none;pointer-events:none}
+#rkPlot [data-pin]:hover circle:first-of-type{fill:#108b81}
+#rkPlot:active{cursor:grabbing}
+.rkStatus{margin:8px 0 10px}
+#rkGap{font-size:13px;font-weight:600;color:#046d60}
+#rkGap.close{color:#9e4b10}
+#rkGap.outside{color:#ae2619}
+#rinkEditor #rkCenter{font-size:12px;padding:6px 9px}
+#rkCards{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:thin}
+#rkCards button{display:grid;text-align:left;justify-content:start;flex:1 0 120px;padding:9px 11px;gap:5px;min-width:0}
+#rkCards button b{font-size:11px;white-space:pre;color:#4f6b80;font-variant-numeric:tabular-nums}
+#rkCards button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#rkCards button[aria-pressed=true]{background:#e1f8f3;border-color:#0b8d7f;color:#074741}
+#rkCards button[aria-pressed=true] b{color:#06685c}
+.rkPanel{padding:18px;background:#eff5f8;border:1px solid #e1edf0;border-radius:13px}
+.rkPanel label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:#27465c}
+.rkPanel select,.rkPanel input[type=number]{background:white;width:100%;font-size:14px;font-weight:500;min-width:0;height:36px;border-radius:8px;border:1px solid #c4d7e1;color:#0d4653;padding:6px 8px;margin-top:6px}
+.rkXY{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 17px}
+.rkXY label{display:block;font-size:12px}
+.rkPanel input{accent-color:#047a71}
+.rkPanel input[type=range]{display:block;width:100%;margin:12px 0 8px;cursor:pointer}
+.rkPanel output{font-variant-numeric:tabular-nums;color:#00665f}
+.rkPanel .rkAuto{justify-content:flex-start;gap:6px;margin:15px 0;font-size:12px;cursor:pointer}
+.rkAuto input{margin:0;width:16px;height:16px}
+.rkArc{border-top:1px solid #cedeeb;padding-top:13px;margin-top:13px}
+.rkArc p,.rkFoot p{font-size:12px;line-height:1.45;color:#436174;margin:0}
+.rkFoot{border-top:1px solid #dde8ed;padding-top:15px}
+.rkFoot p{max-width:510px}
+.rkFoot div{flex:none}
+#rinkEditor #rkReview{background:#e2f5ef;color:#075e56;border-color:#accfc9;margin-top:16px;width:100%;font-size:12px}
+#rinkEditor #rkReview:hover{background:#c9f0e5}
+#rinkEditor #rkApply{background:#076c64;color:white;border-color:#076c64}
+#rinkEditor #rkView{background:#102e48;color:white;border-color:#102e48}
+#rinkEditor #rkCancel{border-color:transparent}
+@media(max-width:820px){
+ #rinkEditor{padding:15px}
+ .rkLayout{grid-template-columns:1fr;gap:8px;margin:12px 0}
+ .rkPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:8px 13px;padding:10px}
+ #rinkEditor #rkReview{grid-column:span 2;margin-top:0;padding:6px}
+ .rkPanel>label[for=rkPick]{display:none}
+ #rkPick,.rkPanel .rkAuto{grid-column:span 2;margin:0}
+ .rkXY{grid-row:2 / 4;margin:0;gap:6px}
+ .rkPanel input[type=range]{margin:4px 0}
+ .rkPanel label{font-size:11px}
+ .rkArc{margin-top:0;padding-top:6px}
+ .rkFoot{flex-direction:column;align-items:stretch;gap:7px;padding-top:7px}
+ .rkFoot div{gap:4px;justify-content:flex-end}
+ .rkFoot p{max-width:none}
+ #rkPlot{max-height:35dvh}
+}
+@media(max-width:540px){
+ #rinkEditor{padding:11px}
+ #rinkEditor h2{font-size:20px}
+ #rinkEditor button{padding:8px;font-size:12px}
+ #rinkEditor #rkReset{max-width:110px;padding:6px;font-size:11px}
+ .rkLegend{font-size:10px;gap:6px}
+ .rkLegend span:before{width:9px}
+ #rkPlot{margin-top:6px}
+ .rkStatus{margin:5px 0}
+ #rkGap,#rinkEditor #rkCenter,.rkArc p,.rkFoot p{font-size:11px}
+ #rkCards button{flex-basis:104px;gap:3px;padding:7px}
+ .rkPanel label{font-size:10px}
+ .rkPanel select,.rkPanel input[type=number]{font-size:12px;height:30px}
+ .rkPanel input[type=number]{padding:4px 3px}
+ .rkXY{grid-template-columns:1fr 1fr}
+ .rkXY label{line-height:1.1}
+ #rinkOpen{width:32px}
+}
+@media(max-width:540px) and (max-height:790px){
+ #rinkEditor .rkFoot p{display:none}
+ #rinkEditor .rkMain #rkPlot{max-height:22dvh}
+ #rinkEditor .rkXY label{font-size:9px}
+ #rinkEditor .rkHead small{display:none}
+ #rinkEditor .rkLayout{margin:8px 0}
+ #rinkEditor h2{font-size:17px}
+ #rinkEditor .rkHead #rkReset{padding:4px 6px}
+ #rinkEditor .rkPanel{gap:6px 11px}
+}

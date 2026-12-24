@@ -82,6 +82,15 @@ Avec **Ouvrir**, sélectionner [les deux entrées](../programmes/Pirouettes%20sa
 3. Enlever la coche **Séquence de pas · StSq**, enregistrer la case et annuler. Dissocier ensuite la séquence. Les neuf pas gardent leur réglage. Vérifier aussi [Trois et twizzles](../programmes/Trois%20et%20twizzles.json).
 4. Lancer les [essais du lecteur](../tests/enchainements.cjs). [suite.cjs](../tests/suite.cjs) contrôle la direction du pivot, la rotation continue, le contact, les longueurs des segments et les bornes du plan dans un programme mixte. Les mouvements historiques restent indépendants.
 
+## Contrôler le placement sur la piste
+
+À la racine du projet, exécuter `python outils/pack.py`, `python tests/verifier.py` puis `node tests/enchainements.cjs`. Le dernier lance aussi `tests/placement.cjs` pour contrôler les positions et caps demandés, les marges, la durée, la rigidité des cases et les raccords du squelette.
+
+1. Ouvrir [Placement sur la piste](../programmes/Placement%20sur%20la%20piste.json). Cliquer sur **Piste** et déplacer la pirouette assise. Les deux raccords peuvent changer de courbure. La durée reste de 28,78 s.
+2. Tester **Lire avec les liaisons** et **Voir du dessus**. Sur le plan, éloigner l’entrée au-delà des bandes, vérifier l’avertissement et annuler. Le trajet précédent doit être intact.
+3. Ouvrir [Placement et combinaison directe](../programmes/Placement%20et%20combinaison%20directe.json). Déplacer la combinaison. Vérifier la reprise directe et la cohérence du plan de la ChSq avec le plan général.
+4. Enregistrer et rouvrir le JSON, puis comparer les coordonnées et les courbures. Tester le retour au placement automatique et l’annulation de cette opération.
+
 ## Contrôler une séquence chorégraphique
 
 Depuis la racine du studio, exécuter `python outils/pack.py`, `python tests/verifier.py` puis `node tests/enchainements.cjs`. Le dernier lance aussi `tests/chsq.cjs`. Il vérifie les paires de bases distinctes, les pas de liaison, les variantes de durée, les raccords os par os et la cohérence du chronométrage.

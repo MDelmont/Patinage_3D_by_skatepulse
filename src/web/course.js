@@ -22,7 +22,7 @@ function showCourse(index,preview){
  if(preview){
    // La prévisualisation peut remplacer une case contenant une pirouette
    // personnalisée. Restituer les animations du programme même si on annule.
-   try{plan=construct(blocks)}finally{prepareSpins(ids.map(cellMoves))}
+   try{plan=construct(blocks,placement)}finally{prepareSpins(ids.map(cellMoves))}
  }
  const m=courseMetrics(plan,index),group=cellMoves(blocks[index]);
  const dec=value=>value.toFixed(1).replace('.',',');
@@ -49,7 +49,7 @@ function showCourse(index,preview){
    svg.append(el);return el;
  }
  const xy=p=>[286+540*p.y/m.iceLength,166+300*p.x/m.iceWidth];
- plot('rect',{x:16,y:16,width:540,height:300,rx:62,fill:'#f0f8fc',stroke:'#c1dbe5','stroke-width':2});
+ plot('rect',{x:16,y:16,width:540,height:300,rx:70,fill:'#f0f8fc',stroke:'#c1dbe5','stroke-width':2});
  for(const x of [180,286,392])plot('path',{d:'M'+x+' 16v300',stroke:x===286?'#e7c7c7':'#d0e4ef','stroke-width':1.4});
  plot('circle',{cx:286,cy:166,r:40,stroke:'#d0e4ef',fill:'none'});
  const traces=[];

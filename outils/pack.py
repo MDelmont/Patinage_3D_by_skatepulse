@@ -19,11 +19,11 @@ def generate():
     parts.extend(lib['steps'].values())
     parts.extend(lib['glides'].values())
     parts+=['visage','identites','visages','meches',*('meches-'+p['id'] for p in json.loads(read(asset('meches')))['pieces']),'tetes',*('piece-'+p['id'] for p in json.loads(read(asset('tetes')))['pieces'])]
-    scripts=['startup','implantations','marques','finesse','formes','iris','cils','physique','visage','rides','path','spins','footwork','variations','flying','choreo','positions','steps','aerials','glides','chSequence','course','stepStudy','pose','scene','traces','camera','tete','vignettes','personnage','cheveux','hasard','avatars','library','positionEditor','combos','interface']
+    scripts=['startup','implantations','marques','finesse','formes','iris','cils','physique','visage','rides','path','placement','spins','footwork','variations','flying','choreo','positions','steps','aerials','glides','chSequence','course','rinkEditor','stepStudy','pose','scene','traces','camera','tete','vignettes','personnage','cheveux','hasard','avatars','library','positionEditor','combos','interface']
     bundle='\n'.join(read('src/web/'+k+'.js') for k in scripts)
     assets='const assets={};\n'+'\n'.join('assets['+json.dumps(key)+']='+read(asset(key))+';' for key in parts)
     source=read('src/web/studio.html')
-    source=source.replace('/*STYLE*/',read('src/web/studio.css'))
+    source=source.replace('/*STYLE*/',read('src/web/studio.css')+'\n'+read('src/web/rinkEditor.css'))
     def wrap(s):return '<script>\n'+s+'\n</script>\n'
     entry=source.replace('<!-- SCRIPT -->',wrap(read('vendor/three.min.js'))+wrap(assets)+wrap(bundle))
     # La tête réaliste voyage dans la page : sa licence aussi.

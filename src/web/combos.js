@@ -202,7 +202,9 @@ function initCombos(){
  });
  choreo.dataset.add=choreoPreset;
  $('cancelCombo').onclick=()=>$('composer').close();
- $('split').onclick=()=>{const v=ids.slice();v.splice(editing,1,...cellMoves(ids[editing]));edit(v,editing);$('composer').close()};
+ $('split').onclick=()=>{const v=ids.slice(),order=ids.map((_,i)=>i),moves=cellMoves(ids[editing]);
+   v.splice(editing,1,...moves);order.splice(editing,1,editing,...moves.slice(1).map(()=>-1));
+   edit(v,editing,true,carryPlacement(v,order));$('composer').close()};
  $('applyCombo').onclick=()=>{
   const v=ids.slice(),at=editing<0?v.length:editing;
   v[at]=$('isChSq').checked?makeChSq(draft):draft.length===1?draft[0]:$('isStSq').checked&&isStepGroup(draft)?makeStSq(draft):draft.slice();edit(v,at);$('composer').close();

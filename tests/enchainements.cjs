@@ -16,7 +16,7 @@ const decode=async asset=>{
 };
 const pre=source('startup'),config=source('interface');
 // Reuse the browser's clip reader, combination builder and path planner without WebGL.
-const code=[pre.slice(pre.indexOf('const boneIndex=')),source('path'),source('spins'),source('footwork'),source('variations'),source('flying'),source('choreo'),source('positions'),source('steps'),source('aerials'),source('glides'),source('chSequence'),source('course'),source('combos'),read('tests/reglages.cjs'),read('tests/positions.cjs'),read('tests/transfert.cjs'),read('tests/envol.cjs'),read('tests/cambree.cjs'),read('tests/extensions.cjs'),read('tests/pas.cjs'),read('tests/croises.cjs'),read('tests/suite.cjs'),read('tests/glisses.cjs'),read('tests/basses.cjs'),read('tests/spirales.cjs'),read('tests/aeriens.cjs'),read('tests/chsq.cjs'),config.slice(0,config.indexOf('const icon='))].join('\n');
+const code=[pre.slice(pre.indexOf('const boneIndex=')),source('path'),source('placement'),source('spins'),source('footwork'),source('variations'),source('flying'),source('choreo'),source('positions'),source('steps'),source('aerials'),source('glides'),source('chSequence'),source('course'),source('combos'),read('tests/reglages.cjs'),read('tests/positions.cjs'),read('tests/transfert.cjs'),read('tests/envol.cjs'),read('tests/cambree.cjs'),read('tests/extensions.cjs'),read('tests/pas.cjs'),read('tests/croises.cjs'),read('tests/suite.cjs'),read('tests/glisses.cjs'),read('tests/basses.cjs'),read('tests/spirales.cjs'),read('tests/aeriens.cjs'),read('tests/chsq.cjs'),read('tests/placement.cjs'),config.slice(0,config.indexOf('const icon='))].join('\n');
 // « node enchainements.cjs 2/8 » lance la deuxième partie sur huit. Sans argument, tout est lancé.
 const [part,parts]=(process.argv[2]||'1/1').split('/').map(Number);
 assert(part>=1&&part<=parts);
@@ -44,7 +44,7 @@ const test=()=>{
  const buffers=clip;
  let peak=0,maxAngle=0,n=0,counts={};
  let keys=Object.keys(library.moves);
- [checkChSq,checkAerials,checkSpirals,checkLow,checkGlides,checkCourse,checkCroises,checkSteps,checkExtensions,checkStyles,checkFlights,checkTransfers,checkPositions,checkSpins].forEach((run,i)=>{if(mine(i))run(check)});
+ [checkPlacement,checkChSq,checkAerials,checkSpirals,checkLow,checkGlides,checkCourse,checkCroises,checkSteps,checkExtensions,checkStyles,checkFlights,checkTransfers,checkPositions,checkSpins].forEach((run,i)=>{if(mine(i))run(check)});
  for(const base of ['sit','upright','camel'])for(const foot of ['G','D'])for(const entry of ['front','back']){
    keys.push(spinKey({base,foot,entry,turns:2,speed:80}));
  }

@@ -31,6 +31,7 @@
   <div><small>Patinage artistique</small><h1>Programme <em>libre</em></h1></div>
  </div>
  <nav>
+  <button id="rinkOpen" title="Placer les figures sur la piste" aria-label="Placer les figures sur la piste"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="5"/><path d="M12 5v14M6 5.5v13M18 5.5v13"/><circle cx="12" cy="12" r="3"/></svg><span>Piste</span></button>
   <label for="skins">Modèle</label><select aria-label="Modèle 3D" id="skins"></select>
   <button id="perso" title="Personnaliser la tête, les couleurs et la coiffure"><svg><use href="#i-face"/></svg><span>Personnage</span></button>
   <button id="open" title="Ouvrir un programme enregistré" aria-label="Ouvrir un programme"><svg><use href="#i-open"/></svg><span>Ouvrir</span></button>
@@ -191,6 +192,35 @@
   </div>
  </div>
  <footer><div id="teteHasard" role="group" aria-label="Au hasard"><span>Au hasard</span><button data-hasard="tout">Tout</button><button data-hasard="visage">Visage</button><button data-hasard="couleurs">Couleurs</button><button data-hasard="age">Âge et peau</button><button data-hasard="poils">Cheveux et barbe</button><button id="tetePrecedent" disabled>Précédent</button></div><button id="teteAnnuler">Annuler</button><button id="teteAppliquer">Appliquer</button></footer>
+</dialog>
+<dialog id="rinkEditor" aria-labelledby="rinkTitle">
+ <div class="rkHead"><div><small>Programme complet</small><h2 id="rinkTitle">Placement sur la piste</h2></div>
+ <button id="rkReset">Placement automatique</button></div>
+ <div class="rkLayout">
+  <div class="rkMain">
+   <div class="rkLegend"><span>Case active</span><span>Autres cases</span><span>Liaisons</span><b id="rkSize"></b></div>
+   <svg id="rkPlot" viewBox="-292 -172 584 344" aria-label="Trajectoire complète et entrées des cases déplaçables" role="group"></svg>
+   <div class="rkStatus"><output id="rkGap" aria-live="polite"></output><button id="rkCenter">Recentrer le tracé</button></div>
+   <div id="rkCards" aria-label="Cases du programme"></div>
+  </div>
+  <div class="rkPanel">
+   <label for="rkPick">Case à placer</label><select id="rkPick"></select>
+   <div class="rkXY">
+    <label>Horizontal (m)<input type="number" step="0.1" id="rkX"></label>
+    <label>Vertical (m)<input type="number" step="0.1" id="rkY"></label>
+   </div>
+   <label for="rkHeading">Direction d’entrée <output id="rkAngle"></output></label>
+   <input type="range" id="rkHeading" min="-180" max="180" step="1">
+   <label class="rkAuto"><input type="checkbox" id="rkAuto" checked>Ajuster les liaisons voisines</label>
+   <div class="rkArc"><label for="rkIn">Avant la case <output id="rkInDeg"></output></label>
+    <input id="rkIn" type="range" step="0.1"><p id="rkInText"></p></div>
+   <div class="rkArc"><label for="rkOut">Après la case <output id="rkOutDeg"></output></label>
+    <input id="rkOut" type="range" step="0.1"><p id="rkOutText"></p></div>
+   <button id="rkReview" title="Appliquer et lire la case avec sa liaison d’entrée et sa liaison de sortie">Lire avec les liaisons</button>
+  </div>
+ </div>
+ <div class="rkFoot"><p>Glissez un numéro pour placer l’entrée. La flèche indique le sens de glisse. Les cases restent reliées et peuvent se déplacer ensemble.</p>
+ <div><button id="rkCancel">Annuler</button><button id="rkApply">Appliquer</button><button id="rkView">Voir du dessus</button></div></div>
 </dialog>
 <!-- SCRIPT -->
 </body></html>

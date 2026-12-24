@@ -12,7 +12,15 @@ let run,time=0,mode=0,rate=1,playing=false,offset=0,rise=0,zoom=1,dirty=true,tra
 const single=k=>typeof k==='string'&&(Object.hasOwn(library.moves,k)||stepKeys.has(k)||!!aerialData(k)||!!glideOptions(k)||!!spinOptions(k)||!!positionOptions(k));
 const valid=v=>Array.isArray(v)&&countMoves(v)<=storeLimit&&v.every(k=>isChSq(k)?validChSq(k.moves):isStSq(k)?isStepGroup(k.steps):single(k)||(Array.isArray(k)&&k.length>=2&&k.every(single)));
 const migrate=v=>v.map(k=>k==='combo'?['triple','toe']:k);
-try{const saved=migrate(JSON.parse(localStorage.getItem(cacheKey)));if(valid(saved))ids=saved}catch{}
+let placement=null;
+try{
+ const saved=JSON.parse(localStorage.getItem(cacheKey));
+ const rows=migrate(Array.isArray(saved)?saved:saved.figures);
+ if(valid(rows)){
+   ids=rows;
+   if(validPlacement(saved.placement,ids.length))placement=saved.placement;
+ }
+}catch{}
 function message(str){
  const t=$('toast');t.hidden=false;t.textContent=str;clearTimeout(noticeTimer);
  noticeTimer=setTimeout(()=>{t.hidden=true},2300);
@@ -189,12 +197,36 @@ function tickUI(){
   }
  }
 }
-function edit(next,focus=-1,record=true){
+// Conserver la correspondance des raccords lors d'une insertion, d'un
+// déplacement ou d'une dissociation. Les nouvelles liaisons partent à zéro.
+function carryPlacement(next,order){
+ if(!placement||!next.length)return null;
+ if(!order){
+   order=next.map((_,i)=>i);
+   if(next.length!==ids.length){
+     let a=0;
+     while(a<Math.min(next.length,ids.length)&&next[a]===ids[a])a++;
+     const diff=next.length-ids.length;
+     order=next.map((_,i)=>i<a?i:i<a+diff?-1:i-diff);
+   }
+ }
+ const anchor=order.indexOf(placement.anchor);
+ if(anchor<0)return null;
+ const bends=order.slice(1).map((j,i)=>j>0&&order[i]===j-1?placement.bends[j-1]:0);
+ return {...placement,anchor,bends};
+}
+function edit(next,focus=-1,record=true,requested=carryPlacement(next)){
  if(!valid(next)){message('Un programme peut contenir jusqu’à '+storeLimit+' figures.');return}
- if(record&&JSON.stringify(next)!==JSON.stringify(ids)){stack.push(ids);if(stack.length>60)stack.shift();redo=[]}
+ if(record&&JSON.stringify([next,requested])!==JSON.stringify([ids,placement])){
+   stack.push({ids,placement});if(stack.length>60)stack.shift();redo=[];
+ }
  ids=next;
- try{localStorage.setItem(cacheKey,JSON.stringify(ids))}catch{}
- run=construct(ids.length?ids:[demo[0]]);
+ run=construct(ids.length?ids:[demo[0]],requested);
+ placement=run.route.placement;
+ if(requested&&!placement)message('Trajet trop proche des bandes. Placement automatique rétabli.');
+ $('rinkOpen').disabled=!ids.length;
+ $('rinkOpen').classList.toggle('positioned',!!placement);
+ try{localStorage.setItem(cacheKey,JSON.stringify(placement?{figures:ids,placement}:ids))}catch{}
  time=0;lastPart=-1;follow=focus<0;play(false);
  $('seek').max=run.duration;
  const total=ids.map(cellMoves).flat().length;
@@ -217,12 +249,15 @@ function edit(next,focus=-1,record=true){
  dirty=true;
 }
 function addItem(k,at=ids.length){
- const seq=ids.slice();seq.splice(at,0,k);edit(seq,at);
+ const seq=ids.slice(),order=ids.map((_,i)=>i);
+ seq.splice(at,0,k);order.splice(at,0,-1);edit(seq,at,true,carryPlacement(seq,order));
  if(ids.length===seq.length)message(items[k][0]+' · figure '+(at+1));
 }
 function moveItem(from,to){
  if(from===to||to<0||to>=ids.length)return;
- const seq=ids.slice();seq.splice(to,0,seq.splice(from,1)[0]);edit(seq,to);
+ const seq=ids.slice(),order=ids.map((_,i)=>i);
+ seq.splice(to,0,seq.splice(from,1)[0]);order.splice(to,0,order.splice(from,1)[0]);
+ edit(seq,to,true,carryPlacement(seq,order));
 }
 function drag(e,payload){
  runningDrag=payload;e.dataTransfer.setData('text/plain',JSON.stringify(payload));
@@ -319,7 +354,10 @@ function buildStrip(){
    }
    const multi=!grouped&&library.families[info.clips[key].family]?.ids.length>1;
    button(controls,'pencil',isChSq(key)?'Modifier la séquence chorégraphique':grouped?'Modifier le combo':step?.aerial?'Modifier le sens du saut':step?.gliding?'Régler la glisse':step?'Modifier la carre de départ ou créer une suite':spin?'Régler la pirouette ou créer un combo':multi?'Modifier le saut ou créer un combo':'Créer un combo à partir de cette figure',grouped||spin||step||multi?'Modifier':'+ Combo',()=>openCombo(i));
-   button(controls,'del','Retirer '+label,icon('close'),()=>edit(ids.filter((_,idx)=>idx!==i),Math.max(0,i-1)));
+   button(controls,'del','Retirer '+label,icon('close'),()=>{
+     const seq=ids.filter((_,idx)=>idx!==i);
+     edit(seq,Math.max(0,i-1),true,carryPlacement(seq,ids.map((_,j)=>j).filter(j=>j!==i)));
+   });
    const arrows=document.createElement('div');controls.append(arrows);
    button(arrows,'left','Déplacer '+label+' vers la gauche',icon('chevron','flip'),()=>moveItem(i,i-1)).disabled=!i;
    button(arrows,'right','Déplacer '+label+' vers la droite',icon('chevron'),()=>moveItem(i,i+1)).disabled=i===ids.length-1;
@@ -336,10 +374,10 @@ function buildStrip(){
 }
 function historyStep(undo){
  const from=undo?stack:redo,to=undo?redo:stack;
- if(from.length){to.push(ids);edit(from.pop(),-1,false)}
+ if(from.length){to.push({ids,placement});const old=from.pop();edit(old.ids,-1,false,old.placement)}
 }
 $('undo').onclick=()=>historyStep(true);$('redo').onclick=()=>historyStep(false);
-$('empty').onclick=()=>edit([]);$('example').onclick=()=>edit(demo.slice());
+$('empty').onclick=()=>edit([]);$('example').onclick=()=>edit(demo.slice(),-1,true,null);
 $('play').onclick=()=>play(!playing);$('prev').onclick=()=>skip(-1);$('next').onclick=()=>skip(1);
 $('seek').oninput=e=>jump(+e.target.value);
 $('rate').onchange=e=>{airReplayEnd=null;rate=+e.target.value};
@@ -347,12 +385,12 @@ $('tracks').onclick=()=>{$('tracks').setAttribute('aria-pressed',tracks=!tracks)
 $('save').onclick=()=>{
  const link=document.createElement('a');
  const sequences=ids.flat().map(positionOptions).filter(Boolean);
- const version=ids.some(isChSq)?16:ids.flat().some(k=>aerialData(k))?15:ids.flat().some(k=>info.clips[k]?.glide?.spiral)?14:ids.flat().some(k=>info.clips[k]?.glide?.low)?13:ids.flat().some(k=>glideOptions(k))?12:ids.some(isStSq)||ids.flat().some(k=>['threeEdge','twEdge'].includes(stepData(k)?.base))?11:
+ const version=placement?17:ids.some(isChSq)?16:ids.flat().some(k=>aerialData(k))?15:ids.flat().some(k=>info.clips[k]?.glide?.spiral)?14:ids.flat().some(k=>info.clips[k]?.glide?.low)?13:ids.flat().some(k=>glideOptions(k))?12:ids.some(isStSq)||ids.flat().some(k=>['threeEdge','twEdge'].includes(stepData(k)?.base))?11:
    ids.flat().some(k=>stepData(k)?.changes)?10:
    ids.flat().some(k=>stepKeys.has(k))?9:
    ids.flat().some(k=>info.clips[k].choreo||info.clips[k].holds?.some(h=>isExtension(h.base)))?8:
    ids.flat().some(k=>info.clips[k].holds?.some(h=>styleOf(h.base)))?7:ids.flat().some(k=>info.clips[k].review)?6:sequences.some(hasTransfer)?5:sequences.length?4:ids.flat().some(k=>!Object.hasOwn(library.moves,k))?3:2;
- const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids,...(estNeutre(perso)?{}:{personnage:{...perso,modele:chosen}})},null,2)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids,placement:placement||undefined,...(estNeutre(perso)?{}:{personnage:{...perso,modele:chosen}})},null,2)],{type:'application/json'}));
  link.href=url;link.download='Programme de patinage.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
 };
 $('open').onclick=()=>$('importer').click();
@@ -361,15 +399,16 @@ $('importer').onchange=async e=>{
  try{
   if(file.size>50000)throw Error();
   const obj=JSON.parse(await file.text());
-  obj.figures=migrate(obj.figures);if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].includes(obj.version)||obj.version<16&&obj.figures.some(isChSq)||!valid(obj.figures)||!obj.figures.length)throw Error();
-  edit(obj.figures);
+  obj.figures=migrate(obj.figures);if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].includes(obj.version)||obj.version<16&&obj.figures.some(isChSq)||!valid(obj.figures)||!obj.figures.length)throw Error();
+  if(obj.version===17?!validPlacement(obj.placement,obj.figures.length):'placement' in obj)throw Error();
+  edit(obj.figures,-1,true,obj.placement||null);
   const venu=obj.personnage&&lirePersonnage(obj.personnage,piecesTete);
   if(venu){
    const {modele,...reste}=venu;perso=reste;garderPersonnage();
    if(modele!==chosen&&idsOfModels.includes(modele)){$('skins').value=modele;await $('skins').onchange()}
    else{await habiller(perso);refreshPosters();draw()}
   }
-  message(venu?'Programme et personnage ouverts.':'Programme ouvert.');
+  if(!obj.placement||placement)message(venu?'Programme et personnage ouverts.':'Programme ouvert.');
  }catch{message('Choisissez un fichier JSON enregistré avec Programme libre.')}
 };
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('theatre').requestFullscreen()}catch{message('Plein écran indisponible dans ce navigateur.')}};
@@ -403,7 +442,7 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId);
 canvas.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(.001*e.deltaY),.38,1.9);dirty=true};canvas.ondblclick=reset;
 window.addEventListener('keydown',e=>{
- if($('composer').open||$('personnage').open)return;
+ if(document.querySelector('dialog[open]'))return;
  if(e.target.matches('select,input')||e.altKey||e.defaultPrevented)return;
  if(e.ctrlKey||e.metaKey){
   if(e.code==='KeyZ'||e.code==='KeyY'){e.preventDefault();historyStep(e.code==='KeyZ'&&!e.shiftKey)}return;
@@ -412,7 +451,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();jump(time+(e.code==='ArrowRight'?1:-1)*(e.shiftKey?.5:.04))}
 });
 initLibrary();
-initCombos();initModels();initPersonnage();edit(ids,-1,false);refreshPosters();draw();tickUI();$('load').remove();
+initCombos();initModels();initPersonnage();initRink();edit(ids,-1,false,placement);refreshPosters();draw();tickUI();$('load').remove();
 requestAnimationFrame(animate);
 }
 start().catch(e=>{console.error(e);document.getElementById('load').textContent='La scène 3D ne peut pas démarrer. Ouvrez ce fichier dans Chrome ou Edge avec WebGL activé.'});

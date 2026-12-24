@@ -1,0 +1,20 @@
+{
+  "version": 17,
+  "figures": [
+    "lutz",
+    "sit",
+    "tw",
+    "split"
+  ],
+  "placement": {
+    "anchor": 1,
+    "x": -9,
+    "y": 4,
+    "angle": -1,
+    "bends": [
+      20,
+      8,
+      59.73
+    ]
+  }
+}

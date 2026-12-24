@@ -1,0 +1,18 @@
+{
+  "version": 17,
+  "figures": [
+    "eagle",
+    "split",
+    "sit"
+  ],
+  "placement": {
+    "anchor": 1,
+    "x": 4,
+    "y": -4,
+    "angle": -162,
+    "bends": [
+      2.6,
+      -38
+    ]
+  }
+}

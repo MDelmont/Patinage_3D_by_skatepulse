@@ -97,8 +97,16 @@ assert 'combo' not in ids and load(asset('transfer'))['kind']=='direct'
 assert ['model-'+m['id'] for m in cat['models']]==lib['models']
 for f in (root/'programmes').glob('*.json'):
     p=load(f)
-    if any(isinstance(c,dict) and c.get('type')=='ChSq' for c in p['figures']):assert p['version']==16,f
-    assert p['version'] in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) and 0<len(p['figures'])<=80 and valid(p['figures']),f
+    if any(isinstance(c,dict) and c.get('type')=='ChSq' for c in p['figures']):assert p['version'] in (16,17),f
+    if p['version']==17:
+        a=p['placement']
+        assert type(a['anchor']) is int and 0<=a['anchor']<len(p['figures']),f
+        assert all(type(a[k]) in (int,float) and abs(a[k])<=10000 for k in ('x','y')),f
+        assert type(a['angle']) in (int,float) and abs(a['angle'])<=180,f
+        assert isinstance(a['bends'],list) and len(a['bends'])+1==len(p['figures']),f
+        assert all(type(b) in (int,float) and abs(b)<=75 for b in a['bends']),f
+    else:assert 'placement' not in p,f
+    assert p['version'] in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17) and 0<len(p['figures'])<=80 and valid(p['figures']),f
 for k in ids:
     entry=cards[k]
     data=load(asset(lib['moves'][k]))

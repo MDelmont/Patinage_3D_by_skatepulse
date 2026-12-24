@@ -8,7 +8,7 @@ const matrix=(x,y,a,b)=>{let [u,v]=rotate(...b,a);return [x-u,y-v,a]};
 // Curvature only affects connecting glides. It moves the entire skeleton rigidly
 // about the loaded ankle. Integration uses the midpoint tangent in each interval.
 const paths=new Map();
-function prepare(key,bend=0){
+function prepare(key,bend=0,cache=true){
  const hash=key+':'+bend;
  if(paths.has(hash))return paths.get(hash);
  const c=info.clips[key],n=c.n,poses=[],coords=[];
@@ -30,11 +30,11 @@ function prepare(key,bend=0){
    prior=pivot;prev=a;
  }
  const result={poses,coords,end:point(poses[n-1],...c.end.origin),turn:(c.glide?c.glide.rate*rad*(c.n-1)/100*c.start.state[0]*c.start.state[1]*c.start.state[2]:principal((c.end.angle-c.start.angle)*rad))+bend};
- paths.set(hash,result);
+ if(cache)paths.set(hash,result);
  return result;
 }
-function attach(last,key,steer=0){
- const c=info.clips[key],curve=prepare(key,steer);
+function attach(last,key,steer=0,cache=true){
+ const c=info.clips[key],curve=prepare(key,steer,cache);
  const orient=last.heading-c.start.angle*rad;
  const align=matrix(...last.pos,orient,c.start.origin);
  let minX=last.minX,minY=last.minY,maxX=last.maxX,maxY=last.maxY;
@@ -42,7 +42,7 @@ function attach(last,key,steer=0){
    const [x,y]=point(align,...r);
    minX=Math.min(minX,x);minY=Math.min(minY,y);maxX=Math.max(maxX,x);maxY=Math.max(maxY,y);
  }
- const seg={align,curve,key,c,heading:last.heading};
+ const seg={align,curve,key,c,steer,heading:last.heading};
  return {pos:point(align,...curve.end),heading:last.heading+curve.turn,minX,maxX,minY,maxY,
   parts:last.parts.concat(seg),strain:last.strain+Math.abs(steer)};
 }
@@ -102,16 +102,18 @@ function contactLabel(surfaces){
  const knee=surfaces[0]==='knee'?'gauche':'droit';
  return surfaces.includes('blade')?'Lame et genou '+knee:'Genou '+knee;
 }
-function construct(blocks){
+function construct(blocks,placement=null){
  const {ids,connections,slots}=expand(blocks);
- const plan=layout(ids,connections),parts=plan.parts,frames=[],cx=(plan.minX+plan.maxX)/2,cy=(plan.minY+plan.maxY)/2;
- const dx=plan.maxX-plan.minX,dy=plan.maxY-plan.minY;
+ const plan=layout(ids,connections),route=chooseRoute(plan,slots,placement);
+ const {parts,cx,cy,scale}=route.shape,frames=[];
+ const dx=route.placement?route.shape.dx:plan.maxX-plan.minX;
+ const dy=route.placement?route.shape.dy:plan.maxY-plan.minY;
  let i0=0;
  for(const [index,seg] of parts.entries()){
    const {align,curve,key,c}=seg;
    const data=c.poseData||clip,blades=c.bladeData||marks;
    seg.start=i0/100;seg.end=(i0+c.n-1)/100;const j=Math.floor(index/2),slot=slots[j];
-   seg.step=slot.index;seg.inner=slot.pos;seg.index=2*slot.index+(index%2&&slots[j+1].index!==slot.index?1:0);
+   seg.step=slot.index;seg.inner=slot.pos;
    for(let i=0;i<c.n;i++){
      const d=curve.poses[i],p=point(align,d[0],d[1]);
      const tr=[p[0]-cx,p[1]-cy,align[2]+d[2]],f=i/(c.n-1);
@@ -150,5 +152,5 @@ function construct(blocks){
  }
  const cells=blocks.map((_,i)=>parts.find(s=>s.index===i*2));
  const joins=blocks.slice(1).map((_,i)=>parts.find(s=>s.index===i*2+1));
- return {cells,joins,parts,frames,duration:i0/100,dx,dy,scale:Math.max(1,(dx+10)/29,(dy+10)/53)};
+ return {cells,joins,parts,frames,duration:i0/100,dx,dy,scale,route};
 }
