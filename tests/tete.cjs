@@ -9,7 +9,7 @@ const charge=nom=>{
  assert.strictEqual(s.zones.reduce((n,z)=>n+z[1],0),s.array.length/15,nom+' zones');
  return s;
 };
-const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/cils.js')+read('src/web/tete.js')+
+const T=vm.runInThisContext('(()=>{'+read('src/web/implantations.js')+read('src/web/marques.js')+read('src/web/finesse.js')+read('src/web/formes.js')+read('src/web/iris.js')+read('src/web/cils.js')+read('src/web/maquillages.js')+read('src/web/tete.js')+
  ';return {FORMES,REGLAGES,champ,volume,assembler,lirePersonnage,teinte,lineaire}})()');
 let graine=7;const alea=()=>(graine=graine*16807%2147483647)/2147483647;
 const ids=[...T.REGLAGES.keys()];

@@ -210,6 +210,7 @@ function lirePersonnage(o,pieces){
  if(r.barbeForme)delete r.barbeZones;
  // Iris : réglages des deux yeux, puis œil droit seul s'il est différent.
  const i=lireIris(o.iris,false),d=lireIris(o.irisDroit,true);if(i)r.iris=i;if(d)r.irisDroit=d;
+ const fard=lireMaquillage(o.maquillage);if(fard){r.maquillage={...(fard.id?{id:fard.id}:{}),calques:fard.calques};for(const k of ['cils','sourcils'])if(fard[k])r.maquillage[k]=fard[k]}
  for(const kind in POILS){const v=o.meches?.[kind];if(PIECES.some(p=>p.id===v&&p.kind===kind)&&v!==POILS[kind])(r.meches=r.meches||{})[kind]=v}
  if(typeof o.nom==='string'&&o.nom.trim())r.nom=o.nom.trim().slice(0,40);
  if(typeof o.modele==='string')r.modele=o.modele.slice(0,40);

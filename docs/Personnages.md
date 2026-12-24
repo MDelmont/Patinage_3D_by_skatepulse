@@ -18,6 +18,8 @@ Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne têt
 | Implantations des cheveux, formes de moustache et de barbe | `src/web/implantations.js` |
 | Réglages fins, asymétrie, morceaux, enfance | `src/web/finesse.js` |
 | Formes de cils | `src/web/cils.js` |
+| Formes, matières et maquillages prêts | `src/web/maquillages.js` |
+| Peinture du maquillage, atelier | `src/web/maquillage.js`, `src/web/atelierMaquillage.js` |
 | Formes typées : contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne | `src/web/formes.js` |
 | Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
@@ -109,6 +111,46 @@ La barbe est une seule pièce, `barbe.py` : chaque poil connaît sa zone, son ra
 ![Les dix-sept sourcils](images/sourcils.jpg)
 
 ![Les dix-sept formes de cils](images/cils.jpg)
+
+### Atelier maquillage
+
+![Les huit maquillages entiers](images/maquillages.jpg)
+
+L'onglet **Maquillage** est rangé par partie du visage. Un point marque les parties déjà maquillées.
+
+| Partie | Formes | Looks prêts |
+|---|---|---|
+| Paupières | 31 | 14 |
+| Traits d'œil | 17 | 10 |
+| Cils | 3 formes peintes, mascara en deux couleurs, 16 faux cils | 9 |
+| Sourcils | 7 formes, poils teints en deux couleurs | 8 |
+| Joues | 15 | 10 |
+| Teint | 19 | 10 |
+| Lèvres | 16 | 12 |
+| Motifs | 51 | 8 |
+
+![Huit mélanges sur huit visages](images/maquillages-melanges.jpg)
+
+![L'atelier : un trait au doigt, étiré vers la tempe](images/atelier-maquillage.jpg)
+
+- **Mélanger** : un look ne change que sa partie. Chaque partie propose aussi celle des maquillages entiers : les yeux de l'un, les lèvres de l'autre. « Mélange au hasard » en tire un, « Autres couleurs » fait tourner les teintes.
+- **Ajouter une forme** : couleur, dégradé sur deux ou trois couleurs et son sens, matière (mat, satiné, brillant, métallique, pailleté), côté, force, puis les réglages de la forme. Elle se déplace, s'agrandit et tourne.
+- **Peindre à la main** : crayon, pinceau, pinceau à poudre, doigt, éponge, pinceau sec. Taille, douceur et dosage se règlent ; repasser en met plus. Un calque a une couleur : « Autre couleur, par-dessus » en ouvre un nouveau.
+- **Retoucher** : estompe, gomme et pinceaux marchent sur tous les calques, formes comprises. « Limiter à » empêche de déborder de la paupière, du dessous de l'œil ou des lèvres.
+- **Enregistrer** : dans « Tout ». Le maquillage est gardé dans ce navigateur. « Exporter » en fait un fichier, « Ouvrir un fichier » le relit.
+
+Un maquillage a 40 calques au plus. Un geste à côté du visage tourne toujours la tête.
+
+Chaque maquillage est une fiche : identifiant fixe, nom, prix en jetons, rareté, calques, et si besoin `cils` et `sourcils`. Le prix et la rareté attendent la boutique et ne changent rien pour l'instant. Le personnage garde une copie des calques : supprimer une fiche ne le démaquille pas.
+
+Pour en ajouter, dans `maquillages.js`, puis lancer `outils/pack.py` :
+
+- **un maquillage entier** : le contenu du fichier exporté, dans `MAQUILLAGES` ;
+- **un look d'une partie** : une ligne dans `LOOKS` ;
+- **une forme** : une ligne dans `FORMES_FARD`, tracée en millimètres sur le visage de repos, d'un seul côté. Son reflet et sa vignette se font seuls ;
+- **un outil** : une ligne dans `OUTILS`.
+
+Les calques sont réunis en une seule image, lue par la peau à l'endroit du visage de repos. Le maquillage suit donc toutes les formes de visage, et le nombre de calques ne ralentit pas le patinage. Limite : le dessin s'arrête avant les oreilles et le cou.
 
 ### Âge et peau
 
