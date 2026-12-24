@@ -221,7 +221,7 @@ function edit(next,focus=-1,record=true,requested=carryPlacement(next)){
    stack.push({ids,placement});if(stack.length>60)stack.shift();redo=[];
  }
  ids=next;
- run=construct(ids.length?ids:[demo[0]],requested);
+ run=poserGabarit(construct(ids.length?ids:[demo[0]],requested));
  placement=run.route.placement;
  if(requested&&!placement)message('Trajet trop proche des bandes. Placement automatique rétabli.');
  $('rinkOpen').disabled=!ids.length;
@@ -390,14 +390,14 @@ $('save').onclick=()=>{
    ids.flat().some(k=>stepKeys.has(k))?9:
    ids.flat().some(k=>info.clips[k].choreo||info.clips[k].holds?.some(h=>isExtension(h.base)))?8:
    ids.flat().some(k=>info.clips[k].holds?.some(h=>styleOf(h.base)))?7:ids.flat().some(k=>info.clips[k].review)?6:sequences.some(hasTransfer)?5:sequences.length?4:ids.flat().some(k=>!Object.hasOwn(library.moves,k))?3:2;
- const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids,placement:placement||undefined,...(estNeutre(perso)?{}:{personnage:{...perso,modele:chosen}})},null,2)],{type:'application/json'}));
+ const url=URL.createObjectURL(new Blob([JSON.stringify({version,figures:ids,placement:placement||undefined,...(personnageVierge(perso,piecesTete)?{}:{personnage:{...perso,modele:chosen}})},null,2)],{type:'application/json'}));
  link.href=url;link.download='Programme de patinage.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
 };
 $('open').onclick=()=>$('importer').click();
 $('importer').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  try{
-  if(file.size>50000)throw Error();
+  if(file.size>4e6)throw Error();
   const obj=JSON.parse(await file.text());
   obj.figures=migrate(obj.figures);if(![1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17].includes(obj.version)||obj.version<16&&obj.figures.some(isChSq)||!valid(obj.figures)||!obj.figures.length)throw Error();
   if(obj.version===17?!validPlacement(obj.placement,obj.figures.length):'placement' in obj)throw Error();

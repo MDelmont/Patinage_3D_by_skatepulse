@@ -1,14 +1,16 @@
 // Branche la physique des cheveux sur la lecture : mêmes images pour un même instant, même en reculant dans le temps.
 const osCheveux=[osTete.tete,osTete.buste,...['Bras.G','Bras.D','Avant-bras.G','Avant-bras.D'].map(boneIndex)];
 const cheveuxVivants=(()=>{
- let source=null,version=-1,parcours=null,corps=null,etat=null,n=0,souplesse=1,guides=null,liaison=null,data=null,reperes=new Map();const elan=creerElan(),bloc=()=>osCheveux.map(()=>new M()),os=bloc();
- const repos=osCheveux.map((_,i)=>{const m=new M();if(!i)m.makeTranslation(0,-.013,.558);return m.elements});
+ let source=null,version=-1,parcours=null,corpsVu=null,etat=null,n=0,souplesse=1,guides=null,liaison=null,data=null,reperes=new Map();const elan=creerElan(),bloc=()=>osCheveux.map(()=>new M()),os=bloc();
+ // Le calcul se fait à l'échelle de la tête : un petit et un grand gabarit gardent la même coiffure.
+ let repos=null,mesure='';
  let volumesCorps=null,volumes=null;
  function mesurer(){
-  if(corps===modeleBrut)return;corps=modeleBrut;const a=modeleBrut.getAttribute('position').data.array,b=[];
+  if(corpsVu===actor.geometry&&mesure===cleGabarit)return;corpsVu=actor.geometry;mesure=cleGabarit;const a=actor.geometry.getAttribute('position').data.array,b=[],bras3=gabarit.forme.bras;
+  {const l=osDebout(info.names.map(()=>new M()),gabarit,false);repos=osCheveux.map(j=>l[j].elements)}
   for(let i=0;i<a.length;i+=15)if((a[i+12]===osTete.buste&&a[i+14]>.5||a[i+13]===osTete.buste&&a[i+14]<=.5)&&a[i+2]>.02&&a[i+2]<.50)b.push(a[i],a[i+1],a[i+2]);
   const bras=(x,z,t)=>({a:[x,0,z],b:[x,0,t]});
-  volumesCorps=[{type:'tranches',os:1,forme:tranches(b,.03,.49)},...[[2,.175,.447,.159,.050],[3,-.175,.447,.159,.050],[4,.175,.159,-.091,.040],[5,-.175,.159,-.091,.040]].map(([o,x,z,t,r])=>({type:'segment',os:o,forme:bras(x,z,t),rayon:r}))];
+  volumesCorps=[{type:'tranches',os:1,forme:tranches(b,.03,.49)},...[[2,.175,.447,.159,.050+.8*bras3[1][1]],[3,-.175,.447,.159,.050+.8*bras3[1][1]],[4,.175,.159,-.091,.040+bras3[3][1]],[5,-.175,.159,-.091,.040+bras3[3][1]]].map(([o,x,z,t,r])=>({type:'segment',os:o,forme:bras(x,z,t),rayon:r}))];
   version=-1;
  }
  function preparer(){
@@ -31,7 +33,7 @@ const cheveuxVivants=(()=>{
  const REPERE=60;
  // Avant le début du programme, le personnage arrive déjà lancé, à la même vitesse.
  const va=new V(),vb=new V(),mv=new M();
- const lireOs=t=>{osCheveux.forEach((j,i)=>osAu(t,j,os[i]));if(t<0){va.setFromMatrixPosition(os[1]);vb.setFromMatrixPosition(osAu(.05,osTete.buste,mv)).sub(va).multiplyScalar(t/.05);for(const m of os){m.elements[12]+=vb.x;m.elements[13]+=vb.y}}return os.map(m=>m.elements)};
+ const lireOs=t=>{osCheveux.forEach((j,i)=>osAu(t,j,os[i]));if(t<0){va.setFromMatrixPosition(os[1]);vb.setFromMatrixPosition(osAu(.05,osTete.buste,mv)).sub(va).multiplyScalar(t/.05);for(const m of os){m.elements[12]+=vb.x;m.elements[13]+=vb.y}}const e=1/gabarit.tete;if(e!==1)for(const m of os)for(let i=0;i<15;i++)m.elements[i]*=e;return os.map(m=>m.elements)};
  return {
   regler(v){if(v!==souplesse)parcours=null;souplesse=v},
   // Amène les cheveux à l'instant t du programme. Après un saut dans le temps, on repart du dernier repère, ou on rejoue la seconde d'avant.

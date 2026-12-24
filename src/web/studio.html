@@ -33,7 +33,7 @@
  <nav>
   <button id="rinkOpen" title="Placer les figures sur la piste" aria-label="Placer les figures sur la piste"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="5"/><path d="M12 5v14M6 5.5v13M18 5.5v13"/><circle cx="12" cy="12" r="3"/></svg><span>Piste</span></button>
   <label for="skins">Modèle</label><select aria-label="Modèle 3D" id="skins"></select>
-  <button id="perso" title="Personnaliser la tête, les couleurs et la coiffure"><svg><use href="#i-face"/></svg><span>Personnage</span></button>
+  <button id="perso" title="Personnaliser le visage, le corps et la tenue"><svg><use href="#i-face"/></svg><span>Personnage</span></button>
   <button id="open" title="Ouvrir un programme enregistré" aria-label="Ouvrir un programme"><svg><use href="#i-open"/></svg><span>Ouvrir</span></button>
   <input type="file" id="importer" accept=".json,application/json" hidden>
   <button id="save" title="Enregistrer ce programme sur l’ordinateur" aria-label="Enregistrer le programme"><svg><use href="#i-file"/></svg><span>Enregistrer</span></button>
@@ -168,20 +168,22 @@
  <header><h2 id="teteTitre">Mon personnage</h2><div><button id="teteZero">Tout remettre à zéro</button></div></header>
  <div id="teteCorps">
   <div id="teteGauche">
-   <canvas id="teteVue" aria-label="Aperçu de la tête. Faites glisser pour tourner, utilisez la molette pour zoomer."></canvas>
+   <canvas id="teteVue" aria-label="Aperçu du personnage. Faites glisser pour tourner, utilisez la molette pour zoomer."></canvas>
    <div role="group" aria-label="Angle de l’aperçu"><button data-angle="0">Face</button><button data-angle="0.62">Trois quarts</button><button data-angle="1.5708">Profil</button><button data-angle="3.1416">Dos</button></div>
    <button id="teteSeule" aria-pressed="true">Forme seule</button>
   </div>
   <div id="teteDroite">
    <div id="teteOnglets" role="group" aria-label="Réglages du personnage">
-    <button data-tete="teteForme">Forme</button><button data-tete="teteCouleurs">Couleurs</button><button data-tete="tetePieces">Cheveux</button><button data-tete="teteBarbe">Barbe</button><button data-tete="teteFard">Maquillage</button><button data-tete="tetePeau">Peau et âge</button><button data-tete="teteMes">Mes têtes</button>
+    <button data-tete="teteForme">Visage</button><button data-tete="teteCorpsReglages">Corps</button><button data-tete="teteCouleurs">Couleurs</button><button data-tete="tetePieces">Cheveux</button><button data-tete="teteBarbe">Barbe</button><button data-tete="teteFard">Maquillage</button><button data-tete="teteAccessoires">Tenue</button><button data-tete="tetePeau">Peau et âge</button><button data-tete="teteMes">Mes personnages</button>
    </div>
    <div id="tetePanneaux">
     <div id="teteForme"></div>
+    <div id="teteCorpsReglages" hidden></div>
     <div id="teteCouleurs" hidden></div>
     <div id="tetePieces" hidden></div>
     <div id="teteBarbe" hidden></div>
     <div id="teteFard" hidden></div>
+    <div id="teteAccessoires" hidden></div>
     <div id="tetePeau" hidden></div>
     <div id="teteMes" hidden>
      <label class="nomPerso">Nom<input id="teteNom" maxlength="40" autocomplete="off"><button id="teteGarder">Enregistrer</button></label>

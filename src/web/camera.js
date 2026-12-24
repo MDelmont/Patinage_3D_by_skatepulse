@@ -49,7 +49,7 @@ function placeCamera([x,y,sx,sy,angle],sit,air,wide,horizontal){
      if(gripFocus&&c.glide.grip){
        const focus=fade(.38,c.glide.grip.catchAt,Math.min(time-start,end-time));
        const free=c.start.state[0]===1?R:L;
-       target.lerp(new V(free.x,free.y,free.z+.091),focus);
+       target.lerp(new V(free.x,free.y,free.z/gabarit.k+.091),focus);
        d+=((y?1.82:2.23)-d)*focus;
        el+=.15*focus;
      }
@@ -109,6 +109,8 @@ function placeCamera([x,y,sx,sy,angle],sit,air,wide,horizontal){
    el=pi*.4998;az=0;target.set(0,0,0);
    d=Math.max(14,(run.dy+4)/camera.aspect*2.35,(run.dx+4)*2.35);
  }
+ // Le regard suit la hauteur du personnage. Le recul la suit à moitié : une petite taille se voit petite.
+ if(mode!==3){target.z*=gabarit.k;d*=gabarit.k>1?gabarit.k:Math.sqrt(gabarit.k)}
  if(mode!==3)d*=Math.max(1,(mode===1?.93:mode===2?.76:.85+.16*sit+.1*wide)/camera.aspect);
  az+=offset;el=clamp(el+rise,.019,1.5705);d*=zoom;
  const dir=new V(Math.cos(az)*Math.cos(el),Math.sin(az)*Math.cos(el),Math.sin(el));
@@ -136,7 +138,7 @@ function draw(){
  }
  pose();
  // Derrière le panneau Personnage, la piste garde la coiffure au repos : les curseurs restent rapides.
- visagePiste.animer(estReel(perso)&&!apercu?.ouvert?cheveuxVivants.avancer(time):null);visagePiste.preparer();
+ visagePiste.animer(estReel(perso)&&!apercu?.ouvert?cheveuxVivants.avancer(time):null);visagePiste.preparer();parure.animer(time);effetsGlace.animer(time);
  renderer.render(scene,camera);dirty=false;
 }
 let last=performance.now();

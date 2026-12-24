@@ -212,7 +212,11 @@ function lirePersonnage(o,pieces){
  const i=lireIris(o.iris,false),d=lireIris(o.irisDroit,true);if(i)r.iris=i;if(d)r.irisDroit=d;
  const fard=lireMaquillage(o.maquillage);if(fard){r.maquillage={...(fard.id?{id:fard.id}:{}),calques:fard.calques};for(const k of ['cils','sourcils'])if(fard[k])r.maquillage[k]=fard[k]}
  for(const kind in POILS){const v=o.meches?.[kind];if(PIECES.some(p=>p.id===v&&p.kind===kind)&&v!==POILS[kind])(r.meches=r.meches||{})[kind]=v}
+ const acc=lireAccessoires(o.accessoires);if(acc)r.accessoires=acc;
+ const corps=lireCorps(o.corps);if(corps)r.corps=corps;
  if(typeof o.nom==='string'&&o.nom.trim())r.nom=o.nom.trim().slice(0,40);
  if(typeof o.modele==='string')r.modele=o.modele.slice(0,40);
  return r;
 }
+// Rien n'a été changé : un programme s'enregistre alors sans personnage. Tout réglage relu ci-dessus compte.
+const personnageVierge=(p,pieces)=>JSON.stringify(lirePersonnage(p,pieces))===JSON.stringify(lirePersonnage({},pieces));

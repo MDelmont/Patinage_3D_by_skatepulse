@@ -12,8 +12,10 @@ const ESSAIS={
  moustache:(p,id)=>{p.moustache=id},
  barbe:(p,id)=>{delete p.barbeZones;p.barbeForme=id},
  cicatrice:(p,id)=>{p.cicatrice=id},
- cilsForme:(p,id)=>{p.cilsForme=id}
+ cilsForme:(p,id)=>{p.cilsForme=id},
+ accessoire:(p,id)=>{const a=accessoire(id),v=p.accessoires?.[a.place];p.accessoires={...p.accessoires,[a.place]:v?.id===id?v:{id}}}
 };
+Object.assign(VUES,{oreille:{cible:[.074,-.022,.600],de:[.74,-.52,.05],recul:.30},boucles:{cible:[0,-.02,.602],de:[.10,-.88,.02],recul:.56},nez:{cible:[0,-.12,.597],de:[.22,-.84,-.04],recul:.18},joue:{cible:[.036,-.06,.592],de:[.62,-.62,.02],recul:.36},arcade:{cible:[.044,-.095,.655],de:[.42,-.76,.04],recul:.20},chapeau:{cible:[0,-.005,.672],de:[.36,-.80,.12],recul:.96},grand:{cible:[0,-.005,.715],de:[.38,-.79,.10],recul:1.16},patins:{cible:[0,-.05,-.868],de:[.70,-.56,.16],recul:1.02}});
 for(const m of MORCEAUX){VUES[m.id]=m.vue;ESSAIS['morceau-'+m.id]=(p,id)=>{const q={...p.morceaux};if(id)q[m.id]=id;else delete q[m.id];if(Object.keys(q).length)p.morceaux=q;else delete p.morceaux}}
 // Iris : le même essai pour chaque œil. Un mélange change aussi la couleur principale.
 for(const [cote,cle] of [['irisG','iris'],['irisD','irisDroit']]){
@@ -38,7 +40,7 @@ const atelierVignettes=(()=>{
     const p=JSON.parse(JSON.stringify(perso));ESSAIS[t.kind](p,t.id);
     const ids=mechesDe(p);await preparerMeches([...new Set([...ids,...mechesDe(perso)])]);
     if(apercu.ouvert&&cle===cleDe(t.kind,t.id)&&mechesDe(perso).every(id=>mechesPretes[id])){
-     habillerVisage(p,vignetteNue(t.kind));image=apercu.photo(132,t.kind==='sourcils'?84:132,VUES[t.vue]);habillerVisage(perso);changed=dirty=true;
+     if(t.kind==='silhouette')formerCorps(corps.g,corps.source,p.corps);habillerVisage(p,vignetteNue(t.kind));image=apercu.photo(132,t.kind==='sourcils'?84:132,VUES[t.vue]);formerCorps(corps.g,corps.source,perso.corps);habillerVisage(perso);changed=dirty=true;
      faites.set(cle,image);if(faites.size>400)faites.delete(faites.keys().next().value);
     }
     // Une coiffure juste essayée est rendue : dix coiffures en mémoire seraient trop lourdes.

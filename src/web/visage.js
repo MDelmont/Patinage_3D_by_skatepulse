@@ -311,7 +311,7 @@ const grainPeau=(()=>{
 })();
 // argile : 1 pour montrer la forme seule, sans poils ni couleurs.
 const couleursVisage={argile:{value:0},peau:{value:new V(.584,.223,.122)},irisA:{value:[new V(.19,.05,.02),new V(.19,.05,.02)]},irisB:{value:[new V(),new V()]},irisC:{value:[new V(),new V()]},irisM:{value:[new T.Vector4(0,.5,0,1),new T.Vector4(0,.5,0,1)]},cheveux:{value:new V(.021,.008,.019)},sourcils:{value:new V(.02,.01,.015)},barbe:{value:new V(.02,.01,.015)},levres:{value:new V(.266,.022,.048)},
- rousseur:{value:0},barbeRase:{value:0},maquillage:{value:.45}};
+ couvre:{value:new V()},rousseur:{value:0},barbeRase:{value:0},maquillage:{value:.45}};
 
 const commun=`
 uniform mat4 osTete,osBuste,versOmbre;uniform vec3 pivot;
@@ -492,7 +492,7 @@ void vivre(inout vec3 x,inout vec3 a,inout vec3 b){
  x=mix(x,X,l);a=normalize(mix(a,A,l)+1e-5);b=normalize(mix(b,B,l)+1e-5);
 }
 #endif
-uniform float largeur,pixel,mini,racine;varying vec3 p,n,tg;varying vec4 b;
+uniform vec3 couvre;uniform float largeur,pixel,mini,racine;varying vec3 p,n,tg;varying vec4 b;
 void main(){vec3 x0=position,t0=tangente,n0=normal;
  #ifdef SOUPLE
  vivre(x0,t0,n0);
@@ -506,7 +506,7 @@ void main(){vec3 x0=position,t0=tangente,n0=normal;
  #ifdef OMBRE
  v=vec3(.4393,-.5674,.6964);
  #endif
- p+=normalize(cross(tg,v))*brin.x*max(largeur*(1.-.75*brin.y*brin.y),d*pixel*mini)*mix(.12,1.,smoothstep(0.,racine,brin.y));
+ p+=normalize(cross(tg,v))*brin.x*max(largeur*(1.-.75*brin.y*brin.y),d*pixel*mini)*mix(.12,1.,smoothstep(0.,racine,brin.y))*(couvre.z>.5&&position.z>couvre.x+couvre.y*position.y?0.:1.);
  vec3 q=p;
  #ifdef MIROIR
  q.z=-q.z;
@@ -536,6 +536,7 @@ function creerVisage(rendu,monde,rig,oeil,avecMiroir){
  };
  const vide='void main(){gl_FragColor=vec4(1.);}';
  lot(nuit,{OMBRE:1},peauV,vide,peauVisage,{});
+ lot(nuit,{OMBRE:1},commun+'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(poser(position,1.),1.);}',vide,geometrieParure,{});
  // Matières : nom, teinte, brillance, largeur minimale à l'écran, douceur, finesse du pied, reflet dans la glace.
  const brins=[['cheveux','cheveux',1.,.55,.003,.16,1],['duvet','cheveux',.5,.12,0,.12],['sourcils','sourcils',.25,.16,.016,.12],['barbe','barbe',.30,.16,.010,.10,1],['moustache','barbe',.45,.16,.008,.10,1],['cils','sombre',.2,.14,0,.001]],rien=new T.BufferGeometry(),poils=[];let vu=true;
  u.sombre={value:new V(.006,.004,.004)};

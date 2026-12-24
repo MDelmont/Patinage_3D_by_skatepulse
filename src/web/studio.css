@@ -521,6 +521,7 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
 #personnage .zonesFard button{padding:7px 9px;font-size:12px}
 #personnage .petit{padding:6px 9px;font-size:12px}
 #teteFard .reglage{grid-template-columns:124px 1fr 56px}#teteFard .reglage output{white-space:nowrap}
+#teteCorpsReglages .reglage{grid-template-columns:150px 1fr 56px}#teteCorpsReglages .reglage output{white-space:nowrap}
 .outilsFard{background:#eaf4f4;border-radius:10px;padding:8px}.outilsFard .barreTete{margin-top:7px}
 #partiesFard{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}#personnage #partiesFard button{padding:8px 11px;font-size:13px}#personnage #partiesFard .garnie::after{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-left:6px;vertical-align:middle}
 #teteFard>.choixPiece,#teteFard>.barreTete{margin-bottom:10px}#teteFard section>.barreTete{margin-bottom:9px}
@@ -545,3 +546,8 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
  #personnage button{padding:8px 9px;font-size:12px}
  #personnage>footer{flex-wrap:wrap}#teteHasard{flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}#teteHasard>*{flex:none}
 }
+#personnage .choixImage small{display:block;margin:0;font-size:10.5px;line-height:1.3;font-weight:500;letter-spacing:0;text-transform:none;color:inherit}#personnage .choixImage .rarete{margin-top:2px;font-weight:700}
+#personnage .rarete.commun{color:#4b6679}#personnage .rarete.rare{color:#1764b8}#personnage .rarete.epique{color:#8433c4}#personnage .rarete.legendaire{color:#a35a00}#personnage .choixImage[aria-pressed=true] .rarete{color:white}
+.dessinEffet{display:block;width:100%;aspect-ratio:1;background:linear-gradient(#17384f,#3c7391)}.dessinEffet svg{display:block;width:100%;height:100%}
+#teteAccessoires .pastilles{margin:2px 0 12px}#teteAccessoires .nomPlace{margin-top:10px;font-weight:700}
+@media(min-width:761px){#teteOnglets{flex-wrap:wrap}#personnage #teteOnglets button{flex:1 0 auto;padding:7px 9px;white-space:nowrap}}

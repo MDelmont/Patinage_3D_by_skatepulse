@@ -1,12 +1,12 @@
 # Personnaliser son personnage
 
-23 décembre 2026. **La tête est faite** : forme, couleurs, coiffures, barbes et lunettes. La tenue et la morphologie du corps restent à réaliser. La première partie explique l'éditeur, la seconde est l'étude de départ.
+24 décembre 2026. **La tête, les accessoires et les réglages du corps sont faits.** Un corps plus réaliste et les vêtements restent à réaliser. La première partie explique l'éditeur, la seconde est l'étude de départ.
 
 ## Essai : la tête réaliste
 
 ![En haut à gauche l’ancienne tête, puis la nouvelle avec plusieurs réglages](images/visage-realiste.jpg)
 
-Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 53 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
+Dans **Personnage › Visage**, choisissez **Tête réaliste** ou **Ancienne tête**. La tête réaliste a 30 curseurs de forme et 53 réglages fins, les couleurs de peau, yeux, cheveux, sourcils et lèvres, et trois onglets : **Cheveux**, **Barbe**, **Peau et âge**. Elle suit le même os : les animations ne changent pas.
 
 | Élément | Fichier |
 |---|---|
@@ -20,6 +20,10 @@ Dans **Personnage › Forme**, choisissez **Tête réaliste** ou **Ancienne têt
 | Formes de cils | `src/web/cils.js` |
 | Formes, matières et maquillages prêts | `src/web/maquillages.js` |
 | Peinture du maquillage, atelier | `src/web/maquillage.js`, `src/web/atelierMaquillage.js` |
+| Accessoires : catalogue et modèles | `src/web/accessoires.js` |
+| Accessoires : pose sur la tête et les patins, effets sur la glace, onglet | `src/web/parure.js`, `src/web/effetsGlace.js`, `src/web/atelierAccessoires.js` |
+| Corps : réglages, déformation, adaptation des poses | `src/web/morphologie.js` |
+| Corps : silhouettes, onglet, aperçu en pied | `src/web/atelierCorps.js` |
 | Formes typées : contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne | `src/web/formes.js` |
 | Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
@@ -152,6 +156,36 @@ Pour en ajouter, dans `maquillages.js`, puis lancer `outils/pack.py` :
 
 Les calques sont réunis en une seule image, lue par la peau à l'endroit du visage de repos. Le maquillage suit donc toutes les formes de visage, et le nombre de calques ne ralentit pas le patinage. Limite : le dessin s'arrête avant les oreilles et le cou.
 
+### Corps
+
+Onglet **Corps**. On part d'une silhouette neutre, puis on règle. Dix points de départ numérotés, sans catégorie, une hauteur de 1 m 25 à 2 m et 12 curseurs : corpulence, muscles, longueur des jambes, épaules, poitrine, bras, tour de taille, ventre, hanches, fessier, cuisses, mollets. Un double clic remet un curseur au milieu.
+
+- **Forme.** Seul le maillage au repos change. La tête, les mains et les patins gardent leur forme.
+- **Poses.** Aucune animation n'est refaite. À chaque image, le corps grandit autour de la lame d'appui, les jambes et les bras sont recalculés, et les bras s'écartent de ce que le buste a pris. Une main qui tient un patin le tient toujours.
+- **Autour.** Le tracé, les effets, les cheveux, les accessoires, la caméra et les vignettes des figures suivent.
+- **Contrôle.** `tests/morphologie.cjs` joue toutes les figures sur six gabarits extrêmes. `DETAIL=1` affiche les pires valeurs.
+
+Limite : à 1 m 25, un pied peut se décaler de quelques centimètres pendant un changement de pied (trois, twizzle, roulé, butterfly).
+
+### Accessoires
+
+Ils se choisissent dans l'onglet **Tenue**.
+
+![Casque chat, casquette, canard, bonnet grenouille, glace, bijoux, bottines en feu, flammes, pétales, trace arc-en-ciel](images/accessoires.jpg)
+
+19 accessoires, un seul par emplacement :
+
+- **Bijoux et piercings** : créoles, lune et étoile, bagues et chaînette, septum, chaîne nez-oreille, barre à l'arcade ;
+- **Sur la tête** : casque chat, casquette à l'envers, canard, bonnet grenouille, glace renversée ;
+- **Patins** : lames dorées, lames néon, guêtres en fourrure, bottines en feu ;
+- **Effets sur la glace** : trace arc-en-ciel, étincelles sur les carres, pétales pendant les pirouettes, flammes à la réception des sauts.
+
+Les bijoux et les objets de tête demandent la tête réaliste. Ils suivent la forme du visage et la hauteur de la coiffure. La casquette et le bonnet rentrent les cheveux du dessus. Les objets de tête penchent et les boucles se balancent avec le mouvement ; le même instant du programme donne toujours la même image.
+
+Tout est ouvert à l'essai. Le prix en jetons, la rareté et le mérite (« 50 séances » pour les lames dorées) attendent la boutique et ne changent rien pour l'instant.
+
+Pour en ajouter, dans `accessoires.js`, puis lancer `outils/pack.py` : une ligne dans `ACCESSOIRES`, et son modèle dans `MODELES`, ou sa teinte dans `TEINTES_PATIN`. Un nouvel effet s'écrit dans `effetsGlace.js`. `tests/accessoires.cjs` contrôle le tout.
+
 ### Âge et peau
 
 ![La même tête à 10, 14, 20, 35 et 50 ans](images/ages.jpg)
@@ -177,7 +211,7 @@ Les cheveux ont un poids, de l'élan, et glissent sur la tête, le dos et les br
 - **Retour en arrière** : un repère est gardé toutes les demi-secondes. Un passage déjà vu se rejoue à l'identique.
 - **Méthode** : celle de TressFX (AMD), réécrite ici. Aucun code extérieur n'est copié.
 
-Limites de l'essai : pas de lunettes ni de bijoux, pas d'expression du visage. Les cheveux ne se cognent pas entre eux, ni contre les jambes ; quelques mèches peuvent encore entrer un peu dans le dos ou l'épaule. L'âge ne change pas encore le corps ni les mains : un enfant garde la taille et la carrure d'un adulte. Pour refabriquer `visage.json`, il faut télécharger `gnm_head.npz` (54 Mo) depuis le dépôt de Google. Le reste du studio n'en a pas besoin.
+Limites de l'essai : pas de lunettes ni de bijoux, pas d'expression du visage. Les cheveux ne se cognent pas entre eux, ni contre les jambes ; quelques mèches peuvent encore entrer un peu dans le dos ou l'épaule. L'âge ne change pas le corps tout seul : la taille se règle dans l'onglet Corps. Pour refabriquer `visage.json`, il faut télécharger `gnm_head.npz` (54 Mo) depuis le dépôt de Google. Le reste du studio n'en a pas besoin.
 
 **Licence** : Apache 2.0, usage gratuit, même commercial. Il faut garder `vendor/gnm/LICENSE` et `vendor/gnm/MODIFICATIONS.txt`. Les deux textes sont aussi copiés dans `index.html`.
 
@@ -268,6 +302,15 @@ Les poses les plus touchées sont surtout celles des sauts, bras serrés. Un lé
 | Ready Player Me | Plus disponible. Le service a [fermé le 31 janvier 2026](https://avatarsdk.com/blog/2026/08/31/avatar-platforms-2026-whos-alive-whos-gone/) selon plusieurs concurrents |
 
 Pour MakeHuman, les [éléments de base sont libres](https://static.makehumancommunity.org/about/license.html) (CC0). Certains [paquets supplémentaires](https://static.makehumancommunity.org/assets/assetpacks.html) demandent de citer l'auteur (CC-BY). MPFB n'a pas été installé ni essayé ici.
+
+### Corps réaliste : ressources (licences lues le 24 décembre 2026)
+
+| Ressource | Licence | Avis |
+|---|---|---|
+| [Anny](https://github.com/naver/anny) (NAVER) | Code Apache 2.0, données MakeHuman CC0 | **Recommandé.** De l'enfant à l'adulte, réglages continus. Ne pas utiliser l'option `smplx`, non commerciale |
+| [MHR](https://github.com/facebookresearch/MHR) (Meta) | Apache 2.0 | Solution de rechange, avec corrections de forme aux articulations |
+
+Rien n'est encore téléchargé ni essayé. Le corps, les mains et le cou seraient remplacés. Les 17 os, les animations, l'adaptation des poses et les curseurs resteraient. Les tenues sont à redessiner sur le nouveau corps.
 
 Les [échanges entre développeurs three.js](https://discourse.threejs.org/t/sharing-a-skeleton-between-different-skinned-meshes/61189) décrivent la même organisation : plusieurs pièces séparées qui partagent un seul squelette. Pour les cheveux souples, [three-vrm](https://github.com/pixiv/three-vrm) emploie des os à ressort. Le principe peut être repris dans notre lecteur sans adopter son format.
 

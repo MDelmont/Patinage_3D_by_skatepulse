@@ -9,7 +9,6 @@ const DEPART_PEAU={ans:.25,rides:.5,gris:.5,relachement:.5,perte:.5,grains:0,gra
 const estReel=p=>p.visage!=='simple';
 let modeleBrut=skater,perso=lirePersonnage({},piecesTete),assemblage=0;
 try{perso=lirePersonnage(JSON.parse(localStorage.getItem(CLE_TETE)),piecesTete)||perso}catch{}
-const estNeutre=p=>!Object.keys(p.forme).length&&!Object.keys(p.couleurs).length&&p.coiffure==='modele'&&!p.barbe&&!p.lunettes&&p.bijoux&&p.cils;
 const brut=g=>({array:g.getAttribute('position').data.array,index:g.index.array,zones:g.userData.zones});
 // Tête réaliste : le corps garde son maillage, ses triangles de tête sont retirés.
 const visagePiste=creerVisage(renderer,scene,bones,camera,true);
@@ -19,7 +18,7 @@ function sansTete(g){
  for(let i=0;i<idx.length;i+=3)if(!(tete(idx[i])||tete(idx[i+1])||tete(idx[i+2])))garde.push(idx[i],idx[i+1],idx[i+2]);
  return garde;
 }
-// Forme seule : tête chauve, sans poils ni couleurs, pour juger la forme. Réservée à l'onglet Forme.
+// Forme seule : tête chauve, sans poils ni couleurs, pour juger la forme. Réservée à l'onglet Visage.
 let formeSeule=true;
 const voitForme=()=>!!apercu?.ouvert&&formeSeule&&!$('teteForme').hidden&&estReel(perso);
 function habillerVisage(p,nu=voitForme()){
@@ -45,7 +44,7 @@ function habillerVisage(p,nu=voitForme()){
  couleursVisage.barbe.value.set(...(p.couleurs.barbe?lineaire(p.couleurs.barbe):couleursVisage.cheveux.value.toArray()));
  for(const k of ['rousseur','maquillage'])couleursVisage[k].value=q(k);
  couleursVisage.barbeRase.value=zones.length||moustache||barbe?.8*pousse:0;
- reglerPoils();
+ reglerPoils();parure.porter(p,nu);
 }
 // Couleurs et motif de chaque œil. Sans réglage propre, l'œil droit copie le gauche.
 function reglerIris(p){
@@ -63,25 +62,24 @@ async function habiller(p){
   const jeton=++assemblage,base=modeleBrut,cle=JSON.stringify(p.couleurs);
   const ids=mechesDe(p);if(ids.some(id=>!mechesPretes[id])){await preparerMeches(ids);if(jeton!==assemblage||base!==modeleBrut)return}
   // Un curseur du visage ne touche pas au corps : inutile de le réassembler.
-  if(corps&&corps.base===base&&corps.cle===cle&&actor.geometry===corps.g){habillerVisage(p);changed=dirty=true;if(apercu)apercu.sale=true;return}
+  if(corps&&corps.base===base&&corps.cle===cle&&actor.geometry===corps.g){formerCorps(corps.g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);changed=dirty=true;if(apercu)apercu.sale=true;return}
   const r=assembler(brut(base),[],{couleurs:p.couleurs},osTete),old=actor.geometry;
   const g=geometrie(r.array,r.index);g.userData.zones=base.userData.zones;g.setIndex(new T.BufferAttribute(Uint32Array.from(sansTete(g)),1));
-  corps={base,cle,g};habillerVisage(p);actor.geometry=mirror.geometry=g;if(apercu)apercu.forme.geometry=g;if(old!==modeleBrut)old.dispose();
-  changed=dirty=true;if(apercu)apercu.sale=true;return;
+  corps={base,cle,g,source:r.array.slice()};formerCorps(g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);actor.geometry=mirror.geometry=g;if(apercu)apercu.forme.geometry=g;if(old!==modeleBrut)old.dispose();
+  parure.porter(p,voitForme());changed=dirty=true;if(apercu)apercu.sale=true;return;
  }
  // Un réglage plus récent annule un assemblage encore en attente de ses pièces.
  const jeton=++assemblage,base=modeleBrut;
  const ids=[p.coiffure,p.barbe,p.lunettes].filter(k=>k&&k!=='modele');
  for(const id of ids)piecesChargees[id]=piecesChargees[id]||brut(await unpack(assets['piece-'+id]));
  if(jeton!==assemblage||base!==modeleBrut)return;
- let next=base;
- if(!estNeutre(p)){
-  const r=assembler(brut(base),ids.map(id=>piecesChargees[id]),p,osTete);
-  next=geometrie(r.array,r.index);
- }
+ // Le maillage d'origine n'est jamais touché : il sert de départ à chaque réglage.
+ const r=assembler(brut(base),ids.map(id=>piecesChargees[id]),p,osTete),next=geometrie(r.array,r.index);
+ corps={base,cle:'',g:next,source:r.array.slice()};formerCorps(next,corps.source,p.corps);reglerGabarit(p.corps);
  const old=actor.geometry;
  actor.geometry=mirror.geometry=next;if(apercu)apercu.forme.geometry=next;
  if(old!==modeleBrut&&old!==next)old.dispose();
+ parure.porter(p);
  changed=dirty=true;if(apercu)apercu.sale=true;
 }
 function garderPersonnage(){try{localStorage.setItem(CLE_TETE,JSON.stringify(perso))}catch{message('Ce navigateur ne peut pas garder le personnage.')}}
@@ -92,11 +90,11 @@ function creerApercu(){
  const toile=$('teteVue'),rendu=new T.WebGLRenderer({canvas:toile,antialias:true,alpha:true});
  rendu.setClearColor(0,0);
  const monde=new T.Scene(),oeil=new T.PerspectiveCamera(22,1,.05,10);oeil.up.set(0,0,1);
- const repos=info.names.map(()=>new M());repos[osTete.tete].makeTranslation(0,-.013,.558);
+ const repos=osDebout(info.names.map(()=>new M()),gabaritApercu,false);
  const matiere=shade({SKATE:1});matiere.uniforms={rig:{value:repos},grip:{value:new T.Vector2()}};
  const forme=new T.Mesh(actor.geometry,matiere);forme.frustumCulled=false;monde.add(forme);
- const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));
- apercu={forme,visage:visageApercu,az:.5,el:.04,zoom:1,sale:true,ouvert:false};
+ const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));parure.brancher(monde,repos,false);
+ apercu={forme,repos,entier:false,visage:visageApercu,az:.5,el:.04,zoom:1,sale:true,ouvert:false};
  const doigts=new Map(),rond=element('div',{id:'anneauFard',hidden:true});toile.parentNode.append(rond);
  // Le cercle montre la taille du pinceau sur le visage.
  function anneau(e){
@@ -123,9 +121,9 @@ function creerApercu(){
  // Petite image de face, prise entre deux affichages.
  apercu.photo=(l,h,vue={cible:[0,.004,.640],de:[.36,-.80,.03],recul:.80})=>{
   const r=rendu.getPixelRatio(),w=toile.width,k=toile.height,a=oeil.aspect;rendu.setPixelRatio(1);rendu.setSize(l,h,false);oeil.aspect=l/h;
-  cible.set(...vue.cible);oeil.position.set(...vue.de).multiplyScalar(vue.recul).add(cible);oeil.lookAt(cible);oeil.updateProjectionMatrix();oeil.updateMatrixWorld();
+  const debout=apercu.entier;cadrerEntier(!!vue.entier);cible.set(...vue.cible);oeil.position.set(...vue.de).multiplyScalar(vue.recul).add(cible);oeil.lookAt(cible);oeil.updateProjectionMatrix();oeil.updateMatrixWorld();
   apercu.visage.preparer(oeil,2*h);rendu.render(monde,oeil);const u=toile.toDataURL();
-  rendu.setPixelRatio(r);rendu.setSize(w/r,k/r,false);oeil.aspect=a;apercu.sale=true;return u;
+  rendu.setPixelRatio(r);rendu.setSize(w/r,k/r,false);oeil.aspect=a;cadrerEntier(debout);apercu.sale=true;return u;
  };
  apercu.dessiner=()=>{
   if(!apercu.ouvert)return;
@@ -365,7 +363,7 @@ function panneauPieces(){
  }
  boite.append(element('section',{},element('h3',{textContent:'Détails'}),details));
 }
-function toutAfficher(){panneauForme();panneauCouleurs();panneauPieces();panneauBarbe();panneauPeau();panneauFard();panneauListe()}
+function toutAfficher(){panneauForme();panneauCouleurs();panneauPieces();panneauBarbe();panneauPeau();panneauFard();panneauAccessoires();panneauCorps();panneauListe()}
 const oublierBases=()=>{for(const k in traitsParBase)delete traitsParBase[k]};
 function adopter(p){oublierBases();perso=p;noterFard();toutAfficher();rafraichir()}
 
@@ -391,7 +389,7 @@ function initPersonnage(){
  const onglet=id=>{
   document.querySelectorAll('[data-tete]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tete===id));
   document.querySelectorAll('#tetePanneaux>div').forEach(d=>d.hidden=d.id!==id);
-  $('teteSeule').hidden=id!=='teteForme'||!estReel(perso);if(apercu&&id!=='teteFard')apercu.point=null;rafraichir();
+  $('teteSeule').hidden=id!=='teteForme'||!estReel(perso);if(apercu&&id!=='teteFard')apercu.point=id==='teteCorpsReglages'?[0,0,-.03,6.3]:null;cadrerEntier(id==='teteCorpsReglages');if(apercu)apercu.zoom=1;rafraichir();
  };
  document.querySelectorAll('[data-tete]').forEach(b=>b.onclick=()=>onglet(b.dataset.tete));
  $('teteSeule').onclick=()=>montrerForme(!formeSeule);
