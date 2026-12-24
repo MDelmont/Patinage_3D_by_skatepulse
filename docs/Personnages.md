@@ -158,12 +158,12 @@ Les calques sont réunis en une seule image, lue par la peau à l'endroit du vis
 
 ### Corps
 
-Onglet **Corps**. On part d'une silhouette neutre, puis on règle. Dix points de départ numérotés, sans catégorie, une hauteur de 1 m 25 à 2 m et 12 curseurs : corpulence, muscles, longueur des jambes, épaules, poitrine, bras, tour de taille, ventre, hanches, fessier, cuisses, mollets. Un double clic remet un curseur au milieu.
+Onglet **Corps**. On part d'une silhouette neutre, puis on règle. Seize morphologies numérotées, sans catégorie, issues des formes homme et femme de MakeHuman et de leurs mélanges, une hauteur de 1 m 25 à 2 m et 14 curseurs : corpulence, muscles, longueur des jambes, carrure (bassin large ↔ épaules larges), proportions (adulte → ado, un seul sens), épaules, poitrine, bras, tour de taille, ventre, hanches, fessier, cuisses, mollets. Un double clic remet un curseur au milieu.
 
 - **Forme.** Seul le maillage au repos change. La tête, les mains et les patins gardent leur forme.
 - **Poses.** Aucune animation n'est refaite. À chaque image, le corps grandit autour de la lame d'appui, les jambes et les bras sont recalculés, et les bras s'écartent de ce que le buste a pris. Une main qui tient un patin le tient toujours.
 - **Autour.** Le tracé, les effets, les cheveux, les accessoires, la caméra et les vignettes des figures suivent.
-- **Contrôle.** `tests/morphologie.cjs` joue toutes les figures sur six gabarits extrêmes. `DETAIL=1` affiche les pires valeurs.
+- **Contrôle.** `tests/morphologie.cjs` joue toutes les figures sur neuf gabarits extrêmes, et vérifie image par image qu'aucun os du corps ne saute. `DETAIL=1` affiche les pires valeurs. `GALERIE=1` joue les seize morphologies de l'éditeur à la place, `HASARD=16` seize corps aux curseurs tirés au hasard. À 1 m 25, un corps au hasard dépasse de peu la limite de glisse dans le twizzle (65,6 pour 65 cm/s) et le butterfly (82,9 pour 80).
 
 Limite : à 1 m 25, un pied peut se décaler de quelques centimètres pendant un changement de pied (trois, twizzle, roulé, butterfly).
 
@@ -310,7 +310,18 @@ Pour MakeHuman, les [éléments de base sont libres](https://static.makehumancom
 | [Anny](https://github.com/naver/anny) (NAVER) | Code Apache 2.0, données MakeHuman CC0 | **Recommandé.** De l'enfant à l'adulte, réglages continus. Ne pas utiliser l'option `smplx`, non commerciale |
 | [MHR](https://github.com/facebookresearch/MHR) (Meta) | Apache 2.0 | Solution de rechange, avec corrections de forme aux articulations |
 
-Rien n'est encore téléchargé ni essayé. Le corps, les mains et le cou seraient remplacés. Les 17 os, les animations, l'adaptation des poses et les curseurs resteraient. Les tenues sont à redessiner sur le nouveau corps.
+**Essai fait** sur la branche `corps-realiste`, avec les données MakeHuman livrées par Anny (commit `8f35dc2`, dossier `src/anny/data/mpfb2`, CC0). Le code d'Anny n'est pas repris.
+
+![Corps réaliste : neutre, musclé, rond](images/corps-realiste.jpg)
+
+- **Fabrication.** `outils/corps.py` pose le maillage sur nos 17 os et écrit `vendor/makehuman/corps.json` (environ 525 Ko). La silhouette neutre est à mi-chemin des deux formes extrêmes de MakeHuman. Les curseurs gardent leurs noms. Le corps est un mannequin sans détail anatomique, toujours habillé. Avec des proportions d'ado, poitrine, hanches et fessier marqués sont neutralisés.
+- **Lecture.** `corpsReel.js` calcule la forme et reporte les tenues, `corpsRendu.js` l'affiche. La peau suit les réglages du visage. Les articulations gardent leur volume grâce aux quaternions duaux, mélangés à 45 % de déformation classique pour ne pas gonfler les plis.
+- **Torsion des membres.** Les animations tournent l'os du bras sur lui-même de près de 180°, ce qui cassait l'épaule. `osDuCorps` répartit cette torsion : aucune à l'épaule, le coude suit son pli, le poignet suit la main, sans saut quand la main passe le demi-tour ; un tiers à la hanche. L'axe des bras et des jambes ne change pas. Une main libre reste dans ce que peut faire un vrai bras (avant-bras tourné de 75° au plus, poignet plié de 50° au plus) ; une main sur la lame garde son orientation exacte. Au repos, les doigts sont rapprochés et souples.
+- **Tenues.** Lagon et Grenat sont reportées automatiquement : couleurs déroulées en image, broderies et jupe accrochées à la surface.
+- **Reste de l'ancien modèle.** Patins, tête simple et squelette. La queue de cheval et les guêtres suivent encore l'ancienne surface, élargie aux nouvelles épaisseurs.
+- **Limites.** Environ 15 % d'images par seconde en moins (24 contre 29 dans le navigateur intégré) et 0,7 s de plus au démarrage. Quelques cristaux de Lagon ne trouvent pas leur place (4 %). Le bord du tissu au col est un peu dentelé de très près.
+
+Pour refaire le fichier : `blender -b --factory-startup -P outils/corps.py -- <anny>/src/anny/data/mpfb2`.
 
 Les [échanges entre développeurs three.js](https://discourse.threejs.org/t/sharing-a-skeleton-between-different-skinned-meshes/61189) décrivent la même organisation : plusieurs pièces séparées qui partagent un seul squelette. Pour les cheveux souples, [three-vrm](https://github.com/pixiv/three-vrm) emploie des os à ressort. Le principe peut être repris dans notre lecteur sans adopter son format.
 

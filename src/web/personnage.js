@@ -11,7 +11,7 @@ let modeleBrut=skater,perso=lirePersonnage({},piecesTete),assemblage=0;
 try{perso=lirePersonnage(JSON.parse(localStorage.getItem(CLE_TETE)),piecesTete)||perso}catch{}
 const brut=g=>({array:g.getAttribute('position').data.array,index:g.index.array,zones:g.userData.zones});
 // Tête réaliste : le corps garde son maillage, ses triangles de tête sont retirés.
-const visagePiste=creerVisage(renderer,scene,bones,camera,true);
+const visagePiste=creerVisage(renderer,scene,bones,camera,true),corpsPiste=creerCorps(scene,bones,true);
 function sansTete(g){
  const a=g.getAttribute('position').data.array,idx=g.index.array,garde=[],tete=i=>a[15*i+12]===osTete.tete||(a[15*i+12]===osTete.buste&&a[15*i+2]>.512&&peauDe.has(i));
  const peauDe=new Set();let d=0;for(const [z,n] of g.userData.zones||[]){if(z==='peau'||z==='peau2')for(let i=d;i<d+n;i++)peauDe.add(i);d+=n}
@@ -64,7 +64,7 @@ async function habiller(p){
   // Un curseur du visage ne touche pas au corps : inutile de le réassembler.
   if(corps&&corps.base===base&&corps.cle===cle&&actor.geometry===corps.g){formerCorps(corps.g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);changed=dirty=true;if(apercu)apercu.sale=true;return}
   const r=assembler(brut(base),[],{couleurs:p.couleurs},osTete),old=actor.geometry;
-  const g=geometrie(r.array,r.index);g.userData.zones=base.userData.zones;g.setIndex(new T.BufferAttribute(Uint32Array.from(sansTete(g)),1));
+  const g=geometrie(r.array,r.index);g.userData.zones=base.userData.zones;g.setIndex(new T.BufferAttribute(Uint32Array.from(horsCorps(base,sansTete(g))),1));
   corps={base,cle,g,source:r.array.slice()};formerCorps(g,corps.source,p.corps);reglerGabarit(p.corps);habillerVisage(p);actor.geometry=mirror.geometry=g;if(apercu)apercu.forme.geometry=g;if(old!==modeleBrut)old.dispose();
   parure.porter(p,voitForme());changed=dirty=true;if(apercu)apercu.sale=true;return;
  }
@@ -74,7 +74,8 @@ async function habiller(p){
  for(const id of ids)piecesChargees[id]=piecesChargees[id]||brut(await unpack(assets['piece-'+id]));
  if(jeton!==assemblage||base!==modeleBrut)return;
  // Le maillage d'origine n'est jamais touché : il sert de départ à chaque réglage.
- const r=assembler(brut(base),ids.map(id=>piecesChargees[id]),p,osTete),next=geometrie(r.array,r.index);
+ const r=assembler(brut(base),ids.map(id=>piecesChargees[id]),p,osTete),next=geometrie(r.array,Uint32Array.from(horsCorps(base,r.index)));
+ couleursVisage.peau.value.set(...(p.couleurs.peau?lineaire(p.couleurs.peau):teinte(brut(base),'peau')));
  corps={base,cle:'',g:next,source:r.array.slice()};formerCorps(next,corps.source,p.corps);reglerGabarit(p.corps);
  const old=actor.geometry;
  actor.geometry=mirror.geometry=next;if(apercu)apercu.forme.geometry=next;
@@ -93,7 +94,7 @@ function creerApercu(){
  const repos=osDebout(info.names.map(()=>new M()),gabaritApercu,false);
  const matiere=shade({SKATE:1});matiere.uniforms={rig:{value:repos},grip:{value:new T.Vector2()}};
  const forme=new T.Mesh(actor.geometry,matiere);forme.frustumCulled=false;monde.add(forme);
- const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));parure.brancher(monde,repos,false);
+ const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));parure.brancher(monde,repos,false);creerCorps(monde,repos,false);
  apercu={forme,repos,entier:false,visage:visageApercu,az:.5,el:.04,zoom:1,sale:true,ouvert:false};
  const doigts=new Map(),rond=element('div',{id:'anneauFard',hidden:true});toile.parentNode.append(rond);
  // Le cercle montre la taille du pinceau sur le visage.

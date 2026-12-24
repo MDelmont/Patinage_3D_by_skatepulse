@@ -1,13 +1,16 @@
 // Onglet Corps : silhouettes de départ, hauteur et curseurs. Calcul dans morphologie.js.
 // --- Corps affiché : maillage déformé, puis personnage debout de l'aperçu. ---
+const PAUME_REPOS=s=>qAxe(s*(assets.corps.anatomie.poignet+.1));
 const POSE_DEBOUT=(()=>{
  const P=new Float64Array(170),sol=1.008;for(let j=0;j<17;j++){const r=j===OS.tete?[0,-.013,.558]:info.rest[j];P.set([r[0],r[1],r[2]+sol,0,0,0,1,1,1,1],10*j)}
+ // Paumes vers les cuisses.
+ for(const c of OS.cotes)P.set(PAUME_REPOS(c.s),10*c.main+3);
  return {P,sol};
 })();
 // Bras un peu écartés pour montrer la taille.
 const POSE_ECARTEE=(()=>{
  const P=POSE_DEBOUT.P.slice(),t=new V(),r=new Q();
- for(const c of OS.cotes){const e=10*c.bras,o=new V(P[e],P[e+1],P[e+2]);r.setFromAxisAngle(new V(0,1,0),-c.s*.20);for(const j of [c.bras,c.avant,c.main]){t.fromArray(P,10*j).sub(o).applyQuaternion(r).add(o).toArray(P,10*j);r.toArray(P,10*j+3)}}
+ for(const c of OS.cotes){const e=10*c.bras,o=new V(P[e],P[e+1],P[e+2]);r.setFromAxisAngle(new V(0,1,0),-c.s*.20);for(const j of [c.bras,c.avant,c.main]){t.fromArray(P,10*j).sub(o).applyQuaternion(r).add(o).toArray(P,10*j);(j===c.main?r.clone().multiply(new Q(...PAUME_REPOS(c.s))):r).toArray(P,10*j+3)}}
  return P;
 })();
 // Matrices des os au repos pour un gabarit. Près du visage, la tête garde sa place et sa taille : c'est le corps qui change autour.
@@ -23,6 +26,7 @@ function tenirApercu(){if(!apercu)return;osDebout(apercu.repos,gabaritApercu,!!a
 function cadrerEntier(v){if(!apercu||!!apercu.entier===v)return;apercu.entier=v;tenirApercu()}
 // Donne au maillage la forme demandée. Le patineur de la piste et l'aperçu partagent ce maillage.
 function formerCorps(g,source,reglage){
+ porterCorps(modeleBrut,reglage);
  const cle=JSON.stringify(reglage||null);if(g.userData.corps!==cle){
   const b=g.getAttribute('position').data;modelerCorps(source,b.array,reglage);b.needsUpdate=true;g.userData.corps=cle;
  }
@@ -34,9 +38,9 @@ function changerCorps(cle,v){const c={...perso.corps,[cle]:v},r=lireCorps(c);if(
 function panneauCorps(){
  const boite=$('teteCorpsReglages');boite.replaceChildren();
  const actuel=JSON.stringify(lireCorps(perso.corps)),portee=SILHOUETTES.find(s=>JSON.stringify(lireCorps(s.corps))===actuel)?.id;
- boite.append(bloc('Silhouette de départ',element('p',{className:'aide',textContent:'La première est neutre. Partez de n’importe laquelle, puis réglez tout avec les curseurs.'}),
+ boite.append(bloc('Morphologie de départ',element('p',{className:'aide',textContent:'La première est neutre. Partez de celle qui vous plaît, puis réglez tout avec les curseurs.'}),
   grilleChoix('silhouette',SILHOUETTES.map((s,i)=>({id:s.id,name:String(i+1),vue:'entier'})),portee,id=>{const c=lireCorps(SILHOUETTES.find(s=>s.id===id).corps);if(c)perso.corps=c;else delete perso.corps;panneauCorps();rafraichir()})));
- boite.querySelectorAll('.choixImage').forEach((b,i)=>b.setAttribute('aria-label','Silhouette '+(i+1)));
+ boite.querySelectorAll('.choixImage').forEach((b,i)=>b.setAttribute('aria-label','Morphologie '+(i+1)));
  const rang=(ou,cle,nom,min,max,lire,dire,bouts)=>{
   const valeur=element('output'),c=element('input',{type:'range',min,max,step:1,value:lire()});c.setAttribute('aria-label',nom+(bouts?', de '+bouts[0].toLowerCase()+' à '+bouts[1].toLowerCase():''));if(bouts)c.title=bouts.join(' ↔ ');
   valeur.textContent=dire(+c.value);const oublier=()=>boite.querySelectorAll('.choixImage').forEach(b=>b.setAttribute('aria-pressed',false));
@@ -47,7 +51,7 @@ function panneauCorps(){
  };
  CURSEURS_CORPS.forEach((g,i)=>{
   const s=bloc(g.groupe);if(!i)rang(s,'hauteur','Hauteur',...HAUTEURS,()=>perso.corps?.hauteur||HAUTEUR,enCm);
-  for(const [cle,nom,...bouts] of g.reglages)rang(s,cle,nom,-100,100,()=>Math.round(100*(perso.corps?.[cle]||0)),v=>v>0?'+'+v:String(v),bouts);
+  for(const [cle,nom,...bouts] of g.reglages)rang(s,cle,nom,DEPUIS_ZERO.includes(cle)?0:-100,100,()=>Math.round(100*(perso.corps?.[cle]||0)),v=>v>0?'+'+v:String(v),bouts);
   boite.append(s);
  });
  boite.append(element('p',{className:'aide',textContent:'Toutes les figures s’adaptent : les lames restent sur la glace et les bras contournent le corps.'}));

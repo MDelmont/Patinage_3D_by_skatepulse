@@ -3,28 +3,36 @@
 // Deux parties : la forme du corps au repos, puis l'adaptation de chaque pose au gabarit.
 const HAUTEUR=166,HAUTEURS=[125,200];
 const CURSEURS_CORPS=[
- {groupe:'Gabarit',reglages:[['corpulence','Corpulence','Mince','Ronde'],['muscles','Muscles','Discrets','Marqués'],['jambes','Longueur des jambes','Courtes','Longues']]},
+ {groupe:'Gabarit',reglages:[['corpulence','Corpulence','Mince','Ronde'],['muscles','Muscles','Discrets','Marqués'],['jambes','Longueur des jambes','Courtes','Longues'],['structure','Carrure','Bassin large','Épaules larges'],['ado','Proportions','Adulte','Ado']]},
  {groupe:'Haut du corps',reglages:[['epaules','Épaules','Étroites','Larges'],['poitrine','Poitrine','Plate','Forte'],['bras','Bras','Fins','Épais']]},
  {groupe:'Milieu et bas du corps',reglages:[['taille','Tour de taille','Marqué','Droit'],['ventre','Ventre','Plat','Rond'],['hanches','Hanches','Étroites','Larges'],['fessier','Fessier','Plat','Rond'],['cuisses','Cuisses','Fines','Épaisses'],['mollets','Mollets','Fins','Épais']]}
 ];
+// Réglages à un seul sens : ils partent de zéro.
+const DEPUIS_ZERO=['ado'];
 const REGLAGES_CORPS=CURSEURS_CORPS.flatMap(g=>g.reglages.map(r=>r[0]));
-// Points de départ, numérotés comme les visages. Les curseurs partent ensuite de là.
+// Points de départ, numérotés comme les visages, sans catégorie et dans un ordre mélangé. Les curseurs partent ensuite de là.
 const SILHOUETTES=[
  {id:'s1',corps:{}},
- {id:'s2',corps:{hauteur:174,corpulence:-.6,jambes:.6,epaules:-.1}},
- {id:'s3',corps:{hauteur:158,corpulence:.15,hanches:.6,cuisses:.45,taille:-.5,poitrine:.35,fessier:.4}},
- {id:'s4',corps:{hauteur:182,muscles:.75,epaules:.8,taille:.35,bras:.35,poitrine:-.2,hanches:-.3}},
- {id:'s5',corps:{hauteur:164,corpulence:.6,ventre:.3,poitrine:.3}},
- {id:'s6',corps:{hauteur:172,corpulence:.95,taille:.3,ventre:.55,epaules:.3,hanches:.25}},
- {id:'s7',corps:{hauteur:152,corpulence:-.35,muscles:.35,jambes:-.2}},
- {id:'s8',corps:{hauteur:168,corpulence:.25,muscles:.8,cuisses:.6,fessier:.5,mollets:.4}},
- {id:'s9',corps:{hauteur:192,corpulence:-.3,jambes:.4,epaules:.45,taille:.3}},
- {id:'s10',corps:{hauteur:132,corpulence:-.25,jambes:-.5,epaules:-.5,poitrine:-1,hanches:-.5,taille:.5}}
+ {id:'m2',corps:{hauteur:178,structure:.9,muscles:.35,poitrine:-.5,corpulence:-.1}},
+ {id:'m3',corps:{hauteur:164,structure:-.9,muscles:.1,poitrine:.2,corpulence:-.1}},
+ {id:'m4',corps:{hauteur:172,structure:-.5,corpulence:-.7,jambes:.5,poitrine:-.3}},
+ {id:'m5',corps:{hauteur:176,structure:1,corpulence:.75,ventre:.5,muscles:.2,poitrine:-.2}},
+ {id:'m6',corps:{hauteur:162,structure:-1,corpulence:.3,hanches:.5,cuisses:.4,taille:-.4,poitrine:.5,fessier:.4}},
+ {id:'m7',corps:{hauteur:154,structure:-.2,ado:.8,corpulence:-.2}},
+ {id:'m8',corps:{hauteur:184,structure:1,muscles:1,epaules:.6,bras:.4,poitrine:-.3,taille:.2}},
+ {id:'m9',corps:{hauteur:168,structure:-.8,muscles:.8,epaules:.2,cuisses:.35,fessier:.3,poitrine:-.1}},
+ {id:'m10',corps:{structure:-.9,corpulence:.85,ventre:.25,poitrine:.5,hanches:.4}},
+ {id:'m11',corps:{hauteur:188,structure:.8,corpulence:-.8,jambes:.4,poitrine:-.6}},
+ {id:'m12',corps:{structure:.7,ado:.7,corpulence:-.4,jambes:.3,poitrine:-.5}},
+ {id:'m13',corps:{hauteur:170,structure:.1,corpulence:.55,muscles:.5,cuisses:.3}},
+ {id:'m14',corps:{hauteur:160,structure:.8,muscles:.7,jambes:-.4,corpulence:.25,poitrine:-.4}},
+ {id:'m15',corps:{hauteur:150,structure:-.8,corpulence:-.3,muscles:.3,jambes:-.1}},
+ {id:'m16',corps:{hauteur:194,structure:.3,muscles:.4,epaules:.3,jambes:.3,poitrine:-.4}}
 ];
 function lireCorps(o){
  if(!o||typeof o!=='object')return null;const r={};
  if(Number.isFinite(o.hauteur)){const h=Math.round(Math.max(HAUTEURS[0],Math.min(HAUTEURS[1],o.hauteur)));if(h!==HAUTEUR)r.hauteur=h}
- for(const k of REGLAGES_CORPS)if(Number.isFinite(o[k])){const v=Math.max(-1,Math.min(1,Math.round(o[k]*100)/100));if(v)r[k]=v}
+ for(const k of REGLAGES_CORPS)if(Number.isFinite(o[k])){const v=Math.max(DEPUIS_ZERO.includes(k)?0:-1,Math.min(1,Math.round(o[k]*100)/100));if(v)r[k]=v}
  return Object.keys(r).length?r:null;
 }
 const lisse=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -40,6 +48,8 @@ const BRAS=[[-.05,.057,.058,0],[.016,.057,.058,0],[.087,.052,.051,.003],[.165,.0
 const OS_TRONC=[0,1],OS_JAMBES=[2,3,7,9,10,14],OS_BRAS=[4,5,11,12];
 // Épaisseurs ajoutées, en mètres, pour un corps donné.
 function formeCorps(corps){
+ // Corps réaliste : épaisseurs mesurées sur sa surface, voir corpsReel.js.
+ if(typeof assets!=='undefined'&&assets.corps)return epaisseursReelles(assets.corps.formes,assets.corps.morphes,assets.corps.epaules,corps);
  const c=corps||{},v=k=>c[k]||0,g=Math.max(0,v('corpulence')),t=Math.max(0,-v('corpulence')),m=v('muscles');
  const carrure=.005+.020*v('epaules')+.004*g+.005*Math.max(0,m),hanche=-.004+.040*g-.010*t+.020*v('hanches');
  // Côté, devant, derrière.
@@ -130,7 +140,9 @@ function ecarter(P0,f,x,y,z,epais,o){
  for(const j of OS_TRONC){
   const i=10*j,q=qInverse(P0,i+3,x-P0[i],y-P0[i+1],z-P0[i+2],V1),h=q[2]+(j?.227:0),part=j?lisse(.045,.327,h):1-lisse(.045,.327,h);if(part<=0)continue;
   const zc=Math.max(-.05,Math.min(.46,h)),fin=(1-lisse(.47,.62,h))*lisse(-.32,-.10,h);if(fin<=0)continue;
-  repere(TRONC,zc,PT);repere(f.tronc,zc,D3);const u=q[0]/PT[0],w=(q[1]-PT[2])/PT[1],r=Math.hypot(u,w)||1e-9,k=Math.min(1,1/r),pres=fin*part*Math.exp(-Math.max(0,r-1)*.13/.10);
+  repere(TRONC,zc,PT);repere(f.tronc,zc,D3);const u=q[0]/PT[0],w=(q[1]-PT[2])/PT[1],r=Math.hypot(u,w)||1e-9,k=Math.min(1,1/r),
+   // Plus le corps avance, plus loin il pousse : un bras qui passait à côté ne se retrouve jamais dedans.
+   prise=Math.hypot(u*k*D3[0],w*k*(w<0?D3[1]:D3[2])),pres=fin*part*Math.exp(-(1-k)*Math.hypot(q[0],q[1]-PT[2])/Math.max(.10,.82*prise));
   // Le ventre et la poitrine poussent aussi les bras posés devant.
   const devant=lisse(-.15,-.75,w*k),bossu=devant*(f.ventre*bosse(q[0],.12)*bosse(zc-.085,.09)+Math.max(0,f.poitrine)*bosse(Math.abs(q[0])-.066,.07)*bosse(zc-.335,.065));
   qTourne(P0,i+3,pres*u*k*(D3[0]+epais),pres*(w*k*((w<0?D3[1]:D3[2])+epais)-bossu),0,V2);
@@ -179,7 +191,7 @@ function adapterPose(P,appui,g){
  });
  // Bras : ils partent de l'épaule élargie et contournent le corps.
  const X=qTourne(O,10*OS.buste+3,1,0,0,[0,0,0]);
- OS.cotes.forEach((c,m)=>{
+ const bras=OS.cotes.map((c,m)=>{
   const e0=au(c.bras,[0,0,0]),c0=au(c.avant,[0,0,0]),m0=au(c.main,[0,0,0]),lat=q=>{let s=0;for(let e=0;e<3;e++)s+=(q[e]-O[10+e])*X[e];return lisse(0,.17,c.s*s)};
   const E=suit(c.bras,[0,0,0]);for(let e=0;e<3;e++)E[e]+=k*c.s*forme.carrure*X[e];
   const vers=(q,j,epais)=>{const r=suit(j,[0,0,0]),l=lat(q);ecarter(O,forme,...q,epais,V3);for(let e=0;e<3;e++)r[e]+=k*(V3[e]*(1-.35*l)+c.s*forme.carrure*l*X[e]);return r};
@@ -188,11 +200,30 @@ function adapterPose(P,appui,g){
   if(p>0){const n=pg>=pd?0:1,d=OS.cotes[n].patin;for(let e=0;e<3;e++)W[e]=melange(W[e],P[10*d+e]+k*(m0[e]-O[10*d+e]),p)}
   // Un bras tendu garde son ouverture : le coude ne peut pas basculer.
   {const l0=Math.hypot(m0[0]-e0[0],m0[1]-e0[1],m0[2]-e0[2]),l=Math.hypot(W[0]-E[0],W[1]-E[1],W[2]-E[2])||1e-9,r=1+(k*l0/l-1)*lisse(.88,.97,l0/(LONG.bras+LONG.avant))*(1-p);for(let e=0;e<3;e++)W[e]=E[e]+(W[e]-E[e])*r}
+  // Prise en bout de bras : l'épaule avance de ce qui manque.
+  {const d=[0,1,2].map(e=>W[e]-E[e]),l=Math.hypot(...d),trop=l-k*(LONG.bras+LONG.avant)*.9995;if(p>0&&trop>0)for(let e=0;e<3;e++)E[e]+=d[e]/l*trop*p}
   const K=[0,0,0];plier(E,W,C,k*LONG.bras,k*LONG.avant,K);
+  // Le milieu de l'avant-bras contourne aussi l'arrondi du ventre : ce qui manque est rendu au coude et à la main.
+  const libre=1-lisse(.25,.75,p);let cibles=[];
+  if(libre>0){
+   cibles=[.35,.7,1].map(t=>{const q=c0.map((v,e)=>v+t*(m0[e]-v)),l=lat(q),r=[0,0,0];ecarter(O,forme,...q,repere(forme.bras,.29+.2*t,D1)[0],V3);for(let e=0;e<3;e++)r[e]=B[e]+k*(q[e]-O[e]+V3[e]*(1-.35*l)+c.s*forme.carrure*l*X[e]);const n=Math.hypot(...V3);return [t,r,V3.map(v=>v/(n+.004))]});
+   for(let tour=0;tour<9;tour++){
+    for(const [t,r,d] of cibles){let m=0;for(let e=0;e<3;e++)m+=(r[e]-K[e]-t*(W[e]-K[e]))*d[e];if(m<=0)continue;m*=libre;for(let e=0;e<3;e++){W[e]+=m*t*d[e];C[e]+=m*(1.3-t)*d[e]}}
+    plier(E,W,C,k*LONG.bras,k*LONG.avant,K);
+   }
+  }
+  return {c,e0,c0,m0,E,C,W,K,p,cibles};
+ });
+ // Mains jointes : les deux poignets se déplacent ensemble.
+ {const [a,b]=bras,l=Math.hypot(...a.m0.map((v,e)=>v-b.m0[e])),joint=(1-lisse(.10,.20,l))*(1-Math.max(a.p,b.p));
+  if(joint>0){for(let e=0;e<3;e++){const ecart=(a.W[e]-b.W[e]-k*(a.m0[e]-b.m0[e]))/2*joint;a.W[e]-=ecart;b.W[e]+=ecart}
+   const replier=()=>{for(const q of bras)plier(q.E,q.W,q.C,k*LONG.bras,k*LONG.avant,q.K)};replier();
+   for(let tour=0;tour<5;tour++){for(const q of bras)for(const [t,r,d] of q.cibles){let m=0;for(let e=0;e<3;e++)m+=(r[e]-q.K[e]-t*(q.W[e]-q.K[e]))*d[e];if(m<=0)continue;m*=joint;for(let e=0;e<3;e++){a.W[e]+=m*t*d[e];b.W[e]+=m*t*d[e];q.C[e]+=m*(1.3-t)*d[e]}}replier()}}}
+ for(const {c,e0,c0,m0,E,W,K,p} of bras){
   const u0=c0.map((v,e)=>v-e0[e]),u1=K.map((v,e)=>v-E[e]),w0=m0.map((v,e)=>v-c0[e]),w1=W.map((v,e)=>v-K[e]);
   qSuit(P,10*c.bras+3,u0,u1);qSuit(P,10*c.avant+3,w0,w1);qSuit(P,10*c.main+3,w0,w1,1-p);
   pose(c.bras,E);pose(c.avant,K);pose(c.main,W);
- });
+ }
  return P;
 }
 // Côté du pli : l'axe de l'articulation d'origine sert quand le membre est tendu, pour ne jamais basculer.

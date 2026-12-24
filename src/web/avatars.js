@@ -30,7 +30,7 @@ function initModels(){
   list.disabled=true;
   try{
    const next=await unpack(assets[list.value]),old=modeleBrut;
-   modeleBrut=next;await habiller(perso);old.dispose();chosen=list.value;
+   modeleBrut=next;await habiller(perso);old.dispose();tenues.delete(old);chosen=list.value;
    refreshPosters();draw();
    try{localStorage.setItem('patinage.studio.skin',chosen)}catch{}
   }catch(e){console.error(e);list.value=chosen;message('Modèle incompatible')}

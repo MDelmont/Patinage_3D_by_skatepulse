@@ -496,9 +496,9 @@ aside{background:#fff;display:flex;flex-direction:column;min-height:0;padding:cl
 .base img{width:100%;height:100%;object-fit:cover;display:block}
 #personnage .base[aria-pressed=true]{background:linear-gradient(#bfd2de,#e6eef2);outline:3px solid #096963;outline-offset:1px}
 .zonesBarbe{margin:10px 0 6px;font-size:13px}.zonesBarbe span{color:#4b6679;margin-right:4px}
-.choixImages{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}.choixImages.larges{grid-template-columns:repeat(3,1fr)}
+.choixImages{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:8px}.choixImages.larges{grid-template-columns:repeat(3,1fr)}.choixImages.hautes{grid-template-columns:repeat(4,1fr)}
 #personnage .choixImage{padding:0;overflow:hidden;border-radius:11px;background:linear-gradient(#bfd2de,#e6eef2);display:flex;flex-direction:column;color:#17465a}
-.choixImage img{width:100%;aspect-ratio:1;object-fit:cover;display:block;opacity:0;transition:opacity .15s}.larges .choixImage img{aspect-ratio:132/84}.choixImage img.prete{opacity:1}
+.choixImage img{width:100%;aspect-ratio:1;object-fit:cover;display:block;opacity:0;transition:opacity .15s}.larges .choixImage img{aspect-ratio:132/84}.hautes .choixImage img{aspect-ratio:132/220}.choixImage img.prete{opacity:1}
 .choixImage span{display:block;flex:1;width:100%;padding:4px 3px 5px;font-size:11.5px;line-height:1.15;font-weight:600;background:white}
 #personnage .choixImage[aria-pressed=true]{outline:3px solid #096963;outline-offset:1px;background:linear-gradient(#bfd2de,#e6eef2)}#personnage .choixImage[aria-pressed=true] span{background:#096963;color:white}
 #personnage .nomTeinte{width:76px;font-size:13px}#teteCouleurs .choixPiece+.pastilles,#teteCouleurs .pastilles+.pastilles,#teteCouleurs .reglage+.pastilles{margin-top:9px}
