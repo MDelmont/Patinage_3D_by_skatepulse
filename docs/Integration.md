@@ -154,8 +154,9 @@ Les fiches du 2Lz, du 3Lz et du 3T s’appellent `lutz.json`, `triple.json` et `
 | pique | Pied qui pique, G ou D. Omettre pour un saut de carre |
 | reperes | Étapes affichées, placées par rapport à `debut`, `appel` ou `reception` |
 | still | Réglage de la vignette |
-| methode | `geste` pour les trois sauts d’origine, qui suivent leurs tables sans adaptation |
+| methode | `geste` pour les sauts d’origine 2Lz et 3T, qui suivent leurs tables sans adaptation. `physique` pour le 3Lz, voir ci-dessous |
 | gestes | Retouches propres à ce saut, vide par défaut |
+| en_vol | Retouches limitées au vol, avec `methode` : `physique`. L’appel et la réception gardent leurs poses |
 
 Le champ `gestes` accepte les noms présents dans `GESTES`, dans le module de la famille. Dans les tables générales, 0 est le décollage et 0,52 la réception, quelle que soit la durée réelle du vol. Cet exemple lève la main gauche au milieu du vol et réduit la vitesse horizontale. Les autres clés ne changent pas.
 
@@ -167,6 +168,16 @@ Le champ `gestes` accepte les noms présents dans `GESTES`, dans le module de la
 ```
 
 Un objet modifie ou ajoute les temps cités, `null` retire un temps et une liste complète remplace la table. Un nom inconnu ou un nombre de valeurs incorrect arrête la compilation avec un message.
+
+### Vol physique
+
+Avec `"methode": "physique"`, [physique.py](../src/figures/sauts/physique.py) calcule le vol au lieu de suivre une vitesse écrite d’avance. Seul le triple Lutz l’utilise pour l’instant.
+
+- **Rotation.** L’élan reste constant en l’air. Serrer les bras et les jambes accélère, les ouvrir ralentit. L’élan est calculé pour finir exactement au bon cap. La pointe pousse encore 45 millièmes de seconde et la lame freine sur les 55 derniers.
+- **Trajectoire.** Le centre de masse suit la parabole, et non plus le bassin. Les masses des segments sont des estimations.
+- **Amorti.** Le genou plie davantage quand le saut est haut. La jambe libre et les bras s’allongent ensuite. Les poses à 0,08 s et à la fin ne changent pas : les liaisons communes restent valables.
+
+[independance.py](../tests/independance.py) contrôle l’élan, la parabole et l’écart des bottines.
 
 ### Raccords après une retouche
 

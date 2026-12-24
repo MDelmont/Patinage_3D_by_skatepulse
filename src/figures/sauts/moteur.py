@@ -8,6 +8,7 @@ from copy import deepcopy
 from rig import *
 from transitions import aof
 from membres import *
+from sauts import physique
 
 # Repère interne du geste. Le bassin est replacé sur la trajectoire de chaque saut.
 DEPART = (.021,.014,1.055)
@@ -246,6 +247,10 @@ class Saut:
         # Le vol vise la pose de réception de ce saut, sans réglage en double.
         contact=self.reception(self.gestes,0,V((0,0,0)))['Bassin']
         self.hauteur,self.cap=round(contact.translation.z,6),round(aof(contact),4)
+        self.sortie=fiche.get('sortie')
+        # Retouches limitées au vol : l'appel et la réception gardent leurs poses.
+        self.en_vol=fusionner(self.gestes,fiche.get('en_vol',{}))
+        self.physique=physique.Vol(self,geste) if fiche.get('methode')=='physique' else None
     def chute(self):
         return round(self.depart[2]-self.hauteur,6)
     def __call__(self, t):
@@ -253,10 +258,17 @@ class Saut:
         return self.relatif(round(t-self.decollage,8))
     def relatif(self, x):
         """Pose à x secondes du dernier contact."""
+        if self.physique:
+            if x<=0:return self.appel(self.gestes,x)
+            if x<self.vol:return self.physique(x)
+            return self.apres(round(x-self.vol,8))
         return self.suivi(self,x) if self.suivi else self.parametrique(x)
     def apres(self, t):
         """Pose à t secondes de la réception."""
-        return self.reception(self.gestes,t,self.arrivee())
+        d=self.reception(self.gestes,t,self.arrivee())
+        # Tomber de plus haut demande de plier davantage.
+        if self.physique:physique.amortir(d,t,.11*4.905*self.vol**2/4,self.sortie)
+        return d
     def arrivee(self):
         p=V(self.depart) if self.suivi else self.appel(self.gestes,0)['Bassin'].translation
         return V((p.x,p.y+self.gestes['vitesse']*self.vol,0))

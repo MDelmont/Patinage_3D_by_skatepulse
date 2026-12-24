@@ -86,5 +86,28 @@ for faux in [{'bras':1},{'main_G':{'0.2':[1,2]}},{'main_G':{'0.3':None}},{'bassi
     try:fusionner(gestes,faux)
     except ValueError:pass
     else:raise AssertionError(faux)
+# 5. Vol physique : élan constant une fois lancé, parabole, bottines séparées, reprises inchangées.
+from sauts.physique import POUSSEE,FREIN,PAS,masses,centre
+from rig import V
+physiques=0
+for key,card in cards.items():
+    if card['saut'].get('methode')!='physique':continue
+    saut=modules[card['family']].creer(card['saut']);vol=saut.physique;physiques+=1
+    def etat(x):return [(m,p) for m,p in masses(vol(x))]
+    def elan(x,h=.0025):
+        a,b,c=etat(x-h),etat(x),etat(x+h);g=centre(b);v=(centre(c)-centre(a))/(2*h)
+        return sum(m*((p-g).x*((r-q)/(2*h)-v).y-(p-g).y*((r-q)/(2*h)-v).x) for (m,p),(_,q),(_,r) in zip(b,a,c))
+    xs=[POUSSEE+.005+(saut.vol-POUSSEE-FREIN-.01)*i/20 for i in range(21)]
+    L=[elan(x) for x in xs]
+    assert max(L)/min(L)<1.08,(key,min(L),max(L))
+    hauteurs=[centre(etat(x)).z+4.905*x*x for x in xs]
+    pente=(hauteurs[-1]-hauteurs[0])/(xs[-1]-xs[0])
+    assert max(abs(h-hauteurs[0]-pente*(x-xs[0])) for h,x in zip(hauteurs,xs))<.002,key
+    def ligne(d,k):
+        m=d['Patin'+k];a,b=m@V((0,.055,-.06)),m@V((0,-.15,-.075))
+        return [a.lerp(b,i/10) for i in range(11)]
+    ecart=min((a-b).length for i in range(41) for d in [vol(saut.vol*i/40)] for a in ligne(d,'.G') for b in ligne(d,'.D'))
+    assert ecart>.095,(key,'bottines',ecart)
+print('OK',physiques,'vol physique, élan, parabole et bottines')
 print('OK',len(figures),'modules de figures, liens admis',len(liens))
 print('OK',len(cards),'sauts indépendants,',len(modules),'familles isolées,',len(cards)*(len(reglages)+1),'retouches')
