@@ -10,7 +10,7 @@ const tasks=[['catalogue et animations',python,['tests/verifier.py']],
 tasks.push(['tête et personnage',process.execPath,['tests/tete.cjs']],['tête réaliste',process.execPath,['tests/visage.cjs']],['physique des cheveux',process.execPath,['tests/physique.cjs']],['accessoires',process.execPath,['tests/accessoires.cjs']]);
 for(const i of [1,2,3,4])tasks.push(['corps '+i,process.execPath,['tests/morphologie.cjs',i+'/4']]);
 for(let i=1;i<=parts;i++)tasks.push(['enchaînements '+i+'/'+parts,process.execPath,['tests/enchainements.cjs',i+'/'+parts]]);
-for(const i of [1,2,3,4,5,6])tasks.push(['tissus '+i,process.execPath,['tests/tissu.cjs',i+'/6']]);
+for(const i of [1,2,3,4,5,6,7,8])tasks.push(['tissus '+i,process.execPath,['tests/tissu.cjs',i+'/8']]);
 tasks.push(['tenues',process.execPath,['tests/tenue.cjs']]);
 const begin=Date.now();
 Promise.all(tasks.map(([name,cmd,args])=>new Promise(done=>{

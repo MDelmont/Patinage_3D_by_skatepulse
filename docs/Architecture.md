@@ -43,7 +43,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/web/implantations.js | Implantations des cheveux, formes de moustache et de barbe |
 | src/web/physique.js et cheveux.js | Mouvement des cheveux : calcul seul, puis lien avec la lecture |
 | src/web/tissu.js et jupe.js | Tissus : calcul seul, puis lien avec la lecture |
-| src/web/tenue.js, tenues.js, generateur.js et atelierTenue.js | Pièces de tenue, tenues et kits de départ, générateur, onglet Tenue |
+| src/web/tenue.js, ornements.js, tenues.js, generateur.js et atelierTenue.js | Pièces de tenue, tenues et kits de départ, générateur, onglet Tenue |
 | src/web/finesse.js | Réglages fins, asymétrie, morceaux de visage, proportions d'enfant |
 | src/web/cils.js | Formes de cils |
 | src/web/maquillages.js | Maquillage : formes, matières, fiches prêtes et relecture des fichiers |

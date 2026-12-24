@@ -50,7 +50,7 @@ const parure=(()=>{
  }
  const piste=brancher(scene,bones,true);
  function porter(p,nu=false){
-  const acc=p.accessoires||{},reel=estReel(p);chausser(acc);
+  const acc=p.accessoires||{},reel=estReel(p);chausser(!acc.bottines&&p.tenue?.pieces.collants&&formePortee(p.tenue,'collants').bottine?{...acc,bottines:{id:'bottines-collant',couleur:p.tenue.pieces.collants.a}}:acc);
   const liste=PLACES.filter(q=>acc[q.id]&&MODELES[acc[q.id].id]&&(!q.tete||reel&&!nu)).map(q=>[q,acc[q.id]]),surTete=liste.some(([q])=>q.tete);
   const c=liste.some(([,v])=>accessoire(v.id).couvre);couleursVisage.couvre.value.set((BORD[0]+4)/1000,BORD[1],c?1:0);
   const cle=JSON.stringify([liste.map(([,v])=>v),p.corps,surTete?[versionVisage,portees,cheveuxTailles]:0]);if(cle===porte)return;porte=cle;

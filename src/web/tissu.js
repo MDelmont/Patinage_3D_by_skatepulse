@@ -54,15 +54,17 @@ function affinerTissu(coupe){
 }
 // couture(os,sortie) écrit la première rangée, tenue au corps, puis la dernière si coupe.fin (poignet, taille, cheville).
 // coupe.tendu : longueur du tissu par rapport à sa place, plus de 1 fait bouffer. coupe.debut : forme de départ, posée avec le corps.
+// coupe.franges : des fils presque libres, à peine liés à leurs voisins.
+// coupe.ressort : rappel léger vers la forme de départ. Les franges d'une jambe s'écartent au lieu de pendre en une seule ligne.
 // coupe.guide {poser(os,G,D), loin} : place de chaque point sur la peau et sens vers l'extérieur. Un bras rapide ne peut plus sortir de sa manche.
 function creerTissu(coupe,peau,couture){
  const {S,rangs,n,repos,ouvert,fin,tendu=1}=coupe,libre=fin?n-S:n,tenus=fin?2*S:S,X=new Float64Array(3*n),avant=new Float64Array(3*n),P=new Float64Array(3*n),W=new Float64Array(3*n),N=new Float64Array(3*n),bord0=new Float64Array(3*tenus),bord1=new Float64Array(3*tenus),A=[],B=[],L=[],K=[],attache=new Float32Array(n);
- let peau0=new Float64Array(3*peau.n),peau1=new Float64Array(3*peau.n);const guide=coupe.guide,D=new Float64Array(guide?3*n:0);let G0=new Float64Array(D.length),G1=new Float64Array(D.length);
- const peauN=new Float64Array(3*peau.n),pres=new Int32Array(n),V0=peau.voisins;let tour=0,ech=1;
+ let peau0=new Float64Array(3*peau.n),peau1=new Float64Array(3*peau.n);const guide=coupe.guide,fr=coupe.franges,D=new Float64Array(guide?3*n:0);let G0=new Float64Array(D.length),G1=new Float64Array(D.length);
+ const F=new Float64Array(coupe.ressort?3*n:0),peauN=new Float64Array(3*peau.n),pres=new Int32Array(n),V0=peau.voisins;let tour=0,ech=1;
  const loin=(a,b)=>Math.hypot(repos[3*a]-repos[3*b],repos[3*a+1]-repos[3*b+1],repos[3*a+2]-repos[3*b+2]),tenu=k=>k<S||k>=libre,rang=k=>Math.floor(k/S),lien=(a,b,k)=>{if(tenu(a)&&tenu(b))return;A.push(a);B.push(b);L.push(loin(a,b)*(rang(a)===rang(b)?1:tendu));K.push(k)};
  for(let j=0;j<rangs;j++)for(let i=0;i<S;i++){const k=S*j+i,d=S*j+(i+1)%S,cote=!ouvert||i<S-1;
-  if(j){lien(k-S,k,1);if(cote){lien(k-S,d,TISSU.biais);lien(d-S,k,TISSU.biais)}attache[k]=attache[k-S]+loin(k-S,k)*tendu}if(cote)lien(k,d,1);
-  if(j>1)lien(k-2*S,k,TISSU.pli);if(!ouvert||i<S-2)lien(k,S*j+(i+2)%S,TISSU.pli)}
+  if(j){lien(k-S,k,1);if(cote&&!fr){lien(k-S,d,TISSU.biais);lien(d-S,k,TISSU.biais)}attache[k]=attache[k-S]+loin(k-S,k)*tendu}if(cote)lien(k,d,fr?.04:1);
+  if(j>1)lien(k-2*S,k,TISSU.pli);if(!fr&&(!ouvert||i<S-2))lien(k,S*j+(i+2)%S,TISSU.pli)}
  const nA=Uint32Array.from(A),nB=Uint32Array.from(B),nL=Float64Array.from(L),nK=Float64Array.from(K),m=nA.length,fA=Uint8Array.from(A,k=>tenu(k)?0:1),fB=Uint8Array.from(B,k=>tenu(k)?0:1);
  // La dernière rangée tenue se range après la première.
  const tenir=(D,C)=>{for(let i=0;i<3*S;i++)D[i]=C[i];if(fin)for(let i=0;i<3*S;i++)D[3*libre+i]=C[3*S+i]};
@@ -106,7 +108,7 @@ function creerTissu(coupe,peau,couture){
   for(let j=0;j<rangs;j++)for(let i=0;i<S;i++){const k=3*(S*j+i),a=3*(S*j+(ouvert?Math.min(S-1,i+1):(i+1)%S)),b=3*(S*j+(ouvert?Math.max(0,i-1):(i+S-1)%S)),c=j?k-3*S:k,d=j<rangs-1?k+3*S:k,ux=X[a]-X[b],uy=X[a+1]-X[b+1],uz=X[a+2]-X[b+2],vx=X[c]-X[d],vy=X[c+1]-X[d+1],vz=X[c+2]-X[d+2],x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx,l=1/(Math.sqrt(x*x+y*y+z*z)||1);N[k]=x*l;N[k+1]=y*l;N[k+2]=z*l}
  }
  function avancer(os){
-  avant.set(X);  ech=os[0].s[0];const M=TISSU.sousPas,h=PAS_TISSU/M,{gravite,air,airPlat,vitesse}=TISSU;[peau0,peau1]=[peau1,peau0];peau.poser(os,peau1,peauN);if(guide){[G0,G1]=[G1,G0];guide.poser(os,G1,D)}couture(os,bord1);normales();suivrePeau();
+  avant.set(X);  ech=os[0].s[0];const M=TISSU.sousPas,h=PAS_TISSU/M,{gravite,air,airPlat,vitesse}=TISSU;[peau0,peau1]=[peau1,peau0];peau.poser(os,peau1,peauN);if(guide){[G0,G1]=[G1,G0];guide.poser(os,G1,D)}couture(os,bord1);normales();suivrePeau();if(coupe.ressort)coupe.debut(os,F);
   for(let s=1;s<=M;s++){
    for(let i=3*S;i<3*libre;i+=3){
     // L'air freine surtout ce qui se présente à plat : la jupe se gonfle et se soulève.
@@ -122,6 +124,7 @@ function creerTissu(coupe,peau,couture){
    }
    // Jamais plus loin de la couture que la longueur du tissu.
    for(let k=S;k<libre;k++){const a=3*(k%S),b=3*k,x=X[b]-X[a],y=X[b+1]-X[a+1],z=X[b+2]-X[a+2],l=Math.sqrt(x*x+y*y+z*z),t=attache[k]*ech*1.01;if(l>t){const f=t/l-1;X[b]+=x*f;X[b+1]+=y*f;X[b+2]+=z*f}}
+   if(coupe.ressort)for(let i=3*S;i<3*libre;i++)X[i]+=(F[i]-X[i])*coupe.ressort;
    chocs(s/M,M);if(guide)garder(s/M,M);
    for(let i=3*S;i<3*libre;i++)W[i]=(X[i]-P[i])/h;
   }

@@ -29,7 +29,7 @@ const jupeVivante=(()=>{
   });voir(r);
  }
  // Un voile laisse passer la lumière : il est dessiné après le reste, l'arrière avant l'avant.
- function voir(r){for(const t of r.toiles)if(t.piece){const m=t.piece.k<0?0:composeeU.tM.value[t.piece.k].x,clair=m>4.5;for(const o of t.vues){if(o.material.transparent!==clair){o.material.transparent=clair;o.material.depthWrite=!clair;o.material.needsUpdate=true}o.renderOrder=(o.userData.miroir?1:2)+(clair?.5:0)}}}
+ function voir(r){for(const t of r.toiles)if(t.piece){const m=t.piece.k<0?0:composeeU.tM.value[t.piece.k].x,clair=m>4.5&&m<6.5&&t.piece.k!==RANGS_TENUE.relief;for(const o of t.vues){if(o.material.transparent!==clair){o.material.transparent=clair;o.material.depthWrite=!clair;o.material.needsUpdate=true}o.renderOrder=(o.userData.miroir?1:2)+(clair?.5:0)}}}
  function toile(r){
   const u={quelle:{value:-1},tour:{value:1}},vues=[];
   for(const m of r.piste?[{},{MIROIR:1}]:[{}]){const o=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({defines:{...m,ORNE:1,JUPE:1},uniforms:{...r.u,...uniformes,...u},vertexShader:corpsV,fragmentShader:corpsF,side:T.DoubleSide}));o.frustumCulled=false;o.userData.miroir=!!m.MIROIR;r.monde.add(o);vues.push(o)}

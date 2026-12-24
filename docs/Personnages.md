@@ -217,11 +217,16 @@ Les cheveux ont un poids, de l'élan, et glissent sur la tête, le dos et les br
 ![Douze tenues de départ](images/tenues.jpg)
 ![Une tenue ample en mouvement sur la glace](images/tenues-glace.jpg)
 
-Onglet **Tenue**. Sept parties se combinent librement : haut, manches, bas, jupe, voiles, ceinture, gants. Aucune n'est réservée à un genre.
+Onglet **Tenue**. Douze parties se combinent librement : haut, veste, manches, col, bas, collants, jambières, jupe, franges et plumes, voiles, ceinture, gants. Aucune n'est réservée à un genre.
 
-- **Départ** : 18 tenues entières et 58 kits par partie, ou le générateur.
+![Vestes, tenues à thème et tenues d'entraînement](images/tenues-nouvelles.jpg)
+
+- **Départ** : 35 tenues entières (de gala, à thème, d'entraînement) et 106 kits par partie, ou le générateur.
 - **Coupe** : formes ajustées (peintes sur la peau) ou amples (vrai tissu), avec longueur, ampleur et, selon la forme, un seul côté.
-- **Couleurs** : trois couleurs, quatre dégradés, douze motifs, sept matières, galon.
+- **Couleurs** : trois couleurs, quatre dégradés, seize motifs, neuf matières, galon.
+- **Par-dessus** : la veste et les jambières ont une épaisseur et recouvrent le reste. Un tissu ample caché dessous devient ajusté ; une pièce qui ne tient pas avec les autres n'est pas portée, et l'onglet le dit.
+- **Volume** : cols, nœuds, capuche, épaulettes, plumes et pointes sont accrochés à la peau et suivent tous les corps.
+- **Collants** : la forme qui couvre la bottine teint aussi le patin.
 - **Strass** : sept placements, couleur, quantité et grosseur. Au plus 3 200 pierres sur la peau.
 - **Mes tenues** : enregistrer, exporter, ouvrir un fichier.
 
@@ -239,11 +244,12 @@ Sans tenue choisie, le personnage garde celle de son modèle (Lagon ou Grenat).
 |---|---|
 | Formes, matières, motifs | `src/web/tenue.js` (`FORMES_TENUE`, `MATIERES_TENUE`, `MOTIFS_TENUE`) |
 | Tenues, kits, prix | `src/web/tenues.js` |
+| Cols, plumes, épaulettes, capuche | `src/web/ornements.js` |
 | Dessin des matières et motifs | `src/web/corpsRendu.js` (`habit`, `dessin`) |
 | Boutons de l'onglet | `src/web/atelierTenue.js` |
 
 - **Contrôles** : `tests/tenue.cjs` (formes, kits, sauvegardes) et `tests/tissu.cjs` (chaque pièce ample dans quatorze figures, sur cinq corps en alternance).
-- **Limites** : les tissus ne se cognent pas entre eux. L'écharpe et le volant d'épaule peuvent entrer dans le corps dans les rotations rapides (jusqu'à 16 % et 8 % de leurs points). Les prix sont affichés, sans achat réel pour l'instant.
+- **Limites** : les tissus ne se cognent pas entre eux. L'écharpe et le volant d'épaule peuvent entrer dans le corps dans les rotations rapides (jusqu'à 23 % et 13 % de leurs points). La cape, la traîne et la basque y entrent un peu en camel et en hydroblade (jusqu'à 8 %). Pour les autres pièces, la moyenne reste autour de 1 % ou moins, sauf les franges de buste (1,7 %). Les prix sont affichés, sans achat réel pour l'instant.
 
 ### Jupe en tissu
 

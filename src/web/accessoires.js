@@ -249,6 +249,8 @@ function partiePatin(os,z,c,f){
 // Une lame garde son dessin d'origine : flanc, tranche claire et filet sombre.
 const nuanceLame=d=>d[6]>.6?1.25:d[6]>.2?.85:.32;
 const TEINTES_PATIN={
+ // Collants portés par-dessus la bottine : même couleur, un peu satinée.
+ 'bottines-collant':{cuir:(d,c)=>({c:lineaire(c).map(x=>x*(.55+.45*Math.min(1,d[6]/.75))),f:[.42,.08,0]})},
  'lames-or':{lame:d=>({c:lineaire('#eda62c').map(x=>Math.min(1,x*nuanceLame(d))),f:[.2,.72,.02]})},
  'lames-neon':{lame:(d,c)=>{const n=nuanceLame(d);return {c:lineaire(c).map(x=>Math.min(1,x*n+(n>1?.10:0))),f:[.35,0,.45]}}},
  // Flammes : leur pointe monte plus ou moins haut selon l'endroit autour du pied.

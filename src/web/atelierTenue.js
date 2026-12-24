@@ -2,8 +2,10 @@
 const CLE_TENUES='patinage.studio.tenues',TENUES_MAX=100;
 const TEINTES_TENUE=['#ffffff','#f3ead8','#b8c0cc','#5a6472','#14141a','#7a1020','#d8232f','#ff6a14','#ffcf40','#8fce7a','#1f6b4a','#1f8f9a','#8cc6f2','#2f5fd0','#0b0f2e','#7a3fd0','#f07aa8','#d8a02c'];
 Object.assign(VUES,{tenue:{cible:[0,0,.0],de:[.40,-.92,.05],recul:5.5,entier:true},tenueHaut:{cible:[0,-.01,.33],de:[.34,-.93,.08],recul:2.35,entier:true},tenueManches:{cible:[.06,0,.27],de:[.70,-.72,.06],recul:2.6,entier:true},tenueBas:{cible:[0,0,-.38],de:[.40,-.92,.04],recul:3.2,entier:true},tenueJupe:{cible:[0,0,-.08],de:[.42,-.90,.08],recul:2.9,entier:true},tenueVoile:{cible:[0,0,.12],de:[.62,.78,.10],recul:3.9,entier:true},tenueTaille:{cible:[0,0,.12],de:[.28,-.95,.06],recul:1.7,entier:true},tenueGants:{cible:[.10,0,.10],de:[.70,-.72,.04],recul:2.3,entier:true}});
-const VUE_TENUE={haut:'tenueHaut',manches:'tenueManches',bas:'tenueBas',jupe:'tenueJupe',voile:'tenueVoile',taille:'tenueTaille',gants:'tenueGants'},DOS_TENUE=['voile'];
-const POINTS_TENUE={'':[0,0,-.03,6.3],haut:[0,0,.32,2.6],manches:[0,0,.26,3.0],bas:[0,0,-.36,3.7],jupe:[0,0,-.10,3.4],voile:[0,0,.05,4.6],taille:[0,0,.12,2.0],gants:[0,0,.06,2.9]};
+Object.assign(VUES,{tenueJambes:{cible:[0,0,-.44],de:[.62,-.76,.05],recul:2.5,entier:true},tenueCol:{cible:[0,-.02,.67],de:[.34,-.92,.12],recul:1.65,entier:true},tenueRelief:{cible:[0,0,.16],de:[.62,-.74,.10],recul:4.2,entier:true}});
+const GROUPES_TENUE=[['','De gala'],['theme','À thème'],['glace','Entraînement']];
+const VUE_TENUE={veste:'tenueJupe',col:'tenueCol',collants:'tenueBas',jambieres:'tenueJambes',relief:'tenueRelief',haut:'tenueHaut',manches:'tenueManches',bas:'tenueBas',jupe:'tenueJupe',voile:'tenueVoile',taille:'tenueTaille',gants:'tenueGants'},DOS_TENUE=['voile'];
+const POINTS_TENUE={veste:[0,0,.30,3.2],col:[0,0,.68,1.7],collants:[0,0,-.36,3.7],jambieres:[0,0,-.44,2.6],relief:[0,0,.05,4.6],'':[0,0,-.03,6.3],haut:[0,0,.32,2.6],manches:[0,0,.26,3.0],bas:[0,0,-.36,3.7],jupe:[0,0,-.10,3.4],voile:[0,0,.05,4.6],taille:[0,0,.12,2.0],gants:[0,0,.06,2.9]};
 const mesTenues=()=>{try{return JSON.parse(localStorage.getItem(CLE_TENUES)).map(lireTenue).filter(t=>t?.nom&&t.id)}catch{return []}};
 const garderTenues=l=>{try{localStorage.setItem(CLE_TENUES,JSON.stringify(l));return true}catch{message('Ce navigateur ne peut pas garder la tenue.');return false}};
 const toutesTenues=()=>[...TENUES,...mesTenues()];
@@ -44,13 +46,15 @@ function curseurTenue(q,k,nom,bouts){const c=curseurLibre(nom,0,100,()=>100*(q[k
 function reglagesPiece(partie){
  const q=perso.tenue.pieces[partie],f=formeTenue(partie,q.forme),coupe=bloc('Coupe'),r=[coupe];const poser=(k,v)=>{if(v===undefined)delete q[k];else q[k]=v};
  if(aCote(partie,f))coupe.append(choixTenue('Côté',f.cote?GAUCHE_DROITE.slice(1):GAUCHE_DROITE,q.cote||(f.cote?'gauche':'deux'),v=>poser('cote',v==='deux'?undefined:v)));
- if(f.ample||partie==='taille')coupe.append(curseurTenue(q,'ampleur',partie==='taille'?'Largeur':'Ampleur',partie==='taille'?['Étroite','Large']:['Près du corps','Très ample']));
+ if(f.tissu||f.jupe||partie==='taille')coupe.append(curseurTenue(q,'ampleur',partie==='taille'?'Largeur':'Ampleur',partie==='taille'?['Étroite','Large']:['Près du corps','Très ample']));
  if(aLongueur(partie,f))coupe.append(curseurTenue(q,'longueur','Longueur',['Court','Long']));
  if(partie==='haut'){const c=element('input',{type:'checkbox',checked:!!q.illusion,onchange:()=>{poser('illusion',c.checked||undefined);changerTenue()}});coupe.append(element('div',{className:'choixPiece'},element('label',{},c,' Fine maille transparente au-dessus de l’encolure')))}
  if(coupe.children.length<2)r.pop();
  const couleurs=bloc('Couleurs et tissu',rangeeTenue('Couleur',q.a,v=>{q.a=v}),rangeeTenue('Dégradé vers',q.b,v=>{poser('b',v);if(v)q.degrade=q.degrade||'bas';else delete q.degrade},'Aucun'));
  if(q.b)couleurs.append(choixTenue('Sens',DEGRADES_TENUE,q.degrade,v=>{q.degrade=v}),element('div',{className:'barreTete'},bouton('Inverser le dégradé',()=>{[q.a,q.b]=[q.b,q.a];changerTenue()})));
  couleurs.append(choixTenue('Tissu',MATIERES_TENUE,q.matiere,v=>{q.matiere=v}));r.push(couleurs);
+ if(!aMotif(partie)){if(partie==='col'&&!['fraise','haut','anneau'].includes(q.forme)&&q.forme!=='chemise')couleurs.append(rangeeTenue('Détails',q.c||q.b||q.a,v=>{q.c=v}));return r}
+ if(partie==='veste')couleurs.append(rangeeTenue('Revers',q.c||q.b||q.a,v=>{q.c=v}));
  const motif=bloc('Motif',grilleChoix('tenueMotif-'+partie,MOTIFS_TENUE.map(([id,name])=>({id,name,vue:VUE_TENUE[partie]})),q.motif||'uni',id=>{ESSAIS['tenueMotif-'+partie](perso,id);changerTenue()}));
  const g=element('input',{type:'checkbox',checked:!!q.galon,onchange:()=>{poser('galon',g.checked||undefined);if(g.checked&&!q.c)q.c=contraste(q.a);changerTenue()}});motif.append(element('div',{className:'choixPiece'},element('label',{},g,' Galon au bord')));
  if(q.motif||q.galon)motif.append(rangeeTenue('Teinte',q.c||q.b||q.a,v=>{q.c=v}));if(q.motif)motif.append(curseurTenue(q,'echelle','Taille du motif'));r.push(motif);
@@ -113,9 +117,13 @@ function panneauTenue(){
  if(acc)return;
  zone.append(element('div',{className:'barreTete'},bouton('Annuler le geste',()=>remonterTenue(passeTenue,futurTenue),{disabled:!passeTenue.length}),bouton('Refaire',()=>remonterTenue(futurTenue,passeTenue),{disabled:!futurTenue.length}),bouton('Tourner',()=>{apercu.az+=Math.PI;apercu.sale=true})));
  if(!partieTenue){
-  const portee=perso.tenue?toutesTenues().find(t=>memeTenue(t,perso.tenue))?.id??null:'',grille=grilleChoix('tenue',[{id:'',nom:'Du modèle'},...toutesTenues()].map(t=>({id:t.id,name:t.nom,vue:'tenue'})),portee,id=>{ESSAIS.tenue(perso,id);changerTenue()});
-  [null,...toutesTenues()].forEach((t,i)=>{if(!t?.prix)return;const b=grille.children[i],rarete=RARETES.find(([k])=>k===t.rarete)[1];b.lastChild.append(element('small',{className:'rarete '+t.rarete,textContent:rarete}),element('small',{textContent:t.prix+' jetons'}));b.setAttribute('aria-label',t.nom+', '+rarete+', '+t.prix+' jetons')});
-  zone.append(blocGenerateur());zone.append(bloc('Tenues entières',element('div',{className:'barreTete'},bouton('Autres couleurs',()=>declinerTenue(),{disabled:!perso.tenue})),element('p',{className:'aide',textContent:'Partez d’une tenue, puis changez chaque partie avec les boutons du haut. Tout se mélange.'}),grille));
+  const portee=perso.tenue?toutesTenues().find(t=>memeTenue(t,perso.tenue))?.id??null:'',boite=element('div'),ranger=(titre,liste)=>{
+   const grille=grilleChoix('tenue',liste.map(t=>({id:t?t.id:'',name:t?t.nom:'Du modèle',vue:'tenue'})),portee,id=>{ESSAIS.tenue(perso,id);changerTenue()});
+   liste.forEach((t,i)=>{if(!t?.prix)return;const b=grille.children[i],rarete=RARETES.find(([k])=>k===t.rarete)[1];b.lastChild.append(element('small',{className:'rarete '+t.rarete,textContent:rarete}),element('small',{textContent:t.prix+' jetons'}));b.setAttribute('aria-label',t.nom+', '+rarete+', '+t.prix+' jetons')});
+   boite.append(element('p',{className:'aide nomPlace',textContent:titre}),grille);
+  };
+  for(const [g,titre] of GROUPES_TENUE)ranger(titre,[...(g?[]:[null]),...TENUES.filter(t=>(t.groupe||'')===g)]);if(mesTenues().length)ranger('Les miennes',mesTenues());
+  zone.append(blocGenerateur());zone.append(bloc('Tenues entières',element('div',{className:'barreTete'},bouton('Autres couleurs',()=>declinerTenue(),{disabled:!perso.tenue})),element('p',{className:'aide',textContent:'Partez d’une tenue, puis changez chaque partie avec les boutons du haut. Tout se mélange.'}),boite));
   if(perso.tenue)zone.append(blocCouleursTenue());zone.append(blocMesTenues());
  }else{
   const nom=PARTIES_TENUE.find(([k])=>k===partieTenue)[1],q=perso.tenue?.pieces[partieTenue],kits=KITS_TENUE[partieTenue],vue=VUE_TENUE[partieTenue],kit=q?kits.find(k=>JSON.stringify(k.piece)===JSON.stringify(q))?.id??null:'';
@@ -124,6 +132,7 @@ function panneauTenue(){
   const formes=FORMES_TENUE[partieTenue],choisir=id=>{ESSAIS['tenueForme-'+partieTenue](perso,id);changerTenue()},b=bloc('Forme');
   for(const [titre,l] of [['Ajustée',formes.filter(f=>!f.ample)],['Ample, en vrai tissu',formes.filter(f=>f.ample)]])if(l.length)b.append(...(formes.every(f=>f.ample)||formes.every(f=>!f.ample)?[]:[element('p',{className:'aide nomPlace',textContent:titre})]),grilleChoix('tenueForme-'+partieTenue,l.map(f=>({id:f.id,name:f.nom,vue:f.id==='dosnu'?'tenueVoile':vue})),q?.forme,choisir));
   if(partieTenue==='haut'&&q?.forme==='tunique'&&perso.tenue.pieces.jupe)b.append(element('p',{className:'aide',textContent:'Avec une jupe, la tunique se rentre à la taille.'}));
+  const portee=q&&formePortee(perso.tenue,partieTenue);if(q&&portee?.id!==q.forme&&!(partieTenue==='haut'&&perso.tenue.pieces.jupe&&!perso.tenue.pieces.veste))b.append(element('p',{className:'aide',textContent:portee?'Sous la pièce portée par-dessus, celle-ci devient ajustée. Votre choix est gardé.':'Cette pièce ne tient pas avec les autres tissus amples de la tenue : elle reviendra si vous les retirez.'}));
   zone.append(b);if(q)zone.append(...reglagesPiece(partieTenue));
  }
  $('tetePanneaux').scrollTop=haut;

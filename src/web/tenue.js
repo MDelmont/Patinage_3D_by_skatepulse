@@ -1,18 +1,20 @@
 // Tenues à composer : une pièce par partie du corps, chacune ajustée ou ample. Aucun affichage ici.
 // Une pièce ajustée est peinte sur la peau : on calcule sa distance au bord pour chaque sommet du corps, au repos.
 // Une pièce ample est un vrai tissu (tissu.js), cousu sur le corps à sa taille. Aucune pièce n'est réservée à qui que ce soit.
-const PARTIES_TENUE=[['haut','Haut'],['manches','Manches'],['bas','Bas'],['jupe','Jupe'],['voile','Voiles'],['taille','Ceinture'],['gants','Gants']];
+const PARTIES_TENUE=[['haut','Haut'],['veste','Veste'],['manches','Manches'],['col','Col'],['bas','Bas'],['collants','Collants'],['jambieres','Jambières'],['jupe','Jupe'],['relief','Franges et plumes'],['voile','Voiles'],['taille','Ceinture'],['gants','Gants']];
 // Rang de chaque pièce dans les tableaux du rendu. L'empiècement est la fine maille posée au-dessus de l'encolure.
-const RANGS_TENUE={haut:0,manches:1,bas:2,gants:3,taille:4,illusion:5,jupe:6,voile:7},PEINTES=6,DESSUS=[3,4,1,0,2,5];
+const RANGS_TENUE={haut:0,manches:1,bas:2,gants:3,taille:4,illusion:5,veste:6,collants:7,jambieres:8,jupe:9,voile:10,col:11,relief:12},PEINTES=9,DESSUS=[8,3,6,4,1,0,2,7,5];
 const LIBRE=.5,GAUCHE_DROITE=[['deux','Les deux'],['gauche','Gauche'],['droite','Droite']];
-const MATIERES_TENUE=[['mat','Mat'],['satin','Satin'],['velours','Velours'],['metal','Métal'],['paillettes','Paillettes'],['voile','Voile transparent'],['resille','Résille']];
-const MOTIFS_TENUE=[['uni','Uni'],['rayures','Rayures'],['chevrons','Chevrons'],['vagues','Vagues'],['flammes','Flammes'],['eclats','Éclats'],['losanges','Losanges'],['aquarelle','Aquarelle'],['galaxie','Galaxie'],['dentelle','Dentelle'],['plumes','Plumes'],['arabesques','Arabesques']];
+const MATIERES_TENUE=[['mat','Mat'],['satin','Satin'],['velours','Velours'],['metal','Métal'],['paillettes','Paillettes'],['voile','Voile transparent'],['resille','Résille'],['tricot','Tricot'],['cuir','Cuir']];
+const MOTIFS_TENUE=[['uni','Uni'],['rayures','Rayures'],['chevrons','Chevrons'],['vagues','Vagues'],['flammes','Flammes'],['eclats','Éclats'],['losanges','Losanges'],['aquarelle','Aquarelle'],['galaxie','Galaxie'],['dentelle','Dentelle'],['plumes','Plumes'],['arabesques','Arabesques'],['squelette','Squelette'],['circuits','Circuits'],['etoile','Étoile'],['bandes','Bandes de côté']];
 const DEGRADES_TENUE=[['bas','Vers le bas'],['biais','En biais'],['cotes','Vers les côtés'],['moities','Deux moitiés']];
 const STRASS_TENUE=[['','Aucun'],['semis','Semés'],['pluie','Pluie du haut'],['montee','Montée du bas'],['bord','Le long des bords'],['lignes','En lignes'],['eclat','Éclat'],['arabesques','Arabesques']];
 // --- Formes. « fin » : hauteur du bord bas au repos, en mètres depuis le bassin. « tissu » : la partie ample. ---
 const ell=(x,z,w,d,zt)=>{const a=x/w,b=(Math.min(z,zt)-zt)/d;return z>zt?Math.abs(x)-w:(Math.hypot(a,b)-1)*Math.min(w,d)};
 const pointeV=(x,z,bas,w,h=.56)=>{const k=w/(h-bas);return (Math.abs(x)-(z-bas)*k)/Math.hypot(1,k)};
 const bustier=(x,z)=>.372+.020*Math.sin(Math.min(1,Math.abs(x)/.105)*Math.PI)-z,DOS_ROND=(x,z)=>ell(x,z,.085,.045,.55);
+// Taille ajourée : une ouverture de chaque côté. Lanières : deux bandes croisées dans le dos.
+const cotesNus=(x,z)=>(Math.hypot((Math.abs(x)-.145)/.055,(z-.165)/.048)-1)*.048,lanieres=(x,z)=>Math.max(.235-z,Math.min(.012-.72*Math.min(...[1,-1].map(s=>Math.abs(x-s*(.105-(.46-z)*.95)))),z-.2));
 const FORMES_TENUE={
  haut:[
   {id:'rond',nom:'Col rond',devant:(x,z)=>ell(x,z,.085,.095,.55),dos:DOS_ROND},
@@ -23,11 +25,14 @@ const FORMES_TENUE={
   {id:'bretelles',nom:'Bretelles',devant:(x,z)=>Math.max(bustier(x,z),.011-Math.abs(Math.abs(x)-.092)),dos:(x,z)=>Math.max(.31-z,.011-Math.abs(Math.abs(x)-.092))},
   {id:'epaule',nom:'Une épaule',devant:(x,z)=>.80*x-.60*(z-.445)+.045,dos:(x,z)=>.80*x-.60*(z-.445)+.045,cote:true},
   {id:'dosnu',nom:'Dos nu',devant:(x,z)=>.572-z,dos:(x,z)=>Math.min(.572-z,(Math.hypot(x/.088,(z-.35)/.165)-1)*.088)},
+  {id:'ajoure',nom:'Taille ajourée',devant:(x,z)=>Math.min(ell(x,z,.085,.095,.55),cotesNus(x,z)),dos:(x,z)=>Math.min(DOS_ROND(x,z),cotesNus(x,z))},
+  {id:'lanieres',nom:'Dos croisé',devant:(x,z)=>ell(x,z,.085,.095,.55),dos:lanieres},
+  {id:'goutte',nom:'Ouverture en goutte',devant:(x,z)=>Math.min(.572-z,(Math.hypot(x/(.030-.10*(z-.415)),(z-.415)/.050)-1)*.030),dos:(x,z)=>.572-z},
   {id:'chemise',nom:'Chemise ample',ample:true,devant:(x,z)=>pointeV(x,z,.36,.075),dos:DOS_ROND,tissu:{h0:.345,h1:.112,fin:true,tendu:1.10,ample:(o,v)=>(.012+.040*Math.sin(Math.PI*Math.min(1,v*1.05)))*(1-.45*Math.abs(o)),S:44,rangs:12}},
   {id:'tunique',nom:'Tunique ample',ample:true,devant:(x,z)=>ell(x,z,.085,.095,.55),dos:DOS_ROND,tissu:{h0:.345,h1:-.13,ample:(o,v)=>(.004+.055*v)*(1-.25*Math.abs(o)),S:44,rangs:19}}
  ],
  manches:[
-  {id:'longues',nom:'Longues',fin:-.085},{id:'pointe',nom:'Sur la main',fin:-.085,pointe:true},{id:'troisquarts',nom:'Trois-quarts',fin:.07},{id:'courtes',nom:'Courtes',fin:.31},{id:'froides',nom:'Épaules nues',fin:-.085,haut:.365},
+  {id:'longues',nom:'Longues',fin:-.085},{id:'pointe',nom:'Sur la main',fin:-.085,pointe:true},{id:'troisquarts',nom:'Trois-quarts',fin:.07},{id:'courtes',nom:'Courtes',fin:.31},{id:'froides',nom:'Épaules nues',fin:-.085,haut:.365},{id:'ouvertes',nom:'Épaules ouvertes',fin:-.085,trou:true},
   {id:'droites',nom:'Amples droites',ample:true,fin:-.02,tissu:{h1:-.06,ample:(o,v)=>.010+.024*Math.sqrt(v),S:20,rangs:16}},
   {id:'bouffantes',nom:'Bouffantes',ample:true,fin:-.085,tissu:{h1:-.065,fin:true,tendu:1.10,ample:(o,v)=>.008+.052*Math.sin(Math.PI*Math.pow(v,1.5)),S:24,rangs:17}},
   {id:'evasees',nom:'Évasées',ample:true,fin:.17,tissu:{h1:-.07,ample:(o,v)=>.006+.115*v*v,S:26,rangs:17}},
@@ -40,6 +45,36 @@ const FORMES_TENUE={
   {id:'large',nom:'Très large',ample:true,fin:-.84,tissu:{h1:-.825,ample:(o,v)=>.010+.085*v,S:32,rangs:22}},
   {id:'patte',nom:'Évasé au genou',ample:true,fin:-.84,tissu:{genou:true,h1:-.83,ample:(o,v)=>.004+.075*v,S:26,rangs:13}},
   {id:'bouffant',nom:'Bouffant',ample:true,fin:-.84,tissu:{h1:-.76,fin:true,tendu:1.06,ample:(o,v)=>.010+.060*Math.sin(Math.PI*Math.pow(v,.9)),S:30,rangs:20}}
+ ],
+ // Vestes : une couche de plus, avec une épaisseur. ouvre : demi-largeur ouverte devant selon la hauteur. detail : 1 revers et boutons, 2 fermeture, 3 revers et double boutonnage, 4 bords nus.
+ veste:[
+  {id:'gilet',nom:'Gilet',epais:.004,ouvre:z=>(z-.21)*.42,ourlet:(x,q)=>q>.5?.045:.030+.55*Math.max(0,Math.abs(Math.abs(x)-.045)-.012),detail:1},
+  {id:'blazer',nom:'Veste courte',epais:.005,fin:-.080,ouvre:z=>(z-.17)*.34,ourlet:()=>.010,detail:1},
+  {id:'bolero',nom:'Boléro ouvert',epais:.005,fin:-.060,ouvre:z=>.052+.10*Math.max(0,.28-z),ourlet:(x,q)=>q>.5?.20:.185,detail:4},
+  {id:'blouson',nom:'Blouson',epais:.008,fin:-.075,montant:true,ouvre:z=>(z-.40)*.30,ourlet:()=>.055,detail:2},
+  {id:'survetement',nom:'Veste zippée',epais:.005,fin:-.080,montant:true,ouvre:z=>(z-.47)*.30,ourlet:()=>-.020,detail:2},
+  {id:'sweat',nom:'Sweat',epais:.010,fin:-.075,ouvre:()=>-.05,ourlet:()=>-.035,detail:0},
+  {id:'queue',nom:'Queue-de-pie',ample:true,epais:.005,fin:-.080,ouvre:z=>z<.19?.012+.20*(.19-z):(z-.19)*.40+.012,ourlet:(x,q)=>.085-.045*q,detail:3,jupe:{S:40,rangs:18,ampleur:.24,ouvert:true,de:.03,a:.47,h:.115,longueur:x=>.13+.43*Math.pow(Math.sin(Math.PI*x),.35)*(1-.50*Math.exp(-(((x-.5)/.08)**2)))}},
+  {id:'manteau',nom:'Long manteau',ample:true,epais:.006,fin:-.080,ouvre:z=>.030+.05*Math.max(0,z-.30),ourlet:()=>.045,detail:4,jupe:{S:64,rangs:18,ampleur:.34,ouvert:true,de:-.195,a:.695,h:.115,longueur:()=>.50}}
+ ],
+ // Cols et petites pièces en volume, accrochés au cou et aux épaules (ornements.js).
+ col:[
+  {id:'chemise',nom:'Col de chemise',orne:true},{id:'papillon',nom:'Nœud papillon',orne:true},{id:'cravate',nom:'Cravate',orne:true},{id:'jabot',nom:'Jabot',orne:true},{id:'fraise',nom:'Fraise',orne:true},{id:'haut',nom:'Grand col',orne:true},{id:'anneau',nom:'Anneau',orne:true},{id:'capuche',nom:'Capuche',orne:true},{id:'epaulettes',nom:'Épaulettes',orne:true}
+ ],
+ collants:[
+  {id:'entiers',nom:'Entiers',fin:-.90},{id:'bottine',nom:'Sur la bottine',fin:-.90,bottine:true},{id:'couture',nom:'Couture derrière',fin:-.90,couture:true},{id:'chevilles',nom:'Sans pied',fin:-.74},{id:'cuisses',nom:'Bas de cuisse',fin:-.90,haut:-.27},{id:'genoux',nom:'Chaussettes',fin:-.90,haut:-.50}
+ ],
+ jambieres:[
+  {id:'guetres',nom:'Guêtres',haut:-.55,fin:-.90},{id:'hautes',nom:'Hautes',haut:-.32,fin:-.90},{id:'genouilleres',nom:'Genouillères',haut:-.37,fin:-.505}
+ ],
+ // Franges et plumes qui bougent (tissu), plumes et pointes fixes (ornements.js).
+ relief:[
+  {id:'frangeshanches',nom:'Franges aux hanches',ample:true,mou:'franges',jupe:{S:72,rangs:10,ampleur:.10,franges:true,h:.075,longueur:()=>.19}},
+  {id:'frangesbuste',nom:'Franges au buste',ample:true,mou:'franges',jupe:{S:64,rangs:7,ampleur:.10,franges:true,h:.33,membres:[0],longueur:x=>.11+.04*Math.pow(Math.abs(Math.sin(Math.PI*(x+.25))),4)}},
+  {id:'frangesbras',nom:'Franges aux bras',ample:true,mou:'franges',bande:{partie:'manches',S:34,rangs:6,z0:.38,z1:-.07,large:.15}},
+  {id:'frangesjambes',nom:'Franges aux jambes',ample:true,mou:'franges',bande:{partie:'bas',S:40,rangs:6,z0:-.06,z1:-.78,large:.08}},
+  {id:'plumesjupe',nom:'Jupe de plumes',ample:true,mou:'plumes',jupe:{S:72,rangs:10,ampleur:.52,h:.085,longueur:x=>.20+.03*Math.sin(2*Math.PI*x)}},
+  {id:'plumesepaules',nom:'Plumes aux épaules',orne:true},{id:'plumescol',nom:'Plumes au cou',orne:true},{id:'plumespoignets',nom:'Plumes aux poignets',orne:true},{id:'pointes',nom:'Pointes dans le dos',orne:true}
  ],
  jupe:[
   {id:'petales',nom:'Pétales',ample:true,jupe:{...JUPES.petales}},
@@ -66,8 +101,8 @@ const FORMES_TENUE={
 };
 const formeTenue=(partie,id)=>FORMES_TENUE[partie].find(f=>f.id===id);
 // Réglages possibles, selon la forme.
-const aCote=(partie,f)=>partie==='manches'||partie==='gants'||partie==='bas'||!!f.cote;
-const aLongueur=(partie,f)=>!!f.jupe||(partie==='manches'||partie==='bas'||partie==='gants')&&!(f.tissu?.fin)||f.id==='tunique';
+const aCote=(partie,f)=>partie==='collants'||partie==='jambieres'||!!f.bande||partie==='manches'||partie==='gants'||partie==='bas'||!!f.cote;
+const aLongueur=(partie,f)=>!!f.jupe||!!f.bande||(partie==='jambieres'||partie==='manches'||partie==='bas'||partie==='gants')&&!(f.tissu?.fin)||f.id==='tunique';
 const HEXA=/^#[0-9a-f]{6}$/i;
 // --- Lecture d'une sauvegarde : tout ce qui est inconnu ou hors limites est écarté. ---
 function lirePieceTenue(partie,o){
@@ -84,8 +119,17 @@ function lireTenue(o){
  for(const [k] of PARTIES_TENUE){const p=lirePieceTenue(k,o.pieces[k])||(k==='haut'?lirePieceTenue(k,{forme:'rond'}):null);if(p)r.pieces[k]=p}
  if(typeof o.id==='string'&&/^[a-z0-9-]{1,60}$/.test(o.id))r.id=o.id;if(typeof o.nom==='string'&&o.nom.trim())r.nom=o.nom.trim().slice(0,40);return r;
 }
-// Une tunique passe par-dessus la taille : avec une jupe, elle se rentre comme une chemise.
-const formePortee=(t,partie)=>{const p=t.pieces[partie];if(!p)return null;return formeTenue(partie,partie==='haut'&&p.forme==='tunique'&&t.pieces.jupe?'chemise':p.forme)};
+// Couleurs et tissu suffisent aux cols et aux reliefs : ni motif ni strass.
+const aMotif=partie=>partie!=='col'&&partie!=='relief';
+// Les tissus ne se cognent pas entre eux : une pièce portée dessous s'ajuste, ou reste au vestiaire. Le choix de départ est gardé dans la tenue.
+const formePortee=(t,partie)=>{const p=t.pieces[partie];if(!p)return null;const f=formeTenue(partie,p.forme),v=t.pieces.veste&&formeTenue('veste',t.pieces.veste.forme),pan=!!v?.jupe;
+ if(partie==='haut')return f.tissu&&v?formeTenue('haut',f.id==='tunique'?'rond':'v'):f.id==='tunique'&&t.pieces.jupe?formeTenue('haut','chemise'):f;
+ if(partie==='manches')return f.tissu&&v?.fin!==undefined?formeTenue('manches','longues'):f;
+ if(partie==='bas')return f.tissu&&!f.tissu.genou&&pan?formeTenue('bas','pantalon'):f;
+ if(partie==='jupe')return pan?null:f;if(partie==='voile')return pan&&f.id==='traine'?null:f;
+ if(partie==='relief'){const large=k=>!!formePortee(t,k)?.tissu;return f.id==='frangesbuste'&&large('haut')||f.bande&&large(f.bande.partie)||(f.id==='frangeshanches'||f.id==='plumesjupe')&&(pan||t.pieces.jupe||t.pieces.bas&&large('bas')&&!formePortee(t,'bas').tissu.genou||formePortee(t,'haut').id==='tunique')?null:f}
+ return f};
+const epaisseursTenue=t=>[formePortee(t,'veste')?.epais||0,t.pieces.jambieres?.0075:0];
 const cotes=p=>p.cote==='gauche'?[1]:p.cote==='droite'?[-1]:[1,-1];
 const allonger=(f,p)=>.60+.80*(p.longueur??LIBRE);
 // Sous un tissu transparent, rien n'est peint sur le bras ni la jambe : la peau se voit.
@@ -100,7 +144,7 @@ function reposTenue(c){
  return c.reposTenue={P,N,bras};
 }
 function bordsTenue(c,t){
- const {P,bras}=reposTenue(c),n=c.total,B=new Float32Array(PEINTES*n).fill(-1),{haut,manches,bas,gants,taille,jupe}=t.pieces,fh=formePortee(t,'haut'),fm=formePortee(t,'manches'),fb=formePortee(t,'bas'),fg=formePortee(t,'gants'),ft=formePortee(t,'taille');
+ const {P,bras}=reposTenue(c),n=c.total,B=new Float32Array(PEINTES*n).fill(-1),{haut,manches,bas,gants,taille,jupe,veste,collants,jambieres}=t.pieces,fv=formePortee(t,'veste'),fc=formePortee(t,'collants'),fj=formePortee(t,'jambieres'),sousJupe=!!formePortee(t,'jupe')||!!formePortee(t,'relief')?.jupe,fh=formePortee(t,'haut'),fm=formePortee(t,'manches'),fb=formePortee(t,'bas'),fg=formePortee(t,'gants'),ft=formePortee(t,'taille');
  const miroir=haut.cote==='droite'?-1:1,porte=(p,s)=>!p.cote||p.cote===(s>0?'gauche':'droite'),nue=manches?0:.012;
  for(let v=0;v<n;v++){
   const x=P[3*v],y=P[3*v+1],z=P[3*v+2],s=x<0?-1:1,b=bras[v],o=PEINTES*v,X=x*miroir,ax=Math.abs(x);
@@ -110,11 +154,19 @@ function bordsTenue(c,t){
    const sous=bas?z-(fh.id==='tunique'?-.045:.098):culotte,emm=-b-(manches&&porte(manches,s)&&!fm.haut?0:nue||.012);
    B[o]=Math.min(col,emm,sous);
    if(haut.illusion)B[o+5]=Math.min(.566-z,-b,sous);
+   if(veste){
+    // Le bras suit la manche ; le buste, l'encolure, l'ouverture et l'ourlet.
+    const col=fv.montant?.572-z:q>.5||z>.52?DOS_ROND(x,z)+.012:.55-z,ouvre=(ax-Math.max(-.02,fv.ouvre(z)))*.92,ourlet=z-(sousJupe?Math.max(.098,fv.ourlet(x,q)):fv.ourlet(x,q));
+    B[o+6]=fv.fin!==undefined&&b>0?z-fv.fin:Math.min(col,ouvre*(1-q)+.12*q,ourlet,fv.fin!==undefined?1:-b-.006);
+   }
+   if(collants&&porte(collants,s)){let d=Math.min((fc.haut??.085)-z,z-fc.fin,-b);if(collants.cote&&!fc.haut)d=Math.min(d,ax);B[o+7]=d}
+   if(jambieres&&porte(jambieres,s)){const m=(jambieres.longueur??LIBRE)-LIBRE;B[o+8]=Math.min(fj.haut+(fj.id==='genouilleres'?.05:.20)*m-z,z-fj.fin+(fj.id==='genouilleres'?.05*m:0))}
    if(bas){let d=.108-z;const fin=finDe('bas',fb,bas);d=Math.min(d,porte(bas,s)?z-fin:Math.max(culotte,-1),-b);B[o+2]=d}
    if(taille)B[o+4]=Math.min(ft.demi(x)*(.6+.8*(taille.ampleur??LIBRE))-Math.abs(z-ft.z(x)),-b);
   }
   if(b>-.0599){
-   if(manches&&porte(manches,s)){let d=Math.min(b,z-finDe('manches',fm,manches));if(fm.haut)d=Math.min(d,fm.haut-z);if(fm.pointe&&z<.02)d=Math.min(b,z+.135-1.1*Math.max(0,Math.abs(y+.005)-.012));B[o+1]=d}
+   if(veste&&fv.fin!==undefined&&!(b<.0599||z>.30))B[o+6]=z-fv.fin;
+   if(manches&&porte(manches,s)){let d=Math.min(b,z-finDe('manches',fm,manches));if(fm.haut)d=Math.min(d,fm.haut-z);if(fm.trou)d=Math.min(d,(Math.hypot((ax-.205)/.050,(z-.335)/.075)-1)*.050);if(fm.pointe&&z<.02)d=Math.min(b,z+.135-1.1*Math.max(0,Math.abs(y+.005)-.012));B[o+1]=d}
    if(gants&&porte(gants,s)){let d=Math.min(b,hautGants(fg,gants)-z);if(fg.doigts)d=Math.min(d,z+.150);B[o+3]=d}
   }
  }
@@ -124,7 +176,7 @@ function bordsTenue(c,t){
 const pieceEn=(B,v)=>{for(const k of DESSUS)if(B[PEINTES*v+k]>0)return k;return -1};
 // Étendue de chaque pièce, du haut vers le bas, pour les dégradés.
 function etenduesTenue(t){
- const {bas,manches,gants,jupe,voile}=t.pieces;return [[.56,formePortee(t,'haut').id==='tunique'?-.13:bas?.10:-.06],[.47,manches?finDe('manches',formePortee(t,'manches'),manches):0],[.10,bas?finDe('bas',formePortee(t,'bas'),bas):-.8],[gants?hautGants(formePortee(t,'gants'),gants):0,-.24],[.15,.07],[.56,.30],[.10,-.10],[.45,0]];
+ const {bas,manches,gants,jupe,voile}=t.pieces;return [[.56,formePortee(t,'haut').id==='tunique'?-.13:bas?.10:-.06],[.47,manches?finDe('manches',formePortee(t,'manches'),manches):0],[.10,bas?finDe('bas',formePortee(t,'bas'),bas):-.8],[gants?hautGants(formePortee(t,'gants'),gants):0,-.24],[.15,.07],[.56,.30],[.47,formePortee(t,'veste')?.jupe?-.38:-.03],[.085,-.86],[-.32,-.86],[.10,-.10],[.45,0],[.60,.40],[.45,0]];
 }
 // Au-dessous de cette hauteur, une pièce ample cache la peau peinte : pas de strass dessous.
 function cacheTenue(t){const r=Array(PEINTES).fill(-9);for(const k of ['haut','manches','bas']){const f=formePortee(t,k);if(f?.tissu)r[RANGS_TENUE[k]]=k==='haut'?f.tissu.h0:k==='manches'?.42:f.tissu.genou?-.42:-.09}return r}
@@ -164,8 +216,8 @@ function semerStrass(c,t,B){
 function taillerStrass(c,t,B){
  const L=semerStrass(c,t,B),n=L.length,SF=18,os=new Uint8Array(4*SF*n),poids=new Float32Array(4*SF*n),qui=new Uint8Array(n);
  L.forEach((s,i)=>{const o=osDe(c,s);qui[i]=s.k===5?0:s.k;for(let v=0;v<SF;v++)for(let e=0;e<4;e++){os[4*(SF*i+v)+e]=o[e][0];poids[4*(SF*i+v)+e]=o[e][1]}});
- return {n,m:SF*n,os,poids,qui,placer({position:P,normale:N},pos,nor){
-  L.forEach((s,i)=>{const S=[0,0,0],Z=[0,0,0];s.w.forEach((w,k)=>{const v=3*c.tris[s.t+k];for(let e=0;e<3;e++){S[e]+=w*P[v+e];Z[e]+=w*N[v+e]}});const l=Math.hypot(...Z)||1;for(let e=0;e<3;e++)Z[e]/=l;
+ const dec=epaisseursTenue(t)[0];return {n,m:SF*n,os,poids,qui,placer({position:P,normale:N},pos,nor){
+  L.forEach((s,i)=>{const S=[0,0,0],Z=[0,0,0];s.w.forEach((w,k)=>{const v=3*c.tris[s.t+k];for(let e=0;e<3;e++){S[e]+=w*P[v+e];Z[e]+=w*N[v+e]}});const l=Math.hypot(...Z)||1;for(let e=0;e<3;e++){Z[e]/=l;if(s.k===6)S[e]+=dec*Z[e]}
    let X=[-Z[1],Z[0],0],m=Math.hypot(...X);if(m<1e-3){X=[1,0,0];m=1}X=X.map(v=>v/m);const Y=[Z[1]*X[2]-Z[2]*X[1],Z[2]*X[0]-Z[0]*X[2],Z[0]*X[1]-Z[1]*X[0]],r=s.r,tour=i*1.7;
    for(let f=0;f<6;f++){const a=tour+f*Math.PI/3,b=a+Math.PI/3,mi=(a+b)/2,Q=[[Math.cos(a)*r,Math.sin(a)*r,.0002],[Math.cos(b)*r,Math.sin(b)*r,.0002],[0,0,.75*r]],n0=[Math.cos(mi)*.62,Math.sin(mi)*.62,.785];
     Q.forEach((q,k)=>{const o=3*(18*i+3*f+k);for(let e=0;e<3;e++){pos[o+e]=S[e]+X[e]*q[0]+Y[e]*q[1]+Z[e]*q[2];nor[o+e]=X[e]*n0[0]+Y[e]*n0[1]+Z[e]*n0[2]}})}
@@ -197,15 +249,29 @@ function coudreTube(c,{membre,S,rangs,h0,h1,ample,fin,tendu,peau}){
 // Jupes et voiles : une ligne de couture, puis le tissu tombe. de, a : part du tour, 0 à gauche, un quart derrière.
 function coudrePan(c,m,miroir=1){
  const rayon=rayonNeutre(c),{P}=reposTenue(c),S=m.S||m.panneaux*m.parPanneau,h=m.h??m.taille??.10,points=[],os4=new Uint8Array(4*S),poids4=new Float32Array(4*S),loin=Math.max(...Array.from({length:33},(_,i)=>m.longueur(i/32)));
- for(let i=0;i<S;i++){const x=m.ouvert?i/(S-1):i/S,a=2*Math.PI*(m.ouvert?m.de+(m.a-m.de)*x:x),dir=[Math.cos(a)*miroir,Math.sin(a)],u=Math.atan2(dir[1],dir[0]);let r=null;for(let d=0;!r&&d<.12;d+=.008)r=rayon(h>.2?[0,3,4]:[0,1,2],0,u,h-d);if(!r)throw Error('Couture hors du corps : pan');points.push([r,dir]);osDe(c,r).forEach(([b,w],e)=>{os4[4*i+e]=b;poids4[4*i+e]=w})}
- const bas=h-loin-.06,touche=peauTouchee({position:P,os4:c.os4,poids4:c.poids4,choisir:v=>P[3*v+2]<h+.10&&P[3*v+2]>bas&&(h>.2||c.partie[v]<3)},h-bas>.4?.024:.018);
+ for(let i=0;i<S;i++){const x=m.ouvert?i/(S-1):i/S,a=2*Math.PI*(m.ouvert?m.de+(m.a-m.de)*x:x),dir=[Math.cos(a)*miroir,Math.sin(a)],u=Math.atan2(dir[1],dir[0]);let r=null;for(let d=0;!r&&d<.12;d+=.008)r=rayon(m.membres||(h>.2?[0,3,4]:[0,1,2]),0,u,h-d);if(!r)throw Error('Couture hors du corps : pan');points.push([r,dir]);osDe(c,r).forEach(([b,w],e)=>{os4[4*i+e]=b;poids4[4*i+e]=w})}
+ const bas=h-loin-.06,touche=peauTouchee({position:P,os4:c.os4,poids4:c.poids4,choisir:v=>P[3*v+2]<h+.10&&P[3*v+2]>bas&&(m.membres?m.membres.includes(c.partie[v]):h>.2||c.partie[v]<3)},h-bas>.4?.024:.018);
  return {
   couper({position:Q,normale:N}){
-   const taille=[],bord=new Float32Array(3*S);points.forEach(([r,dir],i)=>{const q=[0,0,0];r.w.forEach((w,k)=>{const v=3*c.tris[r.t+k];for(let e=0;e<3;e++)q[e]+=w*(Q[v+e]+.004*N[v+e])});bord.set(q,3*i);taille.push(...q,...dir)});
+   const taille=[],bord=new Float32Array(3*S);points.forEach(([r,dir],i)=>{const q=[0,0,0];r.w.forEach((w,k)=>{const v=3*c.tris[r.t+k];for(let e=0;e<3;e++)q[e]+=w*(Q[v+e]+(m.dehors||.004)*N[v+e])});bord.set(q,3*i);taille.push(...q,...dir)});
    touche.former(Q,N);const o=couperJupe({taille,rangs:m.rangs,longueur:m.longueur,ampleur:m.ampleur,ouvert:m.ouvert});
    // Une cape part du buste : elle le suit dès le départ.
    const W4=new Uint8Array(4*o.n),w4=new Float32Array(4*o.n);for(let k=0;k<o.n;k++)for(let e=0;e<4;e++){W4[4*k+e]=os4[4*(k%S)+e];w4[4*k+e]=poids4[4*(k%S)+e]}
-   return {...o,long:m.longueur,bord,...(h>.2?{debut:(os,X)=>peauPosee(os,o.repos,null,W4,w4,o.n,X,null)}:{})};
+   return {...o,franges:m.franges,long:m.longueur,bord,...(h>.2?{debut:(os,X)=>peauPosee(os,o.repos,null,W4,w4,o.n,X,null)}:{})};
+  },
+  tisser:coupe=>creerTissu(coupe,touche,(os,sortie)=>peauPosee(os,coupe.bord,null,os4,poids4,S,sortie,null))
+ };
+}
+// Une bande cousue le long d'un bras ou d'une jambe : des franges tombent de cette ligne.
+function coudreBande(c,{membre,S,rangs,z0,z1,large}){
+ const rayon=rayonNeutre(c),{P}=reposTenue(c),axe=AXES[membre],cote=axe<0?-1:1,l0=membre>2?[.45,.89]:[.94,.34],dir=[l0[0]*cote,l0[1]],n=S*rangs,points=[],os4=new Uint8Array(4*n),poids4=new Float32Array(4*n),uv=new Float32Array(2*n),index=[];
+ for(let i=0;i<S;i++){const z=z0+(z1-z0)*i/(S-1);let r=null;for(let d=0;!r&&d<.1;d+=.006)r=rayon([membre],axe,Math.atan2(dir[1],dir[0]),z-d);if(!r)throw Error('Couture hors du corps : bande');points.push(r);osDe(c,r).forEach(([b,w],e)=>{for(let j=0;j<rangs;j++){os4[4*(S*j+i)+e]=b;poids4[4*(S*j+i)+e]=w}})}
+ for(let j=0;j<rangs;j++)for(let i=0;i<S;i++){const k=S*j+i;uv[2*k]=i/(S-1);uv[2*k+1]=j/(rangs-1);if(j&&i<S-1)index.push(k-S,k,k-S+1,k-S+1,k,k+1)}
+ const touche=peauTouchee({position:P,os4:c.os4,poids4:c.poids4,choisir:v=>c.partie[v]===membre||membre>2&&c.partie[v]===0},.022);
+ return {
+  couper({position:Q,normale:N}){
+   const repos=new Float32Array(3*n);points.forEach((r,i)=>{const q=[0,0,0];r.w.forEach((w,k)=>{const v=3*c.tris[r.t+k];for(let e=0;e<3;e++)q[e]+=w*(Q[v+e]+.007*N[v+e])});for(let j=0;j<rangs;j++){const l=large*j/(rangs-1);for(let e=0;e<3;e++)repos[3*(S*j+i)+e]=q[e]+(e<2?.5*l*dir[e]:-.866*l)}});
+   touche.former(Q,N);return {S,rangs,n,repos,uv,ouvert:true,franges:true,ressort:membre>2?.0008:.0016,index:Uint32Array.from(index),long:()=>large,bord:repos.slice(0,3*S),debut:(os,X)=>peauPosee(os,repos,null,os4,poids4,n,X,null)};
   },
   tisser:coupe=>creerTissu(coupe,touche,(os,sortie)=>peauPosee(os,coupe.bord,null,os4,poids4,S,sortie,null))
  };
@@ -222,9 +288,11 @@ function tissusTenue(t){
    else ajout(partie,s,suite,c=>coudreTube(c,{...x,membre:m,h0:x.genou?()=>-.40:o=>-.085+.030*o,h1:Math.max(-.84,x.h1-l*.5),ample:(o,v)=>ample(o,v)*(o<0?1+.62*o:1),peau:q=>q===m}));
   }
  }
- for(const partie of ['jupe','voile']){
-  const p=t.pieces[partie],f=formePortee(t,partie);if(!f)continue;const m=f.jupe,l=allonger(f,p),a=Math.min(.96,m.ampleur*(.55+.9*(p.ampleur??LIBRE)));
-  const nom=f.id+l+'/'+a,base={...m,ampleur:a,longueur:x=>m.longueur(x)*l};ajout(partie,p.cote==='droite'?-1:1,nom,c=>coudrePan(c,base,p.cote==='droite'?-1:1));
+ for(const partie of ['jupe','voile','veste','relief']){
+  const p=t.pieces[partie],f=formePortee(t,partie);if(!f?.jupe&&!f?.bande)continue;
+  if(f.bande){const {partie:sur,...b}=f.bande,large=b.large*allonger(f,p);for(const s of cotes(p)){const membre=sur==='bas'?s>0?1:2:s>0?3:4;ajout(partie,s,f.id+large,c=>coudreBande(c,{...b,large,membre}))}continue}
+  const m=f.jupe,l=allonger(f,p),a=Math.min(.96,m.ampleur*(.55+.9*(p.ampleur??LIBRE)));
+  const dehors=partie==='relief'?.008:partie==='voile'&&t.pieces.veste?.010:partie==='veste'?.005:.004,nom=f.id+l+'/'+a+'/'+dehors,base={...m,dehors,ampleur:a,longueur:x=>m.longueur(x)*l};ajout(partie,p.cote==='droite'?-1:1,nom,c=>coudrePan(c,base,p.cote==='droite'?-1:1));
  }
  return r;
 }
@@ -234,7 +302,7 @@ function nombresTenue(t){
  const rang=(l,v)=>Math.max(0,l.findIndex(([k])=>k===v)),noms=Object.keys(RANGS_TENUE),E=etenduesTenue(t),r={A:[],B:[],C:[],G:[],M:[],S:[],H:E};
  for(const k of noms){
   const haut=t.pieces.haut,p=k==='illusion'?{a:haut.a,matiere:'voile',illusion:true}:t.pieces[k]||{a:'#000000',matiere:'mat'},s=p.strass;r.A.push(versLineaire(p.a));r.B.push(versLineaire(p.b||p.a));r.C.push(versLineaire(p.c||(p.b||p.a)));r.G.push(versLineaire(s?.couleur||'#ffffff'));
-  r.M.push([rang(MATIERES_TENUE,p.matiere),rang(MOTIFS_TENUE,p.motif||'uni'),p.b?1+rang(DEGRADES_TENUE,p.degrade):0,.45+1.1*(p.echelle??LIBRE)]);r.S.push([s?1+rang(STRASS_TENUE,s.motif)-1:0,.35+1.3*(s?.densite??LIBRE),.0011+.0016*(s?.taille??LIBRE),(p.galon?1:0)+(p.illusion?2:0)]);
+  r.M.push([rang(MATIERES_TENUE,p.matiere),rang(MOTIFS_TENUE,p.motif||'uni'),p.b?1+rang(DEGRADES_TENUE,p.degrade):0,.45+1.1*(p.echelle??LIBRE)]);r.S.push([s?1+rang(STRASS_TENUE,s.motif)-1:0,.35+1.3*(s?.densite??LIBRE),.0011+.0016*(s?.taille??LIBRE),(p.galon?1:0)+(p.illusion?2:0)+4*(k==='veste'?formePortee(t,'veste')?.detail||0:k==='collants'&&formePortee(t,'collants')?.couture?1:k==='relief'?{franges:1,plumes:2}[formePortee(t,'relief')?.mou]||0:0)]);
  }
  return r;
 }
