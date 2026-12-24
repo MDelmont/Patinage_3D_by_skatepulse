@@ -42,6 +42,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/web/hasard.js | Tirage au hasard d'un visage, des couleurs, des poils, de l'âge |
 | src/web/implantations.js | Implantations des cheveux, formes de moustache et de barbe |
 | src/web/physique.js et cheveux.js | Mouvement des cheveux : calcul seul, puis lien avec la lecture |
+| src/web/tissu.js et jupe.js | Jupe en tissu : calcul seul, puis lien avec la lecture |
 | src/web/finesse.js | Réglages fins, asymétrie, morceaux de visage, proportions d'enfant |
 | src/web/cils.js | Formes de cils |
 | src/web/maquillages.js | Maquillage : formes, matières, fiches prêtes et relecture des fichiers |

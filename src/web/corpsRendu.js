@@ -10,9 +10,9 @@ const tenueU={tenueC:{value:null},tenueM:{value:null}},tenues=new Map();let geom
 const texteCorps=(d,l,h)=>{const t=new T.DataTexture(d,l,h,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 function tenueDe(modele){
  if(!tenues.has(modele)){
-  const {tri,d,o}=reporterTenue(corpsReel,brut(modele)),g=new T.BufferGeometry();
+  const {tri,jupe,d,o}=reporterTenue(corpsReel,brut(modele)),g=new T.BufferGeometry();
   for(const [k,v,n] of [['position',new Float32Array(3*o.m),3],['normal',new Float32Array(3*o.m),3],['tint',o.teinte,3],['finish',o.finition,3],['os',Float32Array.from(o.os),4],['poids',o.poids,4]])g.setAttribute(k,new T.BufferAttribute(v,n));
-  g.setIndex(new T.BufferAttribute(o.index,1));tenues.set(modele,{tri,o,g,c:texteCorps(d.couleur,d.largeur,d.hauteur),m:texteCorps(d.matiere,d.largeur,d.hauteur)});
+  g.setIndex(new T.BufferAttribute(o.index,1));tenues.set(modele,{tri,jupe,o,g,c:texteCorps(d.couleur,d.largeur,d.hauteur),m:texteCorps(d.matiere,d.largeur,d.hauteur)});
  }
  return tenues.get(modele);
 }
@@ -22,7 +22,7 @@ let corpsFormes='';
 function porterCorps(modele,corps){
  const cle=JSON.stringify(corps||null),t=tenueDe(modele),change=cle!==corpsFormes;
  if(change||!corpsCourant){corpsFormes=cle;corpsCourant=formeReelle(corpsReel,corps);fil.position.array.set(corpsCourant.position);fil.normal.array.set(corpsCourant.normale);fil.position.needsUpdate=fil.normal.needsUpdate=true}
- if(change||t!==tenuePortee){tenuePortee=t;const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;for(const c of corpsPoses)c.vetir()}
+ if(change||t!==tenuePortee){tenuePortee=t;const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;for(const c of corpsPoses)c.vetir();jupeVivante.porter(t.jupe,corpsCourant)}
 }
 const corpsV=`
 #ifndef ORNE
@@ -30,6 +30,10 @@ attribute vec3 repos;attribute vec2 qui;varying vec3 r;varying vec2 q2;varying v
 #else
 attribute vec3 tint,finish;varying vec3 tc,tf;
 #endif
+#ifdef JUPE
+varying vec3 p,n;
+void main(){p=position;n=normal;tc=tint;tf=finish;
+#else
 attribute vec4 os,poids;uniform vec4 qr[${NOS_CORPS}],qd[${NOS_CORPS}];uniform vec3 ech[${NOS_CORPS}],pivots[${NOS_CORPS}];uniform vec2 grip;varying vec3 p,n;
 void main(){
  vec3 x=position,m=normal;int b=int(os.x+.5);
@@ -53,6 +57,7 @@ void main(){
  #else
  tc=tint;tf=finish;
  #endif
+ #endif
  vec3 o=p;
  #ifdef MIROIR
  o.z=-o.z;
@@ -74,6 +79,14 @@ vec3 tissu(vec3 c,vec3 f,vec3 N,vec3 V,float g){
  float sp=pow(max(dot(N,normalize(K1+V)),0.),sh)+.5*pow(max(dot(N,normalize(F1+V)),0.),sh)+1.4*pow(max(dot(N,normalize(B1+V)),0.),sh);
  vec3 li=vec3(.44,.49,.59)+vec3(1.05,.94,.82)*nk+vec3(.29,.42,.55)*nf+vec3(.44,.65,.85)*nb,z=c*(li*(1.-.33*f.y)+f.z)*g+mix(vec3(.038),c,f.y)*sp*(1.55+.03*sh);
  z+=rim*vec3(.07,.14,.22)*(.36+nb*2.7)+rim*f.y*c;return z*(.74+.26*smoothstep(0.,.09,p.z));}
+#ifdef JUPE
+// Tissu de la jupe : panneaux, galon au bord, strass au milieu. k : panneaux et place, hauteur, longueur en mètres.
+uniform vec3 jupeC[5],jupeF[4];
+void motif(vec3 k,out vec3 c,out vec3 f){
+ float q=fract(k.x),pair=mod(floor(k.x+.001),2.),bord=k.z*(1.-k.y),l=(q-.5)*.055;c=mix(jupeC[0],jupeC[1],pair);f=mix(jupeF[0],jupeF[1],pair);
+ float g=1.-smoothstep(.0045,.0060,bord),h=fract(k.y*6.)-.5;g=max(g,(1.-smoothstep(.0012,.0022,abs(l)))*step(.1,k.y));c=mix(c,jupeC[2],g);f=mix(f,jupeF[2],g);
+ float s=(1.-smoothstep(.0026,.0036,length(vec2(l,h*k.z/6.))))*step(.33,k.y)*step(k.y,.95);c=mix(c,jupeC[3],s);f=mix(f,jupeF[3],s);}
+#endif
 #ifndef ORNE
 vec4 trois(vec3 q,vec3 w){return texture2D(grain,q.yz)*w.x+texture2D(grain,q.xz)*w.y+texture2D(grain,q.xy)*w.z;}
 vec3 bosse(vec3 q,vec3 w){vec2 a=texture2D(grain,q.yz).xy-.5,b=texture2D(grain,q.xz).xy-.5,c=texture2D(grain,q.xy).xy-.5;return vec3(0.,a.x,a.y)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z;}
@@ -100,7 +113,9 @@ void main(){
  vec3 G=normalize(cross(dFdx(p),dFdy(p)));if(dot(G,V)<0.)G=-G;if(dot(N,G)<0.)N=-N;N=normalize(mix(N,G,smoothstep(.12,.45,1.-dot(N,G))));
  #endif
  if(dot(N,V)<0.)N=-N;
- #ifdef ORNE
+ #ifdef JUPE
+ vec3 c,f;motif(tc,c,f);vec3 z=ecran(tissu(c,f,N,V,1.));
+ #elif defined(ORNE)
  vec3 z=ecran(tissu(tc,tf,N,V,1.));
  #else
  vec2 l=lieu();vec4 c=texture2D(tenueC,l);vec3 f=texture2D(tenueM,l).rgb;float nu=r.z<${(info.rest[OS.cotes[0].main][2]+.012).toFixed(4)}&&q2.y>.5?1.:1.-smoothstep(.35,.65,c.a);
@@ -112,6 +127,8 @@ void main(){
  gl_FragColor=vec4(z,1.);
 }`;
 const corpsPoses=[];
+// Les 17 os d'un rendu : rotation, place du pivot, échelle.
+const osLus=rig=>{const t=new V(),q=new Q(),s=new V();return Array.from({length:17},(_,j)=>{rig[j].decompose(t,q,s);t.fromArray(info.rest[j]).applyMatrix4(rig[j]);return {q:q.toArray(),t:t.toArray(),s:s.toArray()}})};
 // rig : matrices des 17 os. Un corps par rendu : la patinoire, puis l'aperçu.
 function creerCorps(monde,rig,avecMiroir){
  const u={qr:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4(0,0,0,1))},qd:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4())},ech:{value:Array.from({length:NOS_CORPS},()=>new V(1,1,1))},pivots:{value:Array.from({length:NOS_CORPS},(_,j)=>new V(...info.rest[PARENT_OS[j]]))},grip:{value:avecMiroir?gripAmount:new T.Vector2()},grain:{value:grainPeau},peau:couleursVisage.peau,argile:couleursVisage.argile,...tenueU};
@@ -121,8 +138,8 @@ function creerCorps(monde,rig,avecMiroir){
  const t=new V(),q=new Q(),s=new V(),r=new V();
  function lire(){
   const poser=(j,q,t,s)=>{r.copy(u.pivots.value[j]).applyQuaternion(q);const x=.5*(t.x-r.x),y=.5*(t.y-r.y),z=.5*(t.z-r.z);u.qr.value[j].set(q.x,q.y,q.z,q.w);u.qd.value[j].set(x*q.w+y*q.z-z*q.y,y*q.w+z*q.x-x*q.z,z*q.w+x*q.y-y*q.x,-x*q.x-y*q.y-z*q.z);u.ech.value[j].copy(s)};
-  const lus=[];for(let j=0;j<17;j++){rig[j].decompose(t,q,s);t.copy(u.pivots.value[j]).applyMatrix4(rig[j]);lus[j]={q:q.toArray(),t:t.toArray(),s:s.toArray()}}
-  osDuCorps(lus,assets.corps.anatomie,u.grip.value.toArray().map(v=>Math.min(1,v*2))).forEach((o,j)=>poser(j,q.fromArray(o.q),t.fromArray(o.t),s.fromArray(o.s)));
+  osDuCorps(osLus(rig),assets.corps.anatomie,u.grip.value.toArray().map(v=>Math.min(1,v*2))).forEach((o,j)=>poser(j,q.fromArray(o.q),t.fromArray(o.t),s.fromArray(o.s)));
  }
+ jupeVivante.montrer(monde,rig,avecMiroir,u);
  const moi={lire,montrer(v){for(const [o] of pieces)o.visible=v},vetir(){for(const [o,orne] of pieces)if(orne)o.geometry=geometrieOrne}};corpsPoses.push(moi);return moi;
 }

@@ -27,6 +27,7 @@ Dans **Personnage › Visage**, choisissez **Tête réaliste** ou **Ancienne tê
 | Formes typées : contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne | `src/web/formes.js` |
 | Motifs et mélanges de l'iris | `src/web/iris.js` |
 | Mouvement des cheveux : calcul, puis lien avec la lecture | `src/web/physique.js`, `src/web/cheveux.js` |
+| Jupe en tissu : calcul, puis lien avec la lecture | `src/web/tissu.js`, `src/web/jupe.js` |
 | Rides et effets de l'âge | `src/web/rides.js` |
 | Cicatrices | `src/web/marques.js` |
 | Vignettes de l'éditeur | `src/web/vignettes.js` |
@@ -211,6 +212,20 @@ Les cheveux ont un poids, de l'élan, et glissent sur la tête, le dos et les br
 - **Retour en arrière** : un repère est gardé toutes les demi-secondes. Un passage déjà vu se rejoue à l'identique.
 - **Méthode** : celle de TressFX (AMD), réécrite ici. Aucun code extérieur n'est copié.
 
+### Jupe en tissu
+
+![La jupe de Grenat en pirouette assise, cambrée, Biellmann, spirale en Y et double Axel](images/jupe.jpg)
+
+La jupe de Grenat est un vrai tissu : 880 points reliés, avec un poids, de l'air et la longueur du fil gardée. Elle est cousue à la taille, taillée sur chaque corps, et glisse sur la vraie peau du bassin et des cuisses. Elle remplace les pétales rigides d'origine.
+
+- **Changer la coupe ou les couleurs** : `JUPES` dans `tissu.js` (longueur, ampleur, panneaux, galon, strass).
+- **Changer le comportement** : la ligne `TISSU` en haut de `tissu.js` (air, pli, frottement, épaisseur). Puis `outils/pack.py`.
+- **Retour en arrière** : comme les cheveux, un passage se rejoue à l'identique.
+- **Contrôle** : `tests/tissu.cjs`, quatorze figures sur cinq corps de 1 m 25 à 2 m. Au plus 2,3 % des points dans le corps, sauf en spirale en Y (3,5 %). Ce sont des points pris dans le pli de la hanche, quand la cuisse est très levée.
+- **Limites** : la jupe ne se cogne ni aux mains, ni aux bras, ni à elle-même.
+
+**Pourquoi pas une IA ?** [three-drape](https://github.com/serdarozturk/three-drape) (Apache 2.0, modèle de 118 Ko) a été essayé le 24/12/2026 sur la même jupe et les mêmes mouvements, à cinq itérations. Il demandait 34 à 41 ms par image sur la carte AMD utilisée par le navigateur, contre 2,6 ms ici, pour un rendu proche. Il laissait moins de points dans le corps, mais étirait fortement le tissu en pirouette assise. Il demande aussi WebGPU. Aucun de ses fichiers n'est gardé.
+
 Limites de l'essai : pas de lunettes ni de bijoux, pas d'expression du visage. Les cheveux ne se cognent pas entre eux, ni contre les jambes ; quelques mèches peuvent encore entrer un peu dans le dos ou l'épaule. L'âge ne change pas le corps tout seul : la taille se règle dans l'onglet Corps. Pour refabriquer `visage.json`, il faut télécharger `gnm_head.npz` (54 Mo) depuis le dépôt de Google. Le reste du studio n'en a pas besoin.
 
 **Licence** : Apache 2.0, usage gratuit, même commercial. Il faut garder `vendor/gnm/LICENSE` et `vendor/gnm/MODIFICATIONS.txt`. Les deux textes sont aussi copiés dans `index.html`.
@@ -267,12 +282,12 @@ En haut, Lagon. En dessous, deux essais jetables sur le même squelette et les m
 | Cheveux longs ou queue de cheval souples | Moyen | Il faut un petit calcul de ressort, sinon les cheveux restent rigides |
 | Corps plus fin ou plus large | Moyen · essayé | Les os ne changent pas, les appuis non plus |
 | Collants, manches, gants, col, dos nu | Moyen | Nouvelles découpes sur les surfaces existantes |
-| Jupe et robe | Moyen | Grenat a déjà des pétales qui suivent les cuisses |
+| Jupe et robe | Fait pour la jupe | Vrai tissu, voir plus haut |
 | Forme du visage, nez, bouche, sourcils, maquillage | Moyen | Grenat déforme déjà le visage de Lagon |
 | Lunettes, bijoux, bandeaux | Facile | Même principe qu'une coiffure |
 | Taille totale | Moyen · non essayé | Agrandir tout le corps, mais aussi le tracé des lames |
 | Jambes, bras ou épaules plus longs | Difficile · non essayé | Il faut recalculer chaque animation et vérifier les appuis et les prises |
-| Tissu simulé en temps réel | Déconseillé | Lourd et peu stable. Un ressort simple suffit |
+| Tissu simulé en temps réel | Fait | Environ 2,6 ms par image pour une jupe |
 
 ## Contraintes mesurées
 
@@ -317,7 +332,7 @@ Pour MakeHuman, les [éléments de base sont libres](https://static.makehumancom
 - **Fabrication.** `outils/corps.py` pose le maillage sur nos 17 os et écrit `vendor/makehuman/corps.json` (environ 525 Ko). La silhouette neutre est à mi-chemin des deux formes extrêmes de MakeHuman. Les curseurs gardent leurs noms. Le corps est un mannequin sans détail anatomique, toujours habillé. Avec des proportions d'ado, poitrine, hanches et fessier marqués sont neutralisés.
 - **Lecture.** `corpsReel.js` calcule la forme et reporte les tenues, `corpsRendu.js` l'affiche. La peau suit les réglages du visage. Les articulations gardent leur volume grâce aux quaternions duaux, mélangés à 45 % de déformation classique pour ne pas gonfler les plis.
 - **Torsion des membres.** Les animations tournent l'os du bras sur lui-même de près de 180°, ce qui cassait l'épaule. `osDuCorps` répartit cette torsion : aucune à l'épaule, le coude suit son pli, le poignet suit la main, sans saut quand la main passe le demi-tour ; un tiers à la hanche. L'axe des bras et des jambes ne change pas. Une main libre reste dans ce que peut faire un vrai bras (avant-bras tourné de 75° au plus, poignet plié de 50° au plus) ; une main sur la lame garde son orientation exacte. Au repos, les doigts sont rapprochés et souples.
-- **Tenues.** Lagon et Grenat sont reportées automatiquement : couleurs déroulées en image, broderies et jupe accrochées à la surface.
+- **Tenues.** Lagon et Grenat sont reportées automatiquement : couleurs déroulées en image, broderies accrochées à la surface. La jupe est un tissu à part.
 - **Reste de l'ancien modèle.** Patins, tête simple et squelette. La queue de cheval et les guêtres suivent encore l'ancienne surface, élargie aux nouvelles épaisseurs.
 - **Limites.** Environ 15 % d'images par seconde en moins (24 contre 29 dans le navigateur intégré) et 0,7 s de plus au démarrage. Quelques cristaux de Lagon ne trouvent pas leur place (4 %). Le bord du tissu au col est un peu dentelé de très près.
 

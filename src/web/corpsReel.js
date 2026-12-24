@@ -1,6 +1,6 @@
 // Corps réaliste : forme calculée à partir de vendor/makehuman/corps.json, puis report des tenues. Aucun affichage ici.
 // Une tenue vient du modèle d'origine : ses couleurs deviennent une image déroulée autour de chaque membre,
-// ses broderies et sa jupe sont accrochées à la nouvelle surface et la suivent quand le corps change.
+// ses broderies sont accrochées à la nouvelle surface et la suivent quand le corps change. Sa jupe devient un tissu (jupe.js).
 const NOS_CORPS=23;
 async function lireCorpsReel(file){
  const {n,f,pas,morphes}=file,brut=new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(file.data),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -159,7 +159,7 @@ function deroulerTenue(modele,tri,descendre){
  for(let x=0;x<LARGEUR_TENUE;x++){const u=2*Math.PI*((x-1)/(LARGEUR_TENUE-2)-.5);for(let y=0;y<HAUT_TENUE;y++){const z=b+(y+.5)/HAUT_TENUE*(h-b);if(z<=COL[0])continue;const v=Math.max(0,Math.min(HAUT_TENUE-1,Math.floor((descendre(u,z)-b)/(h-b)*HAUT_TENUE)));c32[y*L+x]=c0[v*L+x];m32[y*L+x]=m0[v*L+x]}}
  return {couleur,matiere,largeur:L,hauteur:HAUT_TENUE};
 }
-// Broderies et jupe : chaque sommet retient son point d'accroche sur la nouvelle surface et son écart, dans le repère de cette surface.
+// Broderies : chaque sommet retient son point d'accroche sur la nouvelle surface et son écart, dans le repère de cette surface.
 function accrocher(c,modele,tri,ancien,nouveau,neutre,monterCol){
  const {array:a,index:I}=modele,Pn=neutre.position,Nn=neutre.normale;
  const rang=new Int32Array(a.length/15).fill(-1),garde=[],ancres=[],ecarts=[],norm=[],os=[],poids=[],repereEn=(N)=>{const n=Math.hypot(...N)||1,z=N.map(v=>v/n);let x=[-z[1],z[0],0],l=Math.hypot(...x);if(l<1e-4){x=[1,0,0];l=1}x=x.map(v=>v/l);return [x,[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],z]};
@@ -168,17 +168,14 @@ function accrocher(c,modele,tri,ancien,nouveau,neutre,monterCol){
  const toutes=p=>p?[p]:[0],trouver=(p,u,h0)=>{const h=p?h0:monterCol(u,h0);return nouveau(toutes(p),AXES[p],u,h)||(p?null:nouveau([0,3,4],0,u,h)||nouveau([0,1,2],0,u,h))};
  // Direction de l'ancienne surface : elle se couche en montant vers le cou.
  const penteAncienne=(u,h)=>{const b=ancien([0],0,u,h-.004),c=ancien([0],0,u,h+.004);return [Math.cos(u),Math.sin(u),b&&c?Math.max(-4,Math.min(4,(b.d-c.d)/.008)):0]};
- let perdus=0;const APPUIS=7,jupe=[];
+ let perdus=0;
  for(const {c:genre,p,l} of tri.morceaux){
+  // La jupe d'origine est remplacée par un vrai tissu : voir jupe.js.
+  if(genre===4)continue;
   let centre=null;
   if(genre===3){const b=[9,9,9,-9,-9,-9],m=[0,0,0];for(const i of l)for(let e=0;e<3;e++){const v=a[15*i+e];b[e]=Math.min(b[e],v);b[e+3]=Math.max(b[e+3],v);m[e]+=v/l.length}if(Math.max(b[3]-b[0],b[4]-b[1],b[5]-b[2])<.045)centre=m}
   const ancre=(x,y,z)=>{
    const u=Math.atan2(y,x-AXES[p]),d=Math.hypot(x-AXES[p],y);let h=z;
-   if(genre===4){
-    // Jupe : elle passe par-dessus le point le plus large entre la taille et elle, quel que soit le corps.
-    const appuis=[];let large=0;for(let k=0;k<APPUIS;k++){const q=.128-(.128-Math.max(-.14,Math.min(.128,z)))*k/(APPUIS-1),r=nouveau([0,1,2],0,u,q),v=ancien([0,1,2],0,u,q);if(v)large=Math.max(large,v.d);appuis.push(r||appuis[k-1])}
-    if(!appuis[0])return null;return {r:appuis[0],appuis,u,jeu:Math.max(.004,d-large),z,libre:true};
-   }
    const v=ancien([p],AXES[p],u,h),r=trouver(p,u,h);if(!r)return null;return {r,jeu:v?d-v.d:.001,u,z};
   };
   let commun=null;if(centre){commun=ancre(...centre);if(!commun){perdus+=l.length;continue}}
@@ -188,34 +185,29 @@ function accrocher(c,modele,tri,ancien,nouveau,neutre,monterCol){
   for(const i of l){const milieu=centre||milieux.get(i);
    const o=15*i,q=[a[o],a[o+1],a[o+2]],n0=[a[o+3],a[o+4],a[o+5]],A=commun||ancre(...(milieu||q));if(!A){mauvais=true;break}
    const S=pointEn(A.r),R=repereEn(normaleEn(A.r)),u=A.u??Math.atan2(q[1],q[0]-AXES[p]),R0=repereEn(milieu&&p===0?penteAncienne(u,milieu[2]):[Math.cos(u),Math.sin(u),0]);let cible,nn;
-   if(A.libre){cible=S;nn=n0}
-   else{const dd=milieu?q.map((v,e)=>v-milieu[e]):[0,0,0],loc=R0.map(b=>b[0]*dd[0]+b[1]*dd[1]+b[2]*dd[2]);loc[2]+=A.jeu*(milieu&&p===0?1/Math.hypot(...penteAncienne(u,milieu[2])):1);cible=S.map((v,e)=>v+R[0][e]*loc[0]+R[1][e]*loc[1]+R[2][e]*loc[2]);const ln=R0.map(b=>b[0]*n0[0]+b[1]*n0[1]+b[2]*n0[2]);nn=[0,1,2].map(e=>R[0][e]*ln[0]+R[1][e]*ln[1]+R[2][e]*ln[2])}
-   const dl=cible.map((v,e)=>v-S[e]),dans=v=>A.libre?v:R.map(b=>b[0]*v[0]+b[1]*v[1]+b[2]*v[2]);
-   suite.push({i,A,e:dans(dl),n:dans(nn),libre:!!A.libre,o:genre===4?[[a[o+12],a[o+14]],[a[o+13],1-a[o+14]],[0,0],[0,0]]:osEn(A.r)});
+   {const dd=milieu?q.map((v,e)=>v-milieu[e]):[0,0,0],loc=R0.map(b=>b[0]*dd[0]+b[1]*dd[1]+b[2]*dd[2]);loc[2]+=A.jeu*(milieu&&p===0?1/Math.hypot(...penteAncienne(u,milieu[2])):1);cible=S.map((v,e)=>v+R[0][e]*loc[0]+R[1][e]*loc[1]+R[2][e]*loc[2]);const ln=R0.map(b=>b[0]*n0[0]+b[1]*n0[1]+b[2]*n0[2]);nn=[0,1,2].map(e=>R[0][e]*ln[0]+R[1][e]*ln[1]+R[2][e]*ln[2])}
+   const dl=cible.map((v,e)=>v-S[e]),dans=v=>R.map(b=>b[0]*v[0]+b[1]*v[1]+b[2]*v[2]);
+   suite.push({i,A,e:dans(dl),n:dans(nn),o:osEn(A.r)});
   }
   if(mauvais){perdus+=l.length;continue}
-  for(const s of suite){if(s.libre)jupe.push([garde.length,s.A]);rang[s.i]=garde.length;garde.push(s.i);ancres.push(s);ecarts.push(...s.e);norm.push(...s.n);for(const [j,w] of s.o){os.push(j);poids.push(w)}}
+  for(const s of suite){rang[s.i]=garde.length;garde.push(s.i);ancres.push(s);ecarts.push(...s.e);norm.push(...s.n);for(const [j,w] of s.o){os.push(j);poids.push(w)}}
  }
  const index=[];for(let t=0;t<I.length;t+=3)if(rang[I[t]]>=0&&rang[I[t+1]]>=0&&rang[I[t+2]]>=0)index.push(rang[I[t]],rang[I[t+1]],rang[I[t+2]]);
- const m=garde.length,sommets=new Uint32Array(3*m),bary=new Float32Array(3*m),libre=new Uint8Array(m),teinte=new Float32Array(3*m),finition=new Float32Array(3*m);
- ancres.forEach((s,k)=>{for(let e=0;e<3;e++){sommets[3*k+e]=c.tris[s.A.r.t+e];bary[3*k+e]=s.A.r.w[e];teinte[3*k+e]=a[15*s.i+6+e];finition[3*k+e]=a[15*s.i+9+e]}libre[k]=s.libre?1:0});
- const J=jupe.length,jQui=new Uint32Array(J),jSom=new Uint32Array(3*APPUIS*J),jBar=new Float32Array(3*APPUIS*J),jDir=new Float32Array(4*J);
- jupe.forEach(([k,A],i)=>{jQui[i]=k;jDir.set([Math.cos(A.u),Math.sin(A.u),A.jeu,A.z],4*i);A.appuis.forEach((r,q)=>{for(let e=0;e<3;e++){jSom[3*(APPUIS*i+q)+e]=c.tris[r.t+e];jBar[3*(APPUIS*i+q)+e]=r.w[e]}})});
+ const m=garde.length,sommets=new Uint32Array(3*m),bary=new Float32Array(3*m),teinte=new Float32Array(3*m),finition=new Float32Array(3*m);
+ ancres.forEach((s,k)=>{for(let e=0;e<3;e++){sommets[3*k+e]=c.tris[s.A.r.t+e];bary[3*k+e]=s.A.r.w[e];teinte[3*k+e]=a[15*s.i+6+e];finition[3*k+e]=a[15*s.i+9+e]}});
  const E=Float32Array.from(ecarts),NN=Float32Array.from(norm);
  return {m,perdus,index:Uint32Array.from(index),os:Uint8Array.from(os),poids:Float32Array.from(poids),teinte,finition,
   placer({position:P,normale:N},pos,nor){
    for(let k=0;k<m;k++){
     const S=[0,0,0],R=[0,0,0];for(let j=0;j<3;j++){const v=3*sommets[3*k+j],w=bary[3*k+j];for(let e=0;e<3;e++){S[e]+=w*P[v+e];R[e]+=w*N[v+e]}}
-    if(libre[k]){for(let e=0;e<3;e++){nor[3*k+e]=NN[3*k+e]}continue}
     const B=repereEn(R);for(let e=0;e<3;e++){pos[3*k+e]=S[e]+B[0][e]*E[3*k]+B[1][e]*E[3*k+1]+B[2][e]*E[3*k+2];nor[3*k+e]=B[0][e]*NN[3*k]+B[1][e]*NN[3*k+1]+B[2][e]*NN[3*k+2]}
    }
-   for(let i=0;i<J;i++){let r=0;const [cu,su,jeu,z]=jDir.subarray(4*i,4*i+4);for(let q=0;q<APPUIS;q++){let x=0,y=0;for(let e=0;e<3;e++){const o=3*(APPUIS*i+q)+e,v=3*jSom[o];x+=jBar[o]*P[v];y+=jBar[o]*P[v+1]}r=Math.max(r,x*cu+y*su)}const k=3*jQui[i];pos[k]=(r+jeu)*cu;pos[k+1]=(r+jeu)*su;pos[k+2]=z}
   }};
 }
 // Tout ce qu'il faut pour porter une tenue d'origine.
 function reporterTenue(c,modele){
  const tri=trierModele(modele),ancien=sondeAncienne(modele,tri),neutre=formeReelle(c,null),nouveau=c.sondeNeutre??=sonde((i,k)=>neutre.position[3*i+k],c.tris,t=>c.partie[c.tris[t]]),{monter,descendre}=pentesCol(ancien,nouveau);
- return {tri,d:deroulerTenue(modele,tri,descendre),o:accrocher(c,modele,tri,ancien,nouveau,neutre,monter)};
+ return {tri,jupe:tri.morceaux.some(m=>m.c===4),d:deroulerTenue(modele,tri,descendre),o:accrocher(c,modele,tri,ancien,nouveau,neutre,monter)};
 }
 // Épaisseurs lues par l'adaptation des poses. Même format que formeCorps de morphologie.js.
 function epaisseursReelles(formes,morphes,epaules,corps){

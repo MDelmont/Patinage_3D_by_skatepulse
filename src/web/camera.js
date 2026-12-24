@@ -137,8 +137,8 @@ function draw(){
   camera.aspect=W/H;camera.updateProjectionMatrix();changed=false;
  }
  pose();
- // Derrière le panneau Personnage, la piste garde la coiffure au repos : les curseurs restent rapides.
- visagePiste.animer(estReel(perso)&&!apercu?.ouvert?cheveuxVivants.avancer(time):null);visagePiste.preparer();parure.animer(time);effetsGlace.animer(time);
+ // Derrière le panneau Personnage, la piste garde la coiffure et la jupe au repos : les curseurs restent rapides.
+ visagePiste.animer(estReel(perso)&&!apercu?.ouvert?cheveuxVivants.avancer(time):null);visagePiste.preparer();if(!apercu?.ouvert)jupeVivante.animer(time);parure.animer(time);effetsGlace.animer(time);
  renderer.render(scene,camera);dirty=false;
 }
 let last=performance.now();
