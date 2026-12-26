@@ -50,6 +50,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/web/maquillage.js, src/web/atelierMaquillage.js | Peinture des calques sur la peau, puis atelier |
 | src/web/accessoires.js | Accessoires : catalogue, relecture des fichiers et modèles en volume |
 | outils/corps.py, src/web/corpsReel.js, src/web/corpsRendu.js | Corps réaliste : fabrication, calcul de la forme et report des tenues, affichage |
+| src/web/mains.js | Mains : articulations des doigts, gestes et mouvement |
 | src/web/morphologie.js, src/web/atelierCorps.js | Forme du corps et adaptation des poses à chaque gabarit, puis onglet |
 | src/web/parure.js, src/web/effetsGlace.js, src/web/atelierAccessoires.js | Pose et mouvement des accessoires, effets sur la glace, puis onglet |
 | src/web/formes.js, src/web/iris.js | Formes typées (contour, nez, yeux, bouche, menton, oreilles, mâchoire, crâne), couleurs et motifs de l'iris |

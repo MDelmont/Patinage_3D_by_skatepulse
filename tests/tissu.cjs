@@ -1,10 +1,10 @@
 // Tissus portés (jupe du modèle et toutes les pièces amples de l'atelier) : dans de vraies figures et sur des corps très différents, le tissu reste hors du corps, garde sa longueur et se rejoue à l'identique.
 // « node tissu.cjs 2/3 » lance la deuxième partie sur trois. « DETAIL=1 » montre chaque figure. « REGLAGES={"pli":.1} » essaie d'autres valeurs. « PIECE=large » ne garde qu'une pièce.
 const fs=require('fs'),path=require('path');
-let t=fs.readFileSync(path.join(__dirname,'morphologie.cjs'),'utf8');t=t.slice(0,t.indexOf('const test=async')).replace("'corpsReel'].map(source)","'corpsReel','physique','tissu','tenue'].map(source)");
+let t=fs.readFileSync(path.join(__dirname,'morphologie.cjs'),'utf8');t=t.slice(0,t.indexOf('const test=async')).replace("'mains'].map(source)","'mains','physique','tissu','tenue'].map(source)");
 const test=async()=>{
  Object.assign(TISSU,REGLAGES);
- const c=await lireCorpsReel(assets.corps),pivots=PARENT_OS.map(j=>info.rest[j]);
+ const c=await lireCorpsReel(assets.corps),pivots=pivotsCorps(info.rest);
  const CORPS={neutre:null,petitRond:{hauteur:125,corpulence:1,jambes:-1,ventre:1,poitrine:1},grand:{hauteur:200,corpulence:-1,jambes:1,epaules:1},grandRond:{hauteur:200,corpulence:1,muscles:1,jambes:1,ventre:1,hanches:1,cuisses:1,taille:1,fessier:1},ado:{hauteur:150,ado:1,corpulence:-.5}};
  const FIGURES=['lutz','2A','upright','sit','camel','layback','biellmann','yspiral','eagle','hydro','russian','split','chasse','tw'];
  // La jupe du modèle passe partout ; chaque pièce de l'atelier passe dans toutes les figures, en changeant de corps à chaque fois. DECALE=1 à 4 donne les autres corps.

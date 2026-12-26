@@ -219,7 +219,8 @@ def compile_all():
         family,k=targets[target]
         module=sys.modules[families[family]['module']]
         if not hasattr(module,'raccord'):
-            export_link(name,a,b,Reprise(a,b,spec));return
+            duree=spec['duration'];debut=-spec['lead']-duree
+            export_link(name,a,b,Reprise(a,b,spec,lambda t:sauts[sources[source]].apres(.08+t),lambda t:sauts[k].relatif(debut+t)));return
         duree=spec['duration'];n=round(100*duree)
         pose=module.raccord(sauts[sources[source]],sauts[k],spec)
         first,last=Anchor(pose,0,a.state),Anchor(pose,duree,b.state)

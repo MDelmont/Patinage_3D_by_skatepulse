@@ -1,6 +1,6 @@
 // Tenues : chaque forme couvre ce qu'il faut, chaque kit se relit à l'identique, une sauvegarde abîmée est réparée ou refusée.
 const fs=require('fs'),path=require('path');
-let t=fs.readFileSync(path.join(__dirname,'morphologie.cjs'),'utf8');t=t.slice(0,t.indexOf('const test=async')).replace("'corpsReel'].map(source)","'corpsReel','physique','tissu','tenue','ornements','tenues','generateur'].map(source)");
+let t=fs.readFileSync(path.join(__dirname,'morphologie.cjs'),'utf8');t=t.slice(0,t.indexOf('const test=async')).replace("'mains'].map(source)","'mains','physique','tissu','tenue','ornements','tenues','generateur'].map(source)");
 const test=async()=>{
  const c=await lireCorpsReel(assets.corps),{P}=reposTenue(c),egal=(a,b)=>JSON.stringify(a)===JSON.stringify(b),dit=(v,m)=>{if(!v)throw Error(m)};
  // Le buste est toujours couvert, quelles que soient les pièces choisies. Seule exception : la pointe étroite du col en V, au milieu.

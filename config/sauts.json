@@ -16,7 +16,7 @@
     "start": "RBO",
     "end": "RBO",
     "profils": {"entree": "toe", "sortie": "triple"},
-    "link": {"from": "RBO", "lead": 0.24, "duration": 0.16}
+    "link": {"from": "RBO", "lead": 0.24, "duration": 0.26}
   },
   "S": {
     "name": "Salchow",

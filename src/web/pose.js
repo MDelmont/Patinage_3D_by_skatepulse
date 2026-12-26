@@ -34,12 +34,22 @@ function reglerGabarit(corps){
  const cle=JSON.stringify(corps||null);if(cle===cleGabarit)return false;cleGabarit=cle;gabarit=gabaritDe(corps);
  if(run){run=poserGabarit({...run});makePath()}return true;
 }
+// Mains de la piste. Les relevés passés sont gardés par pas de 40 ms, pour ne pas recalculer les mêmes poses.
+let mainsPiste=null,releves=new Map(),relevesDe=null;const poseM=new Float64Array(170);
+function animerMains(t,prises){
+ if(relevesDe!==run||releves.size>4000){relevesDe=run;releves=new Map()}
+ const lire=i=>{if(!releves.has(i)){posture(Math.max(0,i*PAS_MAINS),poseM);releves.set(i,releverMains(poseM,gabarit.k,doigts,assets.corps.anatomie))}return releves.get(i)},x=t/PAS_MAINS,n=Math.floor(x),f=x-n;
+ const passe=i=>{const a=lire(n-i),b=f?lire(n-i+1):a;return a.map((q,m)=>q.map((v,e)=>v+(b[m][e]-v)*f))};
+ mainsPiste={t,prises,elans:elanMains(passe)};
+}
+// Image isolée, sans mouvement avant elle.
+function poserMains(P,prises){const r=releverMains(P,gabarit.k,doigts,assets.corps.anatomie);mainsPiste={t:0,prises,elans:elanMains(()=>r)}}
 function pose(){
  const samples=run.frames,idx=clamp(time*100,0,samples.length-1);
  const first=Math.floor(idx+1e-8),f=Math.max(0,idx-first),a=samples[first],b=samples[Math.min(first+1,samples.length-1)];
  displayed=a.seg;frame=a;
  holdBlade(a.seg.c,time-a.seg.start);
- posture(time,poseA);
+ posture(time,poseA);animerMains(time,gripAmount.toArray());
  for(let j=0;j<info.names.length;j++){
   lireOsPose(poseA,j,bones[j]);p.fromArray(poseA,10*j);
   if(j===0)root.copy(p);

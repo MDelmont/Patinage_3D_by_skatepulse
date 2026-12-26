@@ -24,7 +24,7 @@ function taillerOrnes(c,t){
  }
  const pointe=(v,p,dir,long,r)=>{dir=unite(dir);const a=unite(croix(dir,Math.abs(dir[2])<.8?[0,0,1]:[1,0,0])),b=croix(dir,a);nappe(7,3,(u,s)=>{const f=u*TAU,w=r*Math.pow(1-s,.8);return {v,p:[0,1,2].map(e=>p[e]+a[e]*w*Math.cos(f)+b[e]*w*Math.sin(f)*1.0+dir[e]*long*s-(e===2?.25*long*s*s:0)),t:s}})};
  // Ligne du cou : bas devant, haute sur les côtés. f : 0 devant, un demi-tour derrière.
- const cou=(()=>{const N=48;let l=Array.from({length:N},(_,i)=>{const u=-TAU/4+TAU*i/N;let z=.56;while(z>.462){const r=rayon([0],0,u,z);if(r&&r.d>.071)break;z-=.004}return Math.max(z,.5*(1-Math.cos(TAU*i/N))*.505)});for(let k=0;k<3;k++)l=l.map((x,i)=>(l[(i+N-1)%N]+2*x+l[(i+1)%N])/4);return f=>{const x=((f%TAU+TAU)%TAU)/TAU*N,i=Math.floor(x);return melange(l[i%N],l[(i+1)%N],x-i)}})();
+ const cou=(()=>{const N=48;let l=Array.from({length:N},(_,i)=>{const u=-TAU/4+TAU*i/N;let z=.56-.05*Math.max(0,Math.cos(TAU*i/N));while(z>.462){const r=rayon([0],0,u,z);if(r&&r.d>.069)break;z-=.004}return Math.max(z,.5*(1-Math.cos(TAU*i/N))*.505)});for(let k=0;k<3;k++)l=l.map((x,i)=>(l[(i+N-1)%N]+2*x+l[(i+1)%N])/4);return f=>{const x=((f%TAU+TAU)%TAU)/TAU*N,i=Math.floor(x);return melange(l[i%N],l[(i+1)%N],x-i)}})();
  // Un point du cou, à la distance « loin » de la peau et « haut » au-dessus de la ligne.
  const auCou=(f,loin,haut=0)=>{const u=-TAU/4+f,z=cou(f),s=sf(u,z),d=s.d+loin;return {v:s.v,p:[d*Math.cos(u),d*Math.sin(u),s.z+haut]}};
  // Hauteur de la peau à la distance d de l'axe : un col posé sur les épaules ne les traverse pas.

@@ -9,7 +9,7 @@ function refreshPosters(buttons=document.querySelectorAll('.choice')){
   const angle=new T.Euler().setFromQuaternion(new Q().fromArray(clip,start+3),'ZYX').z+az*rad;
   for(let i=0;i<stride;i++)poseA[i]=clip[start+i];
   for(let j=bones.length-1;j>=0;j--){poseA[10*j]-=poseA[0];poseA[10*j+1]-=poseA[1]}
-  adapterPose(poseA,appuiSeul(poseA),gabarit);
+  adapterPose(poseA,appuiSeul(poseA),gabarit);poserMains(poseA,gripAmount.toArray());
   for(let j=0;j<bones.length;j++){
     lireOsPose(poseA,j,bones[j]);p.fromArray(poseA,10*j);
     if(j===0)root.copy(p);if(j===leftSkate)L.copy(p);if(j===rightSkate)R.copy(p);
@@ -25,7 +25,7 @@ function initModels(){
  const list=$('skins');
  for(const k of idsOfModels)list.add(new Option(assets[k].name,k));
  list.value=chosen;
- habiller(perso).then(()=>{refreshPosters();draw()}).catch(e=>{console.error(e);message('Le personnage enregistré ne peut pas être affiché.')});
+ const pret=habiller(perso).catch(e=>{console.error(e);message('Le personnage enregistré ne peut pas être affiché.')});
  list.onchange=async()=>{
   list.disabled=true;
   try{
@@ -36,4 +36,5 @@ function initModels(){
   }catch(e){console.error(e);list.value=chosen;message('Modèle incompatible')}
   finally{list.disabled=false}
  };
+ return pret;
 }

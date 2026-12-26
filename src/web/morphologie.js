@@ -151,10 +151,26 @@ function ecarter(P0,f,x,y,z,epais,o){
  return vu;
 }
 const ORIGINE=new Float64Array(170);
+// Bras ouvert : le coude regarde derrière soi au lieu de pendre, et le bras s'allonge en gardant un léger arrondi.
+// Un bras replié, ramené devant ou qui tient un patin ne change pas. Rend la part corrigée de chaque bras.
+function ouvrirBras(O){
+ const X=qTourne(O,10*OS.buste+3,1,0,0,[0,0,0]),dos=qTourne(O,10*OS.buste+3,0,1,-.25,[0,0,0]),lire=j=>[O[10*j],O[10*j+1],O[10*j+2]],moins=(a,b)=>a.map((v,e)=>v-b[e]),mul=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const travers=(a,u)=>{const m=mul(a,u),r=a.map((v,e)=>v-m*u[e]),n=Math.hypot(...r)||1e-9;return r.map(v=>v/n)},total=LONG.bras+LONG.avant;
+ return OS.cotes.map(c=>{
+  const E=lire(c.bras),C=lire(c.avant),W=lire(c.main),L=moins(W,E),l=Math.hypot(...L),u=L.map(v=>v/l);let part=lisse(.10,.66,c.s*mul(u,X))*lisse(.55,.90,l/total);if(part<=0)return 0;
+  for(const d of OS.cotes)part*=lisse(.22,.50,Math.hypot(...moins(W,lire(d.patin))))*lisse(.12,.24,Math.hypot(...moins(W,lire(d.jambe))));if(part<=0)return 0;
+  // Creux du coude : il passe par le bras tendu, puis s'arrondit du bon côté. Il ne bascule donc jamais.
+  const U=moins(C,E),h=U.map((v,e)=>v-mul(U,u)*u[e]),creux=Math.hypot(...h),b=travers(dos,u),d=h.map((v,e)=>melange(v,b[e]*Math.min(.045,.5*creux),part)),d2=mul(d,d),a=Math.sqrt(LONG.bras**2-d2),f=Math.sqrt(LONG.avant**2-d2),C1=E.map((v,e)=>v+u[e]*a+d[e]),W1=E.map((v,e)=>v+u[e]*(a+f));
+  const w0=moins(W,C),w1=moins(W1,C1);
+  qSuit(O,10*c.bras+3,moins(C,E),moins(C1,E));qSuit(O,10*c.avant+3,w0,w1);qSuit(O,10*c.main+3,w0,w1,1-.7*part);
+  for(let e=0;e<3;e++){O[10*c.avant+e]=C1[e];O[10*c.main+e]=W1[e]}
+  return part;
+ });
+}
 // appui : centre au sol (x,y), part du poids à gauche, puis contact de chaque pied (0 à 1).
 // Le corps grandit autour de l'appui : la lame qui porte garde sa trace, et tout ce qui se touche reste en contact.
 function adapterPose(P,appui,g){
- const O=ORIGINE;O.set(P);const {k,tete,jambes,forme}=g,kj=k*jambes,[cx,cy,gauche,tG,tD]=appui,contact=[tG,tD];
+ const O=ORIGINE;O.set(P);ouvrirBras(O);P.set(O);const {k,tete,jambes,forme}=g,kj=k*jambes,[cx,cy,gauche,tG,tD]=appui,contact=[tG,tD];
  const au=(j,o)=>{o[0]=O[10*j];o[1]=O[10*j+1];o[2]=O[10*j+2];return o},sol=(x,y,z,o)=>{o[0]=cx+k*(x-cx);o[1]=cy+k*(y-cy);o[2]=k*z;return o};
  // Bassin : porté par la jambe d'appui.
  const B=[0,0,0];sol(O[0],O[1],O[2],B);

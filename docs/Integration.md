@@ -154,9 +154,8 @@ Les fiches du 2Lz, du 3Lz et du 3T s’appellent `lutz.json`, `triple.json` et `
 | pique | Pied qui pique, G ou D. Omettre pour un saut de carre |
 | reperes | Étapes affichées, placées par rapport à `debut`, `appel` ou `reception` |
 | still | Réglage de la vignette |
-| methode | `geste` pour les sauts d’origine 2Lz et 3T, qui suivent leurs tables sans adaptation. `physique` pour le 3Lz, voir ci-dessous |
 | gestes | Retouches propres à ce saut, vide par défaut |
-| en_vol | Retouches limitées au vol, avec `methode` : `physique`. L’appel et la réception gardent leurs poses |
+| en_vol | Retouches limitées au vol, facultatif. L’appel et la réception gardent leurs poses |
 
 Le champ `gestes` accepte les noms présents dans `GESTES`, dans le module de la famille. Dans les tables générales, 0 est le décollage et 0,52 la réception, quelle que soit la durée réelle du vol. Cet exemple lève la main gauche au milieu du vol et réduit la vitesse horizontale. Les autres clés ne changent pas.
 
@@ -171,13 +170,14 @@ Un objet modifie ou ajoute les temps cités, `null` retire un temps et une liste
 
 ### Vol physique
 
-Avec `"methode": "physique"`, [physique.py](../src/figures/sauts/physique.py) calcule le vol au lieu de suivre une vitesse écrite d’avance. Seul le triple Lutz l’utilise pour l’instant.
+[physique.py](../src/figures/sauts/physique.py) calcule le vol de tous les sauts. La forme du corps vient des tables de la famille, la rotation en découle.
 
 - **Rotation.** L’élan reste constant en l’air. Serrer les bras et les jambes accélère, les ouvrir ralentit. L’élan est calculé pour finir exactement au bon cap. La pointe pousse encore 45 millièmes de seconde et la lame freine sur les 55 derniers.
 - **Trajectoire.** Le centre de masse suit la parabole, et non plus le bassin. Les masses des segments sont des estimations.
+- **Contacts.** Le poids du corps rejoint le vol pendant les 0,34 s d'appel, puis la lame pendant les 0,46 s qui suivent la réception, d'un seul mouvement. Les tables seules le faisaient avancer puis reculer de plus de 1 m/s : le corps tremblait. Voir `Appui`.
 - **Amorti.** Le genou plie davantage quand le saut est haut. La jambe libre et les bras s’allongent ensuite. Les poses à 0,08 s et à la fin ne changent pas : les liaisons communes restent valables.
 
-[independance.py](../tests/independance.py) contrôle l’élan, la parabole et l’écart des bottines.
+[independance.py](../tests/independance.py) contrôle l’élan, la parabole, l’écart des bottines et l’absence de secousse aux contacts.
 
 ### Raccords après une retouche
 
@@ -193,9 +193,11 @@ L’approche arrière des pirouettes part des poses initiales du 2Lz et du 3T. E
 
 ## Combinaisons
 
-Le champ `link.from` indique l’appui de réception accepté en amont. `lead` est le temps de préparation à garder avant le décollage et `duration` la durée du raccord, en secondes. L’Axel prévoit deux variantes de raccord. Leur calcul se trouve dans [reprises.py](../src/engine/reprises.py). Le raccord d’origine vers le boucle piqué se trouve dans [boucle_pique.py](../src/figures/sauts/boucle_pique.py). Le lecteur choisit le raccord au moment de la composition dans [combos.js](../src/web/combos.js).
+Le champ `link.from` indique l’appui de réception accepté en amont. `lead` est le temps de préparation à garder avant le décollage et `duration` la durée du raccord, en secondes. L’Axel prévoit deux variantes de raccord. Leur calcul se trouve dans [reprises.py](../src/engine/reprises.py). Le raccord d’origine vers le boucle piqué se trouve dans [boucle_pique.py](../src/figures/sauts/boucle_pique.py). Le lecteur choisit le raccord au moment de la composition dans [combos.js](../src/web/combos.js). Pendant le raccord, les deux sauts continuent de bouger : l’amorti du premier s’achève pendant que l’appel du second commence. [sauts.py](../tests/sauts.py) refuse tout arrêt brusque et tout tremblement, sur les 324 combinaisons directes.
 
 Lors d’un ajout, vérifiez les deux extrémités, le nombre de rotations, le pied sur la glace et la trajectoire à l’aide de [verifier.py](../tests/verifier.py) et [sauts.py](../tests/sauts.py). Pour essayer une nouvelle combinaison, créez un fichier de programme dans [programmes](../programmes/). Le format est décrit dans [Architecture](Architecture.md).
+
+La caméra recule pendant les envols. Ce recul est calculé sur tout le parcours dans [path.js](../src/web/path.js), jamais saut par saut : le premier saut d’une combinaison est coupé avant la fin de son amorti. Le test des enchaînements refuse tout changement brusque du cadrage.
 
 ## Apparence
 

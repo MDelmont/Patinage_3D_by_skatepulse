@@ -7,7 +7,6 @@
   "vol": 0.52,
   "sortie": 2.28,
   "pique": "D",
-  "methode": "geste",
   "profils": {"entree": "lutz", "sortie": "lutz"},
   "still": [2.28, -135, 1.22, 3.98],
   "reperes": [

@@ -7,7 +7,6 @@
   "vol": 0.58,
   "sortie": 2.0,
   "pique": "G",
-  "methode": "geste",
   "profils": {"entree": "toe", "sortie": "toe"},
   "still": [2.92, -92, 0.81, 4.1],
   "reperes": [

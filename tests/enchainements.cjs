@@ -62,6 +62,13 @@ const test=()=>{
    const seq=expand([[a,b,c]]);
    check(layout(seq.ids,seq.connections));
  }
+ // La caméra ne doit jamais avancer ni reculer d'un coup, surtout là où deux sauts se raccordent.
+ const sauts=Object.keys(library.jumps);
+ for(const [i,a] of sauts.entries())if(mine(i))for(const suite of [...sauts.map(b=>[[a,b]]),[a,'2A'],[[a,'Eu','3S'],'sit']]){
+  const F=construct(suite).frames;
+  for(let n=1;n<F.length;n++)for(const k of ['air','sit','wide','horizontal'])
+   assert(Math.abs(F[n][k]-F[n-1][k])<.04,['caméra',JSON.stringify(suite),k,n].join(' '));
+ }
  for(const triplet of [['3F','Eu','3S'],['4Lz','4T','3Lo'],['triple','Eu','3A'],['3Lo','3A','2T']]){
    const r=construct([triplet]);assert(r.frames.every(f=>f.cam.every(Number.isFinite)));
    assert(r.parts.every(seg=>seg.index===0));

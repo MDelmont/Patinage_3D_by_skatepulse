@@ -1,7 +1,7 @@
 """Boucle piqué. Appel arrière extérieur droit, piqué gauche."""
 from rig import *
-from membres import SIDES, TIP, arc, complete, interpoler_appui, leg, move, slerp, transform
-from sauts.moteur import Saut, geste, rotation_ajoutee
+from membres import TIP, arc, complete, interpoler_appui, leg, move, transform
+from sauts.moteur import Saut, geste
 
 # Les temps des tables du geste complet sont en secondes. Zéro est le dernier
 # contact avec la glace et 0,52 la réception. Le vol est étiré à la durée
@@ -11,15 +11,11 @@ from sauts.moteur import Saut, geste, rotation_ajoutee
 # négatives dans les tables générales n'ont alors pas d'effet visible.
 GESTES = {
     'pointe_G': (.079,.062,0),
-    'depart': (0,.038,1.055),    # bassin au décollage, m
-    'avance_bassin': 25,         # degrés rattrapés au début du vol
     'pointe': (-.123,.042,0),
     # Vitesse (m/s) et rayon (m) de la courbe.
     'courbe_appel': (3.58,9.6),
     'courbe_sortie': (3.58,9.6),
     'vitesse': 3.48,             # vitesse horizontale en vol, m/s
-    'impulsion': 660,            # rotation au départ, degrés/s
-    'ouverture': .81,            # fraction du vol où la réception se prépare
     # Silhouette plus ouverte des simples.
     'simple': dict(bras=(.047,-.37,-.127), jambe=(.026,-.197,-.72), pied=(39,0,15), dosage=.79),
     # temps, x, y, hauteur, orientation
@@ -61,8 +57,8 @@ GESTES = {
         (-.11,-1,-9,3,-.03,.035,0),
         (-.06,-5,-5,13,-.049,.101,0),
         (-.034,4,-3,31,-.081,.144,.029),
-        (-.016,16,-1,50,-.113,.143,.052),
-        (0,29,0,69,-.139,.132,.075),
+        (-.016,16,-1,50,-.120,.145,.054),
+        (0,29,0,69,-.154,.136,.080),
         (.05,36,0,124,-.142,.038,.17),
     ),
     # temps, buste avant, buste côté, orientation du bassin, torsion, tête, menton
@@ -132,9 +128,9 @@ GESTES = {
         (-.075,.13,.016,-.71,8,-8),
         (0,.112,-.013,-.774,37,-3),
         (.065,.022,-.131,-.735,47,5),
-        (.146,-.083,-.173,-.803,37,14),
-        (.32,-.085,-.165,-.815,37,13),
-        (.416,-.074,-.171,-.802,36,13),
+        (.146,-.075,-.085,-.812,40,16),
+        (.32,-.077,-.080,-.822,42,16),
+        (.416,-.075,-.085,-.812,40,16),
         (.466,-.02,-.167,-.776,40,17),
         (.52,.186,-.103,-.731,32,28),
         (.579,.305,.001,-.612,34,41),
@@ -163,8 +159,8 @@ GESTES = {
     'patin_D': (
         (0,-.042,.149,-.828,57,0,-20),
         (.053,-.027,.073,-.850,52,0,-7),
-        (.131,.008,.043,-.852,37,0,-5),
-        (.388,.008,.043,-.852,37,0,-4),
+        (.131,.012,.050,-.853,42,0,-5),
+        (.388,.012,.050,-.853,42,0,-4),
         (.45,-.03,.026,-.846,31,-2,-1),
         (.52,-.092,-.008,-.829,17,-5,18),
         (.556,-.114,-.01,-.743,3,-8,10),
@@ -181,11 +177,11 @@ GESTES = {
         (-.56,.459,-.229,.016,0),
         (-.286,.427,-.292,-.125,0),
         (-.16,.329,-.347,-.214,0),
-        (-.07,.197,-.382,-.224,0),
-        (0,.077,-.407,-.095,0),
+        (-.07,.26,-.40,-.12,0),
+        (0,.17,-.43,.02,0),
         (.059,-.119,-.312,-.036,.1),
-        (.13,-.219,-.173,-.060,.7),
-        (.368,-.221,-.166,-.059,.7),
+        (.13,-.205,-.175,-.075,.5),
+        (.368,-.207,-.172,-.075,.5),
         (.439,-.171,-.252,-.099,.3),
         (.52,.31,-.311,-.185,0),
         (.64,.455,-.123,-.183,0),
@@ -203,11 +199,11 @@ GESTES = {
         (-.352,.428,.14,-.19,0),
         (-.23,.315,.049,-.402,0),
         (-.16,.195,-.155,-.39,0),
-        (-.087,.052,-.323,-.336,0),
-        (0,-.043,-.382,-.207,0),
+        (-.087,.16,-.34,-.25,0),
+        (0,.10,-.42,-.04,0),
         (.074,-.16,-.281,-.149,.3),
-        (.151,-.193,-.178,-.167,.6),
-        (.369,-.193,-.172,-.164,.6),
+        (.151,-.19,-.172,-.165,.65),
+        (.369,-.19,-.169,-.165,.65),
         (.447,-.102,-.249,-.236,.2),
         (.52,.263,-.318,-.227,0),
         (.661,.368,-.286,-.206,0),
@@ -243,26 +239,6 @@ def appel(T, t):
     leg(d,-1,'.D',foot,r)
     return d
 
-def vol(saut, x):
-    """Vol du 3T, départ depuis les deux jambes de l'appel."""
-    T,duree = saut.gestes,saut.vol
-    if x<=0:return appel(T,x)
-    if x>=duree:return saut.reception(T,x-duree,saut.arrivee())
-    u = clamp(x/duree)
-    d = complete(geste(T,.52*u))
-    P = V(T['depart'])+V((0,T['vitesse']*x,-saut.chute()*u+4.905*x*(duree-x)))
-    spin = (saut.tours-2)*rotation_ajoutee(u)+T['avance_bassin']*(1-sm(0,.15,x))
-    d = transform(d,P,rot(z=spin)@d['Bassin'].to_3x3())
-    if x<.138:
-        q = appel(T,0)
-        ref = q['Bassin'].inverted()
-        s = sm(0,.138,x)
-        for side,k in SIDES:
-            init = d['Bassin']@ref@q['Patin'+k]
-            target = d['Patin'+k]
-            leg(d,side,k,init.translation.lerp(target.translation,s),slerp(init,target,s))
-    return d
-
 def raccord(source, saut, lien):
     """Reprise sur le dehors arrière droit, d'une réception quelconque vers ce saut."""
     duree = lien['duration']
@@ -282,4 +258,4 @@ def raccord(source, saut, lien):
     return pose
 
 def creer(fiche):
-    return Saut(fiche, GESTES, appel, vol=vol, depart=GESTES['depart'])
+    return Saut(fiche, GESTES, appel)

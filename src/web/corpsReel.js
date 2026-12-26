@@ -29,7 +29,63 @@ function preparerCorps(c){
   const l=[...V.subarray(v*NOS_CORPS,(v+1)*NOS_CORPS)].map((w,j)=>[w,j]).sort((a,b)=>b[0]-a[0]).slice(0,4),s=l.reduce((t,e)=>t+e[0],0);l.forEach(([w,j],k)=>{os[4*v+k]=j;poids[4*v+k]=w/s});
   const p=[0,0,0,0,0];for(const [w,j] of l)p[PARTIE_OS[j]]+=w/s;partie[v]=p.indexOf(Math.max(...p));qui[2*v]=p[1]+p[2];qui[2*v+1]=p[3]+p[4];
  }
- return Object.assign(c,{total,tris:Uint32Array.from(tris),lisser,os4:os,poids4:poids,partie,qui});
+ return attacherCou(Object.assign(c,{total,tris:Uint32Array.from(tris),lisser,os4:os,poids4:poids,partie,qui}));
+}
+// --- Cou. Le corps s'arrête sous les oreilles, la tête réaliste apporte son propre cou. Ici les deux n'en font qu'un. ---
+const PIVOT_TETE=[0,-.013,.558],COU={bas:.518,soude:.564,haut:.574,tours:72,de:.47,pas:.005,rangs:23};
+const pivotsCorps=rest=>PARENT_OS.map(j=>j===16?PIVOT_TETE:rest[j]);
+// Le haut du corps suit l'os de la tête, de plus en plus en montant, et entièrement à la couture. Son bord est mis à niveau.
+function attacherCou(c){
+ const X=c.lisser(c.base,3),{os4,poids4,tris,total}=c,aretes=new Map();
+ for(let v=0;v<total;v++){
+  const z=X[3*v+2];if(z<.44)continue;const r=Math.hypot(X[3*v],X[3*v+1]),w=lisse(.445,.546-jointCou(Math.atan2(X[3*v+1],X[3*v])),z)*(1-lisse(.055,.125,r)*(1-lisse(.535,.552,z)));if(w<=0)continue;
+  // Quatre os au plus : la tête prend la place du plus faible.
+  let k=3;for(let e=0;e<4;e++)if(poids4[4*v+e]<poids4[4*v+k])k=e;poids4[4*v+k]=0;let s=0;for(let e=0;e<4;e++)s+=poids4[4*v+e];for(let e=0;e<4;e++)poids4[4*v+e]*=(1-w)/s;os4[4*v+k]=16;poids4[4*v+k]=w;
+ }
+ for(let t=0;t<tris.length;t+=3)for(let k=0;k<3;k++){const a=tris[t+k],b=tris[t+(k+1)%3],i=Math.min(a,b)*65536+Math.max(a,b);aretes.set(i,aretes.has(i)?2:1)}
+ const N=COU.tours,haut=new Float32Array(N).fill(0);
+ for(const [i,n] of aretes)if(n===1)for(const v of [Math.floor(i/65536),i%65536])if(X[3*v+2]>.54){const q=((Math.round(Math.atan2(X[3*v+1],X[3*v])/(2*Math.PI)*N)%N)+N)%N;haut[q]=haut[q]?Math.min(haut[q],X[3*v+2]):X[3*v+2]}
+ for(let i=0;i<N;i++)if(!haut[i]){let a=1,b=1;while(!(haut[(i+a)%N]>0))a++;while(!(haut[(i+N-b)%N]>0))b++;haut[i]=-(haut[(i+a)%N]*b+haut[(i+N-b)%N]*a)/(a+b)}
+ c.bordCou=haut.map(Math.abs);
+ // Voisins des points du cou, pour lisser la surface après la couture.
+ const voisins=new Map();for(let t=0;t<tris.length;t+=3)for(let k=0;k<3;k++){const v=tris[t+k];if(X[3*v+2]<.49||Math.hypot(X[3*v],X[3*v+1])>.16)continue;if(!voisins.has(v))voisins.set(v,new Set());voisins.get(v).add(tris[t+(k+1)%3]).add(tris[t+(k+2)%3])}
+ c.voisinsCou=[...voisins].map(([v,s])=>[v,[...s]]);
+ // Pente : de combien la part de la tête change par mètre, autour de chaque point. Elle sert à éclairer juste un cou plié.
+ const tete=new Float32Array(total),pente=c.pente=new Float32Array(3*total),aire=new Float32Array(total);for(let k=0;k<4*total;k++)if(os4[k]===16)tete[k>>2]+=poids4[k];
+ for(let t=0;t<tris.length;t+=3){const T=[tris[t],tris[t+1],tris[t+2]],w=T.map(v=>tete[v]);if(!(w[0]||w[1]||w[2]))continue;const d=(a,b)=>[0,1,2].map(e=>X[3*T[b]+e]-X[3*T[a]+e]),croix=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],n=croix(d(0,1),d(0,2)),A=n[0]*n[0]+n[1]*n[1]+n[2]*n[2];if(A<1e-20)continue;
+  const g=[0,0,0];[[1,2],[2,0],[0,1]].forEach(([a,b],k)=>croix(n,d(a,b)).forEach((x,e)=>g[e]+=w[k]*x/A));const s=Math.sqrt(A);for(const v of T){aire[v]+=s;for(let e=0;e<3;e++)pente[3*v+e]+=s*g[e]}}
+ for(let v=0;v<total;v++)if(aire[v])for(let e=0;e<3;e++)pente[3*v+e]/=aire[v];
+ return c;
+}
+// Hauteur d'un col montant : il passe sous le menton et remonte sur les côtés.
+const hautDuCol=x=>.562-.028*(1-lisse(.010,.046,Math.abs(x))),HAUT_NUQUE=.566;
+// Hauteurs où le corps rejoint le cou : plus bas sur la nuque, sous la racine des cheveux.
+const jointCou=u=>.024*lisse(.2,.9,Math.sin(u));
+const lireTour=(l,u,d=0)=>{const N=COU.tours,x=(u/(2*Math.PI)+1)*N,i=Math.floor(x),f=x-i;return l[d+i%N]*(1-f)+l[d+(i+1)%N]*f};
+// Rayon du cou de la tête, par direction et par hauteur. P : sommets, dans le repère de la tête. Sous le menton, le cou continue droit.
+function profilCou(P,I,garder){
+ const {tours:N,de,pas,rangs}=COU,lire=(i,k)=>P[3*i+k]+PIVOT_TETE[k],l=new Float32Array(N*rangs);
+ const ray=sonde(lire,I,t=>[0,1,2].every(k=>{const i=I[t+k],z=lire(i,2);return garder(i)&&z>.455&&z<.60&&Math.hypot(lire(i,0),lire(i,1))<.13})?0:-1);
+ for(let a=0;a<N;a++){let r=0;for(let j=0;j<rangs;j++){const d=ray([0],0,2*Math.PI*a/N,de+pas*j)?.d;r=d?r?Math.min(d,r+.0035):d:r||.05;l[j*N+a]=r}}
+ // Lissée : les facettes du visage ne marquent pas le tissu.
+ for(let t=0;t<3;t++){const m=l.slice();for(let j=0;j<rangs;j++)for(let a=0;a<N;a++){const g=(i,b)=>m[Math.max(0,Math.min(rangs-1,i))*N+(b+N)%N];l[j*N+a]=.5*m[j*N+a]+.15*(g(j,a-1)+g(j,a+1))+.1*(g(j-1,a)+g(j+1,a))}}
+ return l;
+}
+// Met le bord à niveau, puis amène le corps contre le cou : il s'y couche en montant et finit juste dessous.
+function souderCou(c,X,cou){
+ const lu=(u,z)=>{const j=Math.max(0,Math.min(COU.rangs-1.001,(z-COU.de)/COU.pas)),i=Math.floor(j),f=j-i;return lireTour(cou,u,i*COU.tours)*(1-f)+lireTour(cou,u,(i+1)*COU.tours)*f};
+ for(let v=0;v<c.total;v++){
+  const x=X[3*v],y=X[3*v+1];let z=X[3*v+2];if(z<=.475)continue;const r=Math.hypot(x,y),u=Math.atan2(y,x);if(r>.17)continue;
+  const fin=lireTour(c.bordCou,u),d=.545;if(z>d)z=X[3*v+2]=Math.min(COU.haut+.002,d+(z-d)*(COU.haut-d)/(fin-d));
+  if(!cou)continue;const R=lu(u,z),g=jointCou(u),k=lisse(COU.bas-g,COU.soude-g,z),s=Math.max(r+(R-.0005-r)*k,R+.0015-.002*k)/(r||1);
+  X[3*v]=x*s;X[3*v+1]=y*s;
+ }
+ if(!cou)return;
+ for(let t=0;t<8;t++){
+  const pas=c.voisinsCou.map(([v,l])=>{const z=X[3*v+2],f=.6*lisse(.495,.525,z)*(1-lisse(.556,.568,z)),m=[0,0,0];if(f)for(const i of l)for(let e=0;e<3;e++)m[e]+=X[3*i+e]/l.length;return f?m.map((a,e)=>f*(a-X[3*v+e])):null});
+  c.voisinsCou.forEach(([v],i)=>{if(pas[i])for(let e=0;e<3;e++)X[3*v+e]+=pas[i][e]});
+ }
+ for(const [v] of c.voisinsCou){const x=X[3*v],y=X[3*v+1],z=X[3*v+2],r=Math.hypot(x,y),u=Math.atan2(y,x),g=jointCou(u),R=lu(u,z)+.0015-.002*lisse(COU.bas-g,COU.soude-g,z);if(r<R){X[3*v]*=R/r;X[3*v+1]*=R/r}}
 }
 // 0 tronc, 1 et 2 jambes, 3 et 4 bras.
 const PARTIE_OS=[0,0,1,1,3,3,3,1,1,2,2,4,4,4,2,2,0,3,4,3,4,1,2],PARENT_OS=[...Array(17).keys(),5,12,4,11,2,9],AXES=[0,.085,-.085,.175,-.175],HAUTEURS_TENUE=[[-.12,.60],[-.92,.12],[-.92,.12],[-.10,.52],[-.10,.52]];
@@ -71,11 +127,20 @@ function osDuCorps(os,an,prise=[0,0]){
 }
 // Des proportions d'ado gardent des formes discrètes, quels que soient les autres curseurs.
 function reglagesDuCorps(corps){const a=corps?.ado||0;if(!a)return corps;const r={...corps};for(const k of ['poitrine','fessier','hanches'])if(r[k]>0)r[k]*=Math.max(0,1-2*a);return r}
-function formeReelle(c,corps){
+// À la couture, la lumière doit tomber pareil des deux côtés : le corps prend les normales du cou.
+function couderNormales(c,X,N,cou){
+ const {tours:T,rangs,de,pas}=COU,lu=(u,z)=>{const j=Math.max(0,Math.min(rangs-1.001,(z-de)/pas)),i=Math.floor(j),f=j-i;return lireTour(cou,u,i*T)*(1-f)+lireTour(cou,u,(i+1)*T)*f};
+ for(let v=0;v<c.total;v++){
+  const x=X[3*v],y=X[3*v+1],z=X[3*v+2],r=Math.hypot(x,y);if(z<COU.bas||r>.10)continue;const u=Math.atan2(y,x),g=jointCou(u),h=.12,R=lu(u,z),k=lisse(COU.bas+.022-g,COU.soude-.004-g,z)*(1-lisse(.0005,.004,r-R)),du=(lu(u+h,z)-lu(u-h,z))/(2*h*R),dz=(lu(u,z+.006)-lu(u,z-.006))/.012,cu=Math.cos(u),su=Math.sin(u);
+  const n=[cu+du*su,su-du*cu,-dz],l=Math.hypot(...n),m=n.map((a,e)=>N[3*v+e]*(1-k)+a/l*k),q=Math.hypot(...m)||1;for(let e=0;e<3;e++)N[3*v+e]=m[e]/q;
+ }
+}
+// cou : profil du cou de la tête portée. Sans précision, celui du visage de départ, ou rien si aucune tête n'est chargée.
+function formeReelle(c,corps,cou=c.couNeutre||null){
  corps=reglagesDuCorps(corps);
  const X=Float32Array.from(c.base);
  c.morphes.forEach(([nom,signe],i)=>{const v=(corps?.[nom]||0)*signe*c.pas;if(v>0){const E=c.ecarts[i];for(let k=0;k<X.length;k++)X[k]+=v*E[k]}});
- const position=c.lisser(X,3);return {position,normale:normales(position,c.tris)};
+ const position=c.lisser(X,3);souderCou(c,position,cou);const normale=normales(position,c.tris);if(cou)couderNormales(c,position,normale,cou);return {position,normale};
 }
 function normales(P,I){
  const N=new Float32Array(P.length);

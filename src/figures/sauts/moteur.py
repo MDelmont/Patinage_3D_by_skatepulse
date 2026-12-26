@@ -10,9 +10,6 @@ from transitions import aof
 from membres import *
 from sauts import physique
 
-# Repère interne du geste. Le bassin est replacé sur la trajectoire de chaque saut.
-DEPART = (.021,.014,1.055)
-
 def approche(T, t):
     v,r=T.get('elan',(3.86,10.6))
     s=t*v
@@ -22,6 +19,14 @@ def sortie(T, t):
     v,r=T['courbe_sortie']
     s=(t-.52)*v
     return V((-.070-r*(1-cos(s/r)),1.89+r*sin(s/r),0)),degrees(s/r)
+
+def presque_tendue(hanche, pied):
+    """Garder un peu de souplesse dans le genou de la jambe qui va piquer.
+
+    Tendue à fond puis pliée au contact, elle claquait en deux images.
+    """
+    d=pied-hanche;l=d.length
+    return pied if l<=.83 else hanche+d.normalized()*(.83+.013*(1-exp(-(l-.83)/.013)))
 
 def geste(T, t):
     """Corps complet à partir des tables d'un saut. Le repère est replacé ensuite."""
@@ -63,7 +68,7 @@ def geste(T, t):
                 r=rot(fp,0,ry+az)
                 anchored=V(T['pointe'])-r@V((0,-.195,-.117))
                 foot=blend(P+rot(z=az)@V((x,y,z)),anchored,sm(-.225,-.16,t))
-                if t<-.16 and (foot-A).length>.856:foot=A+(foot-A).normalized()*.856
+                if t<-.16:foot=presque_tendue(A,foot)
             else:
                 x,y,z,fp,edge,ry=K('patin_D')
                 f=sm(.476,.52,t)
@@ -96,14 +101,6 @@ def geste(T, t):
         palm=back@V((0,-.27-.73*tight,1.-.86*tight))
         D['Main'+tag]=tr(W,down(handDir,palm,axis='Y'))
     return D
-
-def rotation_ajoutee(u):
-    # Integral of a trapezoidal angular velocity with eased ramps at both ends.
-    # No extra speed at release or touchdown, exactly one extra revolution.
-    r=.18
-    if u>.5:return 360-rotation_ajoutee(1-u)
-    x=clamp(u/r)
-    return 360*(r*(x**3-.5*x**4)+max(0.,u-r))/(1-r)
 
 def appel_pique_dehors(T, t):
     """Dehors arrière gauche et piqué droit."""
@@ -144,7 +141,7 @@ def appel_pique_dedans(T, t):
     fixed = V(T['pointe'])-R@TIP
     f = target.translation.lerp(fixed,u)
     if t<-.16:
-        free(d,-1,'.D',f,R,.016*(1-u))
+        free(d,-1,'.D',presque_tendue(d['Cuisse.D'].translation,f),R,.016*(1-u))
     else:
         leg(d,-1,'.D',fixed,R)
     return d
@@ -189,14 +186,6 @@ def reception(T, t, point):
     """Dehors arrière droit. Le point est la verticale du bassin au contact."""
     return move(complete(geste(T,.52+t)),M.Translation(point-V((.021,1.899,0))))
 
-def simple(T, d, pos, hip, u):
-    S=T['simple']
-    amount=sm(.02,.29,u)*(1-sm(.69,.985,u))
-    mid=move(d,M.Identity(4))
-    arms(mid,*S['bras'])
-    leg(mid,1,'.G',pos+hip@V(S['jambe']),hip@rot(*S['pied']))
-    blend_pose(d,mid,amount*S['dosage'])
-
 def fusionner(gestes, ajustements):
     """Appliquer la fiche d'un saut sur une copie des tables de sa famille.
 
@@ -237,72 +226,37 @@ def fusionner(gestes, ajustements):
 
 class Saut:
     """Un saut autonome. Il possède sa copie des tables et ne lit aucun autre saut."""
-    def __init__(self, fiche, gestes, appel, reception=reception, silhouette=None, vol=None, depart=None):
+    def __init__(self, fiche, gestes, appel, reception=reception, silhouette=None):
         self.id=fiche['id']
         self.tours,self.decollage,self.vol=fiche['tours'],fiche['appel'],fiche['vol']
         self.gestes=fusionner(gestes,fiche.get('gestes',{}))
-        self.appel,self.reception,self.silhouette=appel,reception,silhouette
-        self.suivi=vol if fiche.get('methode')=='geste' else None
-        self.depart=self.gestes.get('depart',depart) if self.suivi else None
+        T=self.gestes;v=V((0,T['vitesse'],0))
+        elan=physique.Appui(lambda t:appel(T,t),-physique.ELANCE,0,apres=v)
+        glisse=physique.Appui(lambda t:reception(T,t,V((0,0,0))),0,physique.REJOINT,avant=v)
+        self.appel=lambda T,t:elan(appel(T,t),t)
+        self.reception=lambda T,t,point:glisse(reception(T,t,point),t)
+        self.commune=reception is globals()['reception']
+        self.silhouette=silhouette
         # Le vol vise la pose de réception de ce saut, sans réglage en double.
         contact=self.reception(self.gestes,0,V((0,0,0)))['Bassin']
-        self.hauteur,self.cap=round(contact.translation.z,6),round(aof(contact),4)
+        self.cap=round(aof(contact),4)
         self.sortie=fiche.get('sortie')
         # Retouches limitées au vol : l'appel et la réception gardent leurs poses.
         self.en_vol=fusionner(self.gestes,fiche.get('en_vol',{}))
-        self.physique=physique.Vol(self,geste) if fiche.get('methode')=='physique' else None
-    def chute(self):
-        return round(self.depart[2]-self.hauteur,6)
+        self.physique=physique.Vol(self,geste)
     def __call__(self, t):
-        if self.suivi:return self.relatif(t-self.decollage)
         return self.relatif(round(t-self.decollage,8))
     def relatif(self, x):
         """Pose à x secondes du dernier contact."""
-        if self.physique:
-            if x<=0:return self.appel(self.gestes,x)
-            if x<self.vol:return self.physique(x)
-            return self.apres(round(x-self.vol,8))
-        return self.suivi(self,x) if self.suivi else self.parametrique(x)
+        if x<=0:return self.appel(self.gestes,x)
+        if x<self.vol:return self.physique(x)
+        return self.apres(round(x-self.vol,8))
     def apres(self, t):
         """Pose à t secondes de la réception."""
         d=self.reception(self.gestes,t,self.arrivee())
         # Tomber de plus haut demande de plier davantage.
-        if self.physique:physique.amortir(d,t,.11*4.905*self.vol**2/4,self.sortie)
+        if self.commune:physique.amortir(d,t,.11*4.905*self.vol**2/4,self.sortie)
         return d
     def arrivee(self):
-        p=V(self.depart) if self.suivi else self.appel(self.gestes,0)['Bassin'].translation
+        p=self.appel(self.gestes,0)['Bassin'].translation
         return V((p.x,p.y+self.gestes['vitesse']*self.vol,0))
-    def parametrique(self, x):
-        T,flight=self.gestes,self.vol
-        if x<=0:return self.appel(T,x)
-        release=self.appel(T,0)
-        p0=release['Bassin'].translation
-        v=T['vitesse']
-        finish=V((p0.x,p0.y+v*flight,0))
-        if x>=flight:return self.reception(T,x-flight,finish)
-        # Trajectoire balistique, en mètres.
-        u=x/flight
-        pos=p0+Y*(v*x)+Z*((self.hauteur-p0.z)*u+4.905*x*(flight-x))
-        start=aof(release['Bassin'])
-        # Un départ vers l'avant ajoute de lui-même le demi-tour de l'Axel.
-        angle=360*self.tours+self.cap-start
-        ramp=min(angle,flight*T['impulsion'])
-        yaw=start+ramp*u+(angle-ramp)*rotation_ajoutee(u)/360
-        hip=rot(z=yaw)
-        d=transform(complete(geste(T,.52*u)),pos,hip)
-        if self.silhouette:self.silhouette(T,d,pos,hip,u)
-        elif self.tours==1:simple(T,d,pos,hip,u)
-        if u<.32:blend_pose(d,release,1-sm(0,.32,u))
-        if 'bottine' in T and u<.32:
-            # Écarter la bottine libre avant de croiser les chevilles.
-            side,across,up=T['bottine']
-            open_out=sm(0,.16,u)*(1-sm(.16,.27,u))
-            draw=sm(.02,.20,u)*(1-sm(.20,.32,u))
-            for s,k in SIDES:
-                m=d['Patin'+k]
-                f=m.translation+hip@V((s*side*open_out,-s*across*draw,up*draw))
-                leg(d,s,k,f,m.to_3x3())
-        # Amener la lame de réception vers la glace en fin de vol.
-        opening=T['ouverture']
-        if u>opening:blend_pose(d,self.reception(T,0,finish),sm(opening,1,u))
-        return d

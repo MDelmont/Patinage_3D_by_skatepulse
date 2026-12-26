@@ -9,7 +9,7 @@ for(const name of new Set(Object.values(lib).flatMap(o=>o&&typeof o==='object'&&
 }
 assets.corps=JSON.parse(read('vendor/makehuman/corps.json'));
 const decode=async a=>{const b=zlib.gunzipSync(Buffer.from(a.data,'base64'));return b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)};
-const pre=source('startup'),code=[source('interface').split('\n').filter(l=>/^(const|function) (clamp|fade)\b/.test(l)).join('\n'),pre.slice(pre.indexOf('const boneIndex=')),...['path','placement','spins','footwork','variations','flying','choreo','positions','steps','aerials','glides','chSequence','course','combos','morphologie','corpsReel'].map(source)].join('\n');
+const pre=source('startup'),code=[source('interface').split('\n').filter(l=>/^(const|function) (clamp|fade)\b/.test(l)).join('\n'),pre.slice(pre.indexOf('const boneIndex=')),...['path','placement','spins','footwork','variations','flying','choreo','positions','steps','aerials','glides','chSequence','course','combos','morphologie','corpsReel','mains'].map(source)].join('\n');
 const maillages=['lagon','grenat'].map(n=>{const d=JSON.parse(read('generated/models/model-'+n+'.json')),b=zlib.gunzipSync(Buffer.from(d.data,'base64')),buf=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength);return {nom:n,array:new Float32Array(buf,0,d.lengths[0]),index:new Uint32Array(buf,4*d.lengths[0],d.lengths[1]),zones:d.zones}});
 const test=async()=>{
  const pire={},note=(k,v,ou)=>{if(!(v<=(pire[k]?.[0]??-1e9)))pire[k]=[v,ou]};
@@ -51,6 +51,35 @@ const test=async()=>{
    for(const [m,t] of tenues){const p=new Float32Array(3*t.o.m),q=p.slice();t.o.placer(f,p,q);for(const x of p)if(!(Math.abs(x)<1.2))throw Error('Broderie invalide '+m.nom+' '+nom)}
   }
  }
+ // Mains : cinq doigts trouvés, parts justes, aucun repli de peau pour chaque geste, même sur les carrures extrêmes.
+ const corpsMains=await lireCorpsReel(assets.corps),doigts=doigtsDuCorps(corpsMains);
+ if(part===1){
+  const c=corpsMains,I=c.tris;for(let v=0;v<c.total;v++){let w=0;for(let e=0;e<4;e++){w+=doigts.poids[4*v+e];assert(doigts.os[4*v+e]>=0&&doigts.os[4*v+e]<30)}assert(w<1.0001,'part de doigt '+w)}
+  for(let k=0;k<5;k++)for(let i=0;i<3;i++){const [a,b]=doigts.cotes.map(q=>q.chaines[k].J[i]);note('mains différentes mm',1000*Math.hypot(a[0]+b[0],a[1]-b[1],a[2]-b[2]),k+' '+i)}
+  for(const [nom,corps] of [['neutre',null],...Object.entries(GABARITS)]){const f=formeReelle(c,corps),X=f.position,J=articulations(doigts,X);
+   for(const [geste,g] of Object.entries(GESTES)){
+    const os=doigts.cotes.flatMap((q,n)=>poserDoigts(q,J[n],g)),Y=X.slice();let replis=0,total=0,casse=1;
+    // Un doigt plié garde la longueur de ses phalanges.
+    doigts.cotes.forEach((q,n)=>J[n].forEach((j,k)=>{for(const i of [0,1]){const o=os[15*n+3*k+i],m=x=>mPlus(qVec(o.q,x),o.t);note('phalange qui change mm',1000*Math.abs(Math.hypot(...mMoins(m(j[i]),m(j[i+1])))-Math.hypot(...mMoins(j[i],j[i+1]))),nom+' '+geste)}}));
+    for(let v=0;v<c.total;v++)for(let e=0;e<4;e++){const w=doigts.poids[4*v+e];if(!w)continue;const o=os[doigts.os[4*v+e]],x=[X[3*v],X[3*v+1],X[3*v+2]],m=mPlus(qVec(o.q,x),o.t);for(let a=0;a<3;a++)Y[3*v+a]+=w*(m[a]-x[a])}
+    // Repli : deux triangles voisins qui se font face alors qu'ils étaient côte à côte.
+    const N=(P,t)=>{const [a,b,d]=[0,1,2].map(k=>3*I[t+k]);return mCroix([0,1,2].map(e=>P[b+e]-P[a+e]),[0,1,2].map(e=>P[d+e]-P[a+e]))};
+    for(let t=0;t<I.length;t+=3){if(!doigts.poids[4*I[t]])continue;const v=I[t],R=[0,0,0];let w0=1;const n=N(X,t);for(let e=0;e<4;e++){const w=doigts.poids[4*v+e];if(!w)continue;w0-=w;const r=qVec(os[doigts.os[4*v+e]].q,n);for(let a=0;a<3;a++)R[a]+=w*r[a]}total++;casse=Math.min(casse,mPoint(mUnite(N(Y,t)),mUnite(mPlus(R,n,w0))));if(mPoint(N(Y,t),mPlus(R,n,w0))<0)replis++}
+    note('peau des doigts repliée %',100*replis/total,nom+' '+geste);
+    // Main libre : la peau garde partout sa forme, même sur un petit endroit à la base d'un doigt.
+    if(geste!=='prise')note('peau de main cassée °',Math.acos(casse)*180/Math.PI,nom+' '+geste);
+   }}
+ }
+ // Mouvement des mains, sur toutes les figures : poignet possible, doigts sans à-coup, et retard visible.
+ Object.keys(library.moves).forEach((id,rang)=>{if(rang%parts!==part-1)return;let F;try{F=construct([id]).frames}catch{return}
+  const A=appuisParcours(F),g=gabaritDe(null),P=F.map((f,i)=>{const d=f.seg.c.poseData||clip,P=new Float64Array(170),c=Math.cos(f.tr[2]/2),s=Math.sin(f.tr[2]/2);for(let j=0;j<17;j++){const o=f.k+10*j,[x,y]=point(f.tr,d[o],d[o+1]);P.set([x,y,d[o+2],c*d[o+3]-s*d[o+4],c*d[o+4]+s*d[o+3],c*d[o+5]+s*d[o+6],c*d[o+6]-s*d[o+5],d[o+7],d[o+8],d[o+9]],10*j)}return adapterPose(P,A[i],g)}),R=P.map(p=>releverMains(p,1,doigts,assets.corps.anatomie));let a1=null,a2=null;
+  P.forEach((p,i)=>{
+   const lire=q=>Array.from({length:17},(_,j)=>({q:[...p.slice(10*j+3,10*j+7)],t:[0,0,0],s:[1,1,1]})),os=osDuCorps(lire(),assets.corps.anatomie),avant=os.map(o=>o.q),G=gesteMains(os,doigts,{t:i/100,prises:[0,0],elans:elanMains(n=>R[Math.max(0,i-4*n)])}),ou=id+' '+i;
+   OS.cotes.forEach((c,n)=>note('poignet animé °',Math.acos(Math.max(-1,Math.min(1,mPoint(qVec(os[c.avant].q,BAS),qVec(os[c.main].q,BAS)))))*180/Math.PI,ou));
+   OS.cotes.forEach((c,n)=>note('retard du poignet °',2*Math.acos(Math.min(1,Math.abs(avant[c.main].reduce((t,v,e)=>t+v*os[c.main].q[e],0))))*180/Math.PI,ou));
+   const x=G.flat(2);for(const m of G)m.forEach((d,k)=>{note('doigt trop plié °',d[0],ou);note('doigt à l’envers °',-d[0],ou);note('phalange à l’envers °',-Math.min(d[1],d[2]),ou)});
+   if(a1)x.forEach((v,e)=>note('doigt trop vite °/image',Math.abs(v-a1[e]),ou));if(a2)x.forEach((v,e)=>note('à-coup des doigts °/image²',Math.abs(v-2*a1[e]+a2[e]),ou));a2=a1;a1=x;
+  })});
  // Torsion : l'épaule ne tourne jamais sur elle-même, et aucun os voisin ne passe par le long chemin.
  if(part===parts)for(const id of Object.keys(library.moves)){let F;try{F=construct([id]).frames}catch{continue}
   for(let i=0;i<F.length;i+=3){const d=F[i].seg.c.poseData||clip,os=Array.from({length:17},(_,j)=>{const o=F[i].k+10*j;return {q:[...d.slice(o+3,o+7)],t:[0,0,0],s:[1,1,1]}}),r=osDuCorps(os,assets.corps.anatomie,[1,1]),libre=osDuCorps(os,assets.corps.anatomie),dot=(a,b)=>a.reduce((t,v,e)=>t+v*b[e],0),ou=id+' '+i;
@@ -92,6 +121,9 @@ const test=async()=>{
      // Prises.
      for(const m of OS.cotes){const r0=D(P0,m.main,c.patin);if(r0<.15&&r0>0)note('main et patin mm',1000*Math.hypot(...[0,1,2].map(e=>(P[10*m.main+e]-P[p+e])-k*(P0[10*m.main+e]-P0[p+e]))),ou)}
     }
+    // Bras grand ouvert, main libre : le coude ne pend pas sous la ligne de l'épaule à la main.
+    for(const c of OS.cotes){const v=(Q,a,b)=>[0,1,2].map(e=>Q[10*b+e]-Q[10*a+e]),L=v(P0,c.bras,c.main),l=Math.hypot(...L),q=qInverse(P0,13,...L,[0,0,0]);if(c.s*q[0]/l<.66||l<.48||OS.cotes.some(d=>D(P0,c.main,d.patin)<.50||D(P0,c.main,d.jambe)<.24))continue;
+     const M=v(P,c.bras,c.main),U=v(P,c.bras,c.avant),m=U.reduce((t,x,e)=>t+x*M[e],0)/M.reduce((t,x)=>t+x*x,0),h=qInverse(P,13,...U.map((x,e)=>x-m*M[e]),[0,0,0]);note('coude qui pend cm',-100*h[2]/k,ou);note('coude plié à l’envers cm',-100*(h[1]-.25*h[2])/k,ou)}
     const r0=D(P0,6,13);if(r0<.10)note('mains jointes mm',1000*(D(P,6,13)/k-r0),ou);
     // Avant-bras et mains hors du tronc.
     const dedans=(Q,forme,ech,pt)=>{let max=0;for(const j of [0,1]){const o=10*j,q=qInverse(Q,o+3,(pt[0]-Q[o])/ech,(pt[1]-Q[o+1])/ech,(pt[2]-Q[o+2])/ech,[0,0,0]),h=q[2]+(j?.227:0);if(j?h<.19||h>.42:h>.19||h<-.02)continue;repere(TRONC,h,PT);const a=[...PT];repere(forme.tronc,h,D3);const w=q[1]-a[2],b=a[1]+(w<0?D3[1]:D3[2]);max=Math.max(max,(1-Math.hypot(q[0]/(a[0]+D3[0]),w/b))*Math.min(a[0]+D3[0],b))}return max};
@@ -112,7 +144,7 @@ const test=async()=>{
  for(const base of ['eagle','bauer','lunge','slide','hydro','arab'])for(const entry of ['LFO','RFO','LBO','RBI'])for(const seconds of [2]){let id;try{id=glideKey({base,entry,seconds});if(glideOptions(id)&&info.clips[id]||glideOptions(id))listes.push([id])}catch{}}
  listes.forEach((l,i)=>{if(i%parts!==part-1)return;try{run1(l,l.join('+'))}catch(e){if(/Pose invalide/.test(e.message))throw e;echecs.push(l.join()+' '+e.message)}});
  // Limites : au-delà, une figure se dégrade sur un des gabarits.
- const LIMITES={'vrille de l’avant-bras °':80,'poignet plié °':52,'os du bras en trop °/image':10,'os de la cuisse en trop °/image':2,'axe du membre':1e-3,'main tournée':1e-3,'torsion à l’épaule':1e-3,'os voisins opposés':0,'corps réaliste retourné %':1,'broderies perdues %':5,'triangles retournés %':.1,'longueur des os mm':1,'hauteur de la lame mm':1,'lame sous la glace mm':1,'lame hors de sa trace mm':1,'main et patin mm':1,'mains jointes mm':12,'bras dans le corps mm':12,'à-coup mm/image²':35,'pied planté qui bouge cm/s':65,'dérapage latéral ajouté cm/s':80};
+ const LIMITES={'mains différentes mm':.5,'phalange qui change mm':.01,'peau des doigts repliée %':2.5,'peau de main cassée °':80,'poignet animé °':60,'doigt trop plié °':60,'doigt à l’envers °':35,'phalange à l’envers °':0,'doigt trop vite °/image':5,'à-coup des doigts °/image²':2,'coude qui pend cm':5,'coude plié à l’envers cm':2,'vrille de l’avant-bras °':80,'poignet plié °':52,'os du bras en trop °/image':10,'os de la cuisse en trop °/image':2,'axe du membre':1e-3,'main tournée':1e-3,'torsion à l’épaule':1e-3,'os voisins opposés':0,'corps réaliste retourné %':1,'broderies perdues %':5,'triangles retournés %':.1,'longueur des os mm':1,'hauteur de la lame mm':1,'lame sous la glace mm':1,'lame hors de sa trace mm':1,'main et patin mm':1,'mains jointes mm':12,'bras dans le corps mm':12,'à-coup mm/image²':35,'pied planté qui bouge cm/s':65,'dérapage latéral ajouté cm/s':80};
  if(process.env.DETAIL)for(const [k,[v,ou]] of Object.entries(pire))console.log(k.padEnd(28),v.toFixed(2).padStart(9),' ',ou);
  assert.strictEqual(echecs.length,0,echecs.join(' | '));assert(images>1000);
  for(const [k,[v,ou]] of Object.entries(pire))if(k in LIMITES)assert(v<=LIMITES[k],k+' : '+v.toFixed(2)+' pour '+LIMITES[k]+' au plus, '+ou);

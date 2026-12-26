@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'config'
 def read(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
 
-CHAMPS = {'id','label','code','tours','appel','vol','sortie','pique','methode','still','reperes','gestes','en_vol','profils'}
+CHAMPS = {'id','label','code','tours','appel','vol','sortie','pique','still','reperes','gestes','en_vol','profils'}
 
 def jump(family, spec, fiche):
     """Transformer la fiche d'un saut en figure. Les repères suivent l'appel et le vol."""

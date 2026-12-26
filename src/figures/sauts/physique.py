@@ -1,11 +1,10 @@
-"""Vol et amorti calculés par la physique, communs aux sauts qui le demandent.
+"""Vol et amorti calculés par la physique, communs à tous les sauts.
 
-La fiche d'un saut choisit ce calcul avec « methode » : « physique ». Les tables
-donnent la forme du corps. Le centre de masse suit une parabole et l'élan de
+Les tables donnent la forme du corps. Le centre de masse suit une parabole et l'élan de
 rotation reste constant : serrer les bras accélère, les ouvrir ralentit.
 """
 from rig import *
-from membres import SIDES, blend_pose, complete, leg, move, transform, upper
+from membres import SIDES, arms, blend_pose, complete, leg, move, transform, upper
 from transitions import aof
 
 PAS = .0025                      # intervalle de calcul, s
@@ -13,6 +12,9 @@ DEBUT, FIN = .16, .15            # fermeture et ouverture, à leur vitesse réel
 BRAS = .17                       # durée de fermeture des bras, s
 SERRE = .388                     # dernier temps des tables où le corps est serré
 POUSSEE, FREIN = .045, .055      # fin de poussée de la pointe, puis frein de la lame, s
+SUITE = .035                     # durée pendant laquelle le geste d'appel se prolonge, s
+ELANCE, REJOINT = .34, .46       # le poids du corps rejoint le vol, puis la lame, s
+ETALE = .06                     # descente du bassin répartie autour d’une jambe tendue, s
 AXE = 3.5                        # inclinaison du corps en vol, degrés
 
 # Masses relatives. Les volumes larges sont coupés en deux points écartés,
@@ -37,12 +39,53 @@ def centre(points):
     total=sum(m for m,_ in points)
     return sum((p*m for m,p in points),V((0,0,0)))/total
 
+def ouvrir(T, d):
+    """Silhouette plus ouverte des simples."""
+    S=T['simple']
+    mid=move(d,M.Identity(4))
+    arms(mid,*S['bras'])
+    leg(mid,1,'.G',V(S['jambe']),rot(*S['pied']))
+    blend_pose(d,mid,S['dosage'])
+
+class Elan:
+    """Pose du dernier contact, prolongée par sa vitesse.
+
+    Le mouvement de l'appel continue un instant dans l'air au lieu de se figer.
+    """
+    def __init__(self, avant, pose, h):
+        zero=lambda d:transform(d,V((0,0,0)),M.Identity(3))
+        a,self.pose=zero(avant),zero(pose)
+        self.libres=[k for _,k in SIDES if pose['Patin'+k].translation.z-floor(pose['Patin'+k].to_3x3())>.01]
+        self.tour={};self.pas={}
+        for k,m in self.pose.items():
+            q=m.to_quaternion()@a[k].to_quaternion().inverted()
+            if q.w<0:q.negate()
+            axe,angle=q.to_axis_angle()
+            self.tour[k]=(axe,degrees(angle)/h)
+            self.pas[k]=(m.translation-a[k].translation)/h
+    def __call__(self, x):
+        t=SUITE*(1-exp(-x/SUITE))
+        d=dict(self.pose)
+        for k,m in self.pose.items():
+            axe,v=self.tour[k]
+            d[k]=tr(m.translation,M.Rotation(radians(v*t),3,axe)@m.to_3x3())
+        for s,k in SIDES:
+            A=X*(s*H);m=self.pose['Patin'+k]
+            # Le pied qui vient de pousser quitte la glace : lui s'arrête là.
+            f=m.translation+self.pas['Patin'+k]*(t if k in self.libres else 0)
+            if (f-A).length>.858:f=A+(f-A).normalized()*max(.858,(m.translation-A).length)
+            leg(d,s,k,f,d['Patin'+k].to_3x3(),self.pose['Jambe'+k].translation-A)
+        return d
+
 class Vol:
     """Le vol d'un saut. `geste` est la fonction des tables, x est en secondes."""
     def __init__(self, saut, geste):
         self.saut,self.geste,self.T,self.duree=saut,geste,saut.en_vol,saut.vol
         self.depart=saut.appel(saut.gestes,0)
+        self.suite=Elan(saut.appel(saut.gestes,-.01),self.depart,.01)
         self.arrivee=saut.reception(saut.gestes,0,saut.arrivee())
+        self.jambes=self.T.get('jambes',.10)
+        self.axe=AXE*clamp((self.duree-.35)/.2)
         n=self.n=round(self.duree/PAS)
         L=[masses(self.locale(i*PAS)) for i in range(n+1)]
         self.centres=[centre(p) for p in L]
@@ -76,16 +119,31 @@ class Vol:
         """Temps des tables. Seul le milieu du vol, déjà serré, est étiré."""
         if x<=DEBUT:return x
         return blend(DEBUT,SERRE,clamp((x-DEBUT)/(self.duree-DEBUT-FIN*.6)))
+    def forme(self, x):
+        """Silhouette voulue en l'air, bassin à l'origine et tourné vers -Y."""
+        d=transform(complete(self.geste(self.T,self.temps(x))),V((0,0,0)),M.Identity(3))
+        if self.saut.silhouette:self.saut.silhouette(self.T,d)
+        elif self.saut.tours==1:ouvrir(self.T,d)
+        return d
     def locale(self, x):
         """Forme du corps, bassin à l'origine et tourné vers -Y."""
-        d=transform(complete(self.geste(self.T,self.temps(x))),V((0,0,0)),M.Identity(3))
-        if x<.10:blend_pose(d,self.depart,1-sm(0,.10,x))
+        d=self.forme(x)
+        if x<self.jambes:blend_pose(d,self.suite(x),1-sm(0,self.jambes,x))
         if x<BRAS:
             # Serrer les bras par les articulations. Suivre le trajet des mains
             # ferait vriller l'avant-bras quand il passe devant l'épaule.
-            e=blend_pose(transform(complete(self.geste(self.T,BRAS)),V((0,0,0)),M.Identity(3)),self.depart,1-sm(0,BRAS,x))
+            e=blend_pose(self.forme(BRAS),self.suite(x),1-sm(0,BRAS,x))
             pont=d['Buste']@e['Buste'].inverted()
             for k in ('Bras.G','Avant-bras.G','Main.G','Bras.D','Avant-bras.D','Main.D'):d[k]=pont@e[k]
+        if 'bottine' in self.T:
+            # Écarter la bottine libre avant de croiser les chevilles.
+            side,across,up=self.T['bottine']
+            loin=sm(0,.09,x)*(1-sm(.09,.16,x))
+            croise=sm(.01,.12,x)*(1-sm(.12,.19,x))
+            if loin or croise:
+                for s,k in SIDES:
+                    m=d['Patin'+k]
+                    leg(d,s,k,m.translation+V((s*side*loin,-s*across*croise,up*croise)),m.to_3x3())
         # S’ouvrir vers la réception, sans à-coup au contact.
         u=clamp((x-self.duree+FIN)/FIN)
         if u:blend_pose(d,self.arrivee,u*u*(3-2*u))
@@ -97,11 +155,71 @@ class Vol:
         u=x/self.duree
         C=self.c0.lerp(self.c1,u)+Z*(4.905*x*(self.duree-x))
         d=transform(self.locale(x),C-cap@c,cap)
-        penche=AXE*sm(.02,.2,x)*(1-sm(self.duree-.16,self.duree-.01,x))
+        penche=self.axe*sm(.02,.2,x)*(1-sm(self.duree-.16,self.duree-.01,x))
         if penche:
             r=rot(y=-penche)
             d=move(d,tr(C-r@C,r))
         return d
+
+def clamp_i(i, n):return max(0,min(n,i))
+
+def deplacer(d, pas, tendue=.8605):
+    """Déplacer le corps de pas. Un patin posé reste où il est, un patin levé suit."""
+    e=move(d,M.Translation(pas))
+    pieds=[]
+    for s,k in SIDES:
+        m=d['Patin'+k];hanche=d['Cuisse'+k].translation
+        leve=m.translation.z-floor(m.to_3x3())
+        F=m.translation+pas*sm(0,.09,leve)
+        pieds.append((s,k,F,m.to_3x3(),d['Jambe'+k].translation-hanche))
+        # Une jambe ne s'étire pas : le bassin descend si elle est trop loin.
+        A=e['Cuisse'+k].translation
+        long=max(tendue,(hanche-m.translation).length)
+        haut=sqrt(max(0,long**2-(A.x-F.x)**2-(A.y-F.y)**2))
+        if A.z-F.z>haut:e=move(e,M.Translation(Z*(F.z+haut-A.z)))
+    for pied in pieds:leg(e,*pied)
+    return e
+
+class Appui:
+    """Le poids du corps passe de la glisse au vol, et du vol à la glisse, d'un seul mouvement.
+
+    Les tables donnent la forme. Seules, elles faisaient avancer puis reculer le
+    poids du corps de plus de 1 m/s autour des contacts : le corps tremblait.
+    La correction est nulle aux deux bouts de l'intervalle de `debut` à `fin`.
+    """
+    GRILLE = .005
+    def __init__(self, pose, debut, fin, avant=None, apres=None):
+        h=self.GRILLE;self.debut=debut;T=fin-debut;n=self.n=round(T/h)
+        c=lambda t:centre(masses(pose(t)))
+        a,b=c(debut),c(fin)
+        # Vitesse du poids du corps aux deux bouts : celle du vol, ou celle des tables.
+        v0=avant or (c(debut+h)-c(debut-h))/(2*h)
+        v1=apres or (c(fin+h)-c(fin-h))/(2*h)
+        poses=[pose(debut+i*h) for i in range(n+1)];buts=[]
+        for i in range(n+1):
+            u=i/n
+            buts.append(a+(b-a)*(10*u**3-15*u**4+6*u**5)+v0*(T*(u-6*u**3+8*u**4-3*u**5))+v1*(T*(-4*u**3+7*u**4-3*u**5)))
+        def suivre(bas):
+            pas=[V((0,0,z)) for z in bas]
+            for i in range(1,n):
+                for _ in range(5):
+                    g=centre(masses(deplacer(poses[i],pas[i])))
+                    pas[i]+=V((buts[i].x-g.x,buts[i].y-g.y,0))
+            return pas
+        self.pas=suivre([0]*(n+1))
+        # Une jambe presque tendue fait descendre le bassin. L'étaler évite que le genou claque.
+        bas=[deplacer(d,q,.852)['Bassin'].translation.z-d['Bassin'].translation.z for d,q in zip(poses,self.pas)]
+        if min(bas)<-.0005:
+            r=round(ETALE/h)
+            creux=[min(bas[max(0,i-r):i+r+1]) for i in range(n+1)]
+            w=[(1-(k/(r+1))**2)**2 for k in range(-r,r+1)]
+            doux=[sum(a*creux[clamp_i(i+k,n)] for a,k in zip(w,range(-r,r+1)))/sum(w) for i in range(n+1)]
+            self.pas=suivre([z*sm(0,.10,i*h)*(1-sm(T-.10,T,i*h)) for i,z in enumerate(doux)])
+    def __call__(self, d, t):
+        x=(t-self.debut)/self.GRILLE
+        if x<=0 or x>=self.n:return d
+        i=int(x)
+        return complete(deplacer(d,self.pas[i].lerp(self.pas[min(self.n,i+1)],x-i)))
 
 def amortir(d, t, effort, sortie):
     """Amorti et sortie selon l'effort, sans toucher aux poses de raccord.
@@ -117,13 +235,14 @@ def amortir(d, t, effort, sortie):
     tenue=sm(.22,.75,t)*(1-sm(sortie-.75,sortie-.04,t))
     appui=d['Patin.D'].copy()
     libre=d['Patin.G'].copy()
+    pli=d['Jambe.D'].translation-d['Cuisse.D'].translation
     q=p-Z*creux+hip@V((0,-.25*creux,0))+Z*(.022*tenue)
     d.update(move(d,tr(q-p,M.Identity(3))))
     back=d['Buste'].to_3x3()
     neck=back.transposed()@d['Tête'].to_3x3()
     penche=rot(x=110*creux-5*tenue)
     upper(d,hip@penche@hip.transposed()@back,rot(x=-(110*creux-5*tenue)*.6)@neck)
-    leg(d,-1,'.D',appui.translation,appui.to_3x3())
+    leg(d,-1,'.D',appui.translation,appui.to_3x3(),pli)
     A=q+hip@X*H
     F=libre.translation+(q-p)*.5
     haut=q+hip@V((.15,.79,-.315))

@@ -3,7 +3,7 @@
 const jupeVivante=(()=>{
  const modele=JUPES.petales,rendus=[],REPERE=60,uniformes={jupeC:{value:modele.couleurs.map(c=>new V(...c))},jupeF:{value:modele.finitions.map(c=>new V(...c))}};
  // Une pièce : {cle, k, atelier, coupe, fin, tissu, reperes, X}. Un atelier de couture sert à tous les corps.
- let pieces=[],corpsCle='',parcours=null,n=1e9;const ateliers=new Map(),poses=new Map(),pivots=PARENT_OS.map(j=>info.rest[j]);
+ let pieces=[],corpsCle='',parcours=null,n=1e9;const ateliers=new Map(),poses=new Map(),pivots=pivotsCorps(info.rest);
  const garder=(m,cle,v,max)=>{m.set(cle,v);if(m.size>max)m.delete(m.keys().next().value);return v};
  const osComplets=l=>osDuCorps(l,assets.corps.anatomie).map((o,j)=>({...o,p:pivots[j]}));
  // liste : [{k,cle,coudre}]. Seules les pièces nouvelles sont recoupées ; un autre corps les recoupe toutes à sa taille.
@@ -32,7 +32,7 @@ const jupeVivante=(()=>{
  function voir(r){for(const t of r.toiles)if(t.piece){const m=t.piece.k<0?0:composeeU.tM.value[t.piece.k].x,clair=m>4.5&&m<6.5&&t.piece.k!==RANGS_TENUE.relief;for(const o of t.vues){if(o.material.transparent!==clair){o.material.transparent=clair;o.material.depthWrite=!clair;o.material.needsUpdate=true}o.renderOrder=(o.userData.miroir?1:2)+(clair?.5:0)}}}
  function toile(r){
   const u={quelle:{value:-1},tour:{value:1}},vues=[];
-  for(const m of r.piste?[{},{MIROIR:1}]:[{}]){const o=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({defines:{...m,ORNE:1,JUPE:1},uniforms:{...r.u,...uniformes,...u},vertexShader:corpsV,fragmentShader:corpsF,side:T.DoubleSide}));o.frustumCulled=false;o.userData.miroir=!!m.MIROIR;r.monde.add(o);vues.push(o)}
+  for(const m of r.piste?[{},{MIROIR:1}]:[{}]){const o=new T.Mesh(new T.BufferGeometry(),matiereCorps({...m,ORNE:1,JUPE:1},{...r.u,...uniformes,...u}));o.frustumCulled=false;o.userData.miroir=!!m.MIROIR;r.monde.add(o);vues.push(o)}
   return {u,vues,piece:null,g:null};
  }
  function afficher(t,X){const {position:p,normal:q}=t.g.attributes;t.piece.fin.ecrire(X,p.array,q.array);p.needsUpdate=q.needsUpdate=true}

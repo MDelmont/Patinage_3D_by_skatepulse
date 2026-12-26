@@ -1,6 +1,10 @@
-"""Short links indexed by landing edge and next take-off, independent of turns."""
+"""Short links indexed by landing edge and next take-off, independent of turns.
+
+Les deux sauts continuent de bouger pendant la reprise : l'amorti du premier
+s'achève pendant que l'appel du second commence. Aucune pose ne se fige.
+"""
 from rig import *
-from transitions import rotate_pose, stance
+from transitions import aof, convert, rotate_pose, side, stance, vflat
 from membres import SIDES, leg, slerp, transform
 
 def interpolate(a,b,u):
@@ -30,14 +34,22 @@ def interpolate(a,b,u):
     return d
 
 class Reprise:
-    def __init__(self,a,b,spec):
+    def __init__(self,a,b,spec,avant,apres):
+        """« avant » et « apres » donnent la pose des deux sauts, t depuis le début de la reprise."""
         self.duration=spec['duration']
         self.quantum=round(self.duration*100)
-        self.a=a.local
+        def suivre(pose,ancre):
+            pied='Patin'+side(ancre.foot)
+            def locale(t):
+                d=pose(t)
+                return convert(d,vflat(d[pied].translation),aof(d[pied]))
+            return locale
+        self.a=suivre(avant,a)
         self.step=spec.get('step',False)
         self.three=spec.get('three',False)
         shift=V((.042,.287,0)) if self.step else O
-        self.b=rotate_pose(b.local,180,shift) if self.step else b.local
+        arrivee=suivre(apres,b)
+        self.b=(lambda t:rotate_pose(arrivee(t),180,shift)) if self.step else arrivee
         if self.step:
             # Back outside right to forward outside left. A heel-to-heel
             # step, with two distinct, parallel tracks during the transfer.
@@ -70,13 +82,14 @@ class Reprise:
     def frame(self,i):
         f=i/self.quantum
         spin=0
+        t=i*.01
         if self.three:
             spin=180*sm(.34,.66,f)
-            if f<.5:d=interpolate(self.a,self.open,sm(0,.45,f))
-            else:d=interpolate(self.open,self.b,sm(.55,1,f))
-        elif not self.step:d=interpolate(self.a,self.b,sm(0,1,f))
-        elif f<.5:d=interpolate(self.a,self.open,sm(0,.465,f))
-        else:d=interpolate(self.open,self.b,sm(.535,1,f))
+            if f<.5:d=interpolate(self.a(t),self.open,sm(0,.45,f))
+            else:d=interpolate(self.open,self.b(t),sm(.55,1,f))
+        elif not self.step:d=interpolate(self.a(t),self.b(t),sm(0,1,f))
+        elif f<.5:d=interpolate(self.a(t),self.open,sm(0,.465,f))
+        else:d=interpolate(self.open,self.b(t),sm(.535,1,f))
         return rotate_pose(d,180+self.hdg[i]+spin,rot(z=180)@self.path[i])
     def props(self):
         if self.three:return dict(kind='three',pivot=self.duration/2,curve=self.hdg[-1])

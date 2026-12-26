@@ -451,7 +451,11 @@ window.addEventListener('keydown',e=>{
  if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();jump(time+(e.code==='ArrowRight'?1:-1)*(e.shiftKey?.5:.04))}
 });
 initLibrary();
-initCombos();initModels();initPersonnage();initRink();edit(ids,-1,false,placement);refreshPosters();draw();tickUI();$('load').remove();
+initCombos();const habille=initModels();initPersonnage();initRink();edit(ids,-1,false,placement);await habille;
+// Tous les effets graphiques sont préparés en même temps, avant la première image.
+allegerCorps();await renderer.compileAsync(scene,camera);
+refreshPosters();draw();tickUI();$('load').remove();
 requestAnimationFrame(animate);
+completerCorps().catch(e=>console.error(e));
 }
 start().catch(e=>{console.error(e);document.getElementById('load').textContent='La scène 3D ne peut pas démarrer. Ouvrez ce fichier dans Chrome ou Edge avec WebGL activé.'});

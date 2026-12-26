@@ -102,6 +102,24 @@ function contactLabel(surfaces){
  const knee=surfaces[0]==='knee'?'gauche':'droit';
  return surfaces.includes('blade')?'Lame et genou '+knee:'Genou '+knee;
 }
+// Recul de la caméra pendant les envols, calculé sur tout le parcours : un saut
+// enchaîné est coupé juste après sa réception, le recul doit continuer au-delà.
+// Entre deux envols rapprochés, la caméra garde sa distance au lieu d'avancer puis de reculer.
+function suivreEnvols(parts,frames){
+ const envols=[];
+ for(const {c,start} of parts)for(const [out,landing] of c.flight||[]){
+   const last=envols[envols.length-1];
+   if(last&&start+out-last[1]<1.2)last[1]=start+landing;
+   else envols.push([start+out,start+landing]);
+ }
+ for(const [out,landing] of envols){
+   const end=Math.min(frames.length-1,Math.ceil(100*(landing+.42)));
+   for(let i=Math.max(0,Math.floor(100*(out-.46)));i<=end;i++){
+     const t=i/100;
+     frames[i].air=Math.max(frames[i].air,fade(out-.46,out+.10,t)*(1-fade(landing-.12,landing+.42,t)));
+   }
+ }
+}
 function construct(blocks,placement=null){
  const {ids,connections,slots}=expand(blocks);
  const plan=layout(ids,connections),route=chooseRoute(plan,slots,placement);
@@ -134,16 +152,16 @@ function construct(blocks,placement=null){
        if(view.low)sit+=amount;else wide+=amount;
        if(view.horizontal)horizontal+=amount;
      }
-     const air=Math.max(0,...(c.flight||[]).map(([out,landing])=>smooth([out-.46,out+.10,landing-.12,landing+.42])));
-     frames[i0+i]={k,tr,seg,x,y,ax,ay,angle,sit,air,wide,horizontal,support,contacts,surfaces};
+     frames[i0+i]={k,tr,seg,x,y,ax,ay,angle,sit,air:0,wide,horizontal,support,contacts,surfaces};
    }
    i0+=c.n-1;
  }
+ suivreEnvols(parts,frames);
  // Centred finite window avoids sudden camera reversals around spins and picks.
  const track=['x','y','ax','ay','angle'];
  for(let i=0;i<frames.length;i++){
    const b=[0,0,0,0,0];let sum=0;
-   for(let j=-28;j<=28;j+=2){
+   for(let j=-28;j<=28;j++){
     let a=frames[clamp(i+j,0,frames.length-1)],w=(29-Math.abs(j))**2;
     sum+=w;
     for(let n=0;n<5;n++)b[n]+=a[track[n]]*w;

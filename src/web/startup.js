@@ -51,8 +51,11 @@ const dataClips=Object.entries({...library.moves,...library.bridges,...library.t
 const samples=dataClips.reduce((a,[_,name])=>a+assets[name].n,0);
 const clip=new Float32Array(samples*info.names.length*10),marks=new Float32Array(samples*6);
 info.clips={};let cursor=0;
-for(const [id,name] of dataClips){
- const c=assets[name],len=c.n*info.names.length*10,raw=await decode(c,len+c.n*6);
+// Décompresser par groupes : le navigateur en traite plusieurs à la fois.
+const GROUPE=48;let bruts=[];
+for(const [rang,[id,name]] of dataClips.entries()){
+ if(rang%GROUPE===0)bruts=await Promise.all(dataClips.slice(rang,rang+GROUPE).map(([,k])=>decode(assets[k],assets[k].n*(info.names.length*10+6))));
+ const c=assets[name],len=c.n*info.names.length*10,raw=bruts[rang%GROUPE];
  clip.set(new Float32Array(raw,0,len),cursor*info.names.length*10);
  marks.set(new Float32Array(raw,len*4,c.n*6),cursor*6);
  info.clips[id]={...c,...library.jumps[id],offset:cursor*info.names.length*10,sample:cursor};

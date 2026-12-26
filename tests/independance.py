@@ -91,7 +91,6 @@ from sauts.physique import POUSSEE,FREIN,PAS,masses,centre
 from rig import V
 physiques=0
 for key,card in cards.items():
-    if card['saut'].get('methode')!='physique':continue
     saut=modules[card['family']].creer(card['saut']);vol=saut.physique;physiques+=1
     def etat(x):return [(m,p) for m,p in masses(vol(x))]
     def elan(x,h=.0025):
@@ -108,6 +107,18 @@ for key,card in cards.items():
         return [a.lerp(b,i/10) for i in range(11)]
     ecart=min((a-b).length for i in range(41) for d in [vol(saut.vol*i/40)] for a in ligne(d,'.G') for b in ligne(d,'.D'))
     assert ecart>.095,(key,'bottines',ecart)
-print('OK',physiques,'vol physique, élan, parabole et bottines')
+# 6. Le poids du corps ne fait ni bond en avant ni recul autour des contacts : le corps ne tremble pas.
+def choc(poses):
+    C=[centre(masses(d)) for d in poses]
+    v=[V(((b-a).x,(b-a).y,0))/.04 for a,b in zip(C,C[4:])]
+    return max((b-a).length for a,b in zip(v,v[3:]))
+pire=0
+for key,card in cards.items():
+    saut=modules[card['family']].creer(card['saut']);A=saut.decollage;B=A+saut.vol
+    for nom,l in (('appel',[saut(A+i*.01) for i in range(-34,3)]),('réception',[saut(B+i*.01) for i in range(-3,60)])):
+        c=choc(l);pire=max(pire,c)
+        assert c<.4,(key,nom,'secousse de %.2f m/s en 30 ms'%c)
+print('OK aucun tremblement aux contacts, %.2f m/s en 30 ms au pire'%pire)
+print('OK',physiques,'vols physiques, élan, parabole et bottines')
 print('OK',len(figures),'modules de figures, liens admis',len(liens))
 print('OK',len(cards),'sauts indépendants,',len(modules),'familles isolées,',len(cards)*(len(reglages)+1),'retouches')

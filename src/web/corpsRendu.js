@@ -1,16 +1,17 @@
 // Affichage du corps réaliste : peau commune avec le visage, tissu, broderies. Les os se mélangent en quaternions duaux :
 // une épaule, une hanche ou un poignet qui tourne beaucoup garde son volume.
-const corpsReel=await lireCorpsReel(assets.corps);
+const corpsReel=await lireCorpsReel(assets.corps),mesurerCou=P=>profilCou(P,visage.index,i=>visage.masques[8*i+7]<.3);corpsReel.couNeutre=mesurerCou(visage.repos);
+const doigts=doigtsDuCorps(corpsReel);
 const fil={position:new T.BufferAttribute(new Float32Array(3*corpsReel.total),3),normal:new T.BufferAttribute(new Float32Array(3*corpsReel.total),3)};
 const geometriePeau=(()=>{
  const g=new T.BufferGeometry();g.setAttribute('position',fil.position);g.setAttribute('normal',fil.normal);g.setAttribute('repos',new T.BufferAttribute(formeReelle(corpsReel,null).position,3));
- g.setAttribute('os',new T.BufferAttribute(Float32Array.from(corpsReel.os4),4));g.setAttribute('poids',new T.BufferAttribute(corpsReel.poids4,4));g.setAttribute('qui',new T.BufferAttribute(corpsReel.qui,2));g.setIndex(new T.BufferAttribute(corpsReel.tris,1));return g;
+ g.setAttribute('os',new T.BufferAttribute(Float32Array.from(corpsReel.os4),4));g.setAttribute('poids',new T.BufferAttribute(corpsReel.poids4,4));g.setAttribute('pente',new T.BufferAttribute(corpsReel.pente,3));g.setAttribute('qui',new T.BufferAttribute(corpsReel.qui,2));g.setAttribute('osDoigt',new T.BufferAttribute(doigts.os,4));g.setAttribute('partDoigt',new T.BufferAttribute(doigts.poids,4));g.setIndex(new T.BufferAttribute(corpsReel.tris,1));return g;
 })();
 const tenueU={tenueC:{value:null},tenueM:{value:null}},tenues=new Map();let geometrieOrne=new T.BufferGeometry(),tenuePortee=null,corpsCourant=null;
 // Tenue composée (tenue.js) : distances au bord sur la peau, strass posés, nombres pour le rendu. neuf : 0 tenue du modèle, 1 tenue composée.
 const bordsA=new T.BufferAttribute(new Float32Array(3*corpsReel.total),3),bordsB=new T.BufferAttribute(new Float32Array(3*corpsReel.total),3);geometriePeau.setAttribute('bordA',bordsA);geometriePeau.setAttribute('bordB',bordsB);const bordsC=new T.BufferAttribute(new Float32Array(3*corpsReel.total).fill(-1),3);geometriePeau.setAttribute('bordC',bordsC);
 const tableau=(n,V)=>({value:Array.from({length:n},()=>new V())}),NT=Object.keys(RANGS_TENUE).length,composeeU={neuf:{value:0},epais:{value:new T.Vector2()},tA:tableau(NT,V),tB:tableau(NT,V),tC:tableau(NT,V),tG:tableau(NT,V),tM:tableau(NT,T.Vector4),tS:tableau(NT,T.Vector4),tH:tableau(NT,T.Vector2)};
-let ornesPoses=null,tenueVoulue=null,tenueCle='',coupeCle='',strassPoses=null,pierres=null;
+let colPorte=null,ornesPoses=null,tenueVoulue=null,tenueCle='',coupeCle='',strassPoses=null,pierres=null;
 const mettreTenue=t=>{tenueVoulue=t||null};
 const texteCorps=(d,l,h)=>{const t=new T.DataTexture(d,l,h,T.RGBAFormat);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t};
 function tenueDe(modele){
@@ -23,13 +24,48 @@ function tenueDe(modele){
 }
 // Patins et tête seulement : le reste vient du corps réaliste.
 const horsCorps=(modele,index)=>{const {classe}=tenueDe(modele).tri,r=[];for(let i=0;i<index.length;i+=3)if(!classe[index[i]]&&!classe[index[i+1]]&&!classe[index[i+2]])r.push(index[i],index[i+1],index[i+2]);return r};
-let corpsFormes='';
+let corpsFormes='',corpsNu=null,couPorte=corpsReel.couNeutre,couVu=0;
+// Le cou change avec le visage (âge, forme, curseurs) : le corps se recoud dessus seulement quand c'est le cas.
+const sommetsCou=(()=>{const l=[];for(let i=0;i<visage.n;i++)if(visage.repos[3*i+2]<.045&&visage.masques[8*i+7]<.3&&Math.hypot(visage.repos[3*i],visage.repos[3*i+1])<.12)l.push(i);return l})();let couLu=null;
+function recoudre(){
+ const P=peauVisage.getAttribute('position').array;let ecart=couLu?0:1;if(couLu)for(let k=0;k<sommetsCou.length&&!ecart;k++)for(let e=0;e<3;e++)if(Math.abs(P[3*sommetsCou[k]+e]-couLu[3*k+e])>1e-4)ecart=1;if(!ecart)return;
+ couLu=Float32Array.from({length:3*sommetsCou.length},(_,i)=>P[3*sommetsCou[Math.floor(i/3)]+i%3]);couPorte=mesurerCou(P);couVu++;
+ if(corpsCourant)porterCorps(modeleBrut,corpsReglage);
+}
+let corpsReglage=null;
+// b : distance au bord du col. Sur les côtés et la nuque, le col reste épais jusqu'au bord, coupé net par la carte
+// graphique (COUPE_COL) ; sous le menton, il s'amincit et se referme.
+const EPAIS_COL=.0022,COUPE_COL=.556;
+function epaisseurCol(y,z,b){const devant=1-lisse(-.030,-.012,y);return EPAIS_COL*lisse(.520,.548,z)*(lisse(.001,.009,b)*devant+lisse(-.016,-.012,b)*(1-devant))}
+function epaissir(e){const p=corpsNu.position.slice(),n=corpsNu.normale;for(let v=0;v<corpsReel.total;v++)if(e[v])for(let k=0;k<3;k++)p[3*v+k]+=n[3*v+k]*e[v];return {position:p,normale:n}}
+// Tenue du modèle : le col est lu sur son image, à la place de chaque point (même déroulé que lieu(), plus bas).
+function colDuModele({data,width,height}){
+ const {P}=reposTenue(corpsReel),r=new Float32Array(corpsReel.total);
+ for(let v=0;v<corpsReel.total;v++){const x=P[3*v],y=P[3*v+1],z=P[3*v+2];if(z<.515)continue;
+  const i=Math.floor((1.5+253*(Math.atan2(y,x)/6.2831853+.5))/1280*width),j=Math.min(height-1,Math.floor((z+.12)/.72*height));if(data[4*(j*width+i)+3]<128)continue;
+  r[v]=epaisseurCol(y,z,(y<0?hautDuCol(x):HAUT_NUQUE)-z)}
+ return r;
+}
+const envoyerCorps=()=>{fil.position.array.set(corpsCourant.position);fil.normal.array.set(corpsCourant.normale);fil.position.needsUpdate=fil.normal.needsUpdate=true};
+// Un strass ou une broderie posé sur un doigt le suit : il prend les parts de la peau la plus proche.
+// lot : les points d'une même pierre bougent ensemble.
+const casesDoigts=(()=>{const m=new Map();for(let v=0;v<corpsReel.total;v++)if(doigts.poids[4*v]>0){const c=[0,1,2].map(e=>Math.floor(doigts.repos[3*v+e]/.006)).join();if(!m.has(c))m.set(c,[]);m.get(c).push(v)}return m})();
+function suivreDoigts(g,lot=0){
+ const P=g.attributes.position.array,m=P.length/3,o=new Float32Array(4*m),w=new Float32Array(4*m);
+ for(let i=0;i<m;i++){
+  if(P[3*i+2]>-.10||Math.abs(P[3*i])<.10)continue;const d=i<lot?18*Math.floor(i/18):i;if(d<i){for(let e=0;e<4;e++){o[4*i+e]=o[4*d+e];w[4*i+e]=w[4*d+e]}continue}
+  const c=[0,1,2].map(e=>Math.floor(P[3*i+e]/.006));let r=.010,v=-1;for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)for(let z=-1;z<2;z++)for(const u of casesDoigts.get([c[0]+x,c[1]+y,c[2]+z].join())||[]){const l=Math.hypot(doigts.repos[3*u]-P[3*i],doigts.repos[3*u+1]-P[3*i+1],doigts.repos[3*u+2]-P[3*i+2]);if(l<r){r=l;v=u}}
+  if(v>=0)for(let e=0;e<4;e++){o[4*i+e]=doigts.os[4*v+e];w[4*i+e]=doigts.poids[4*v+e]}
+ }
+ g.setAttribute('osDoigt',new T.BufferAttribute(o,4));g.setAttribute('partDoigt',new T.BufferAttribute(w,4));
+}
+let jointsDoigts=articulations(doigts);
 function porterCorps(modele,corps){
- const cle=JSON.stringify(corps||null),t=tenueDe(modele),change=cle!==corpsFormes||!corpsCourant,compo=tenueVoulue?JSON.stringify(tenueVoulue.pieces):'',autre=compo!==tenueCle;
- if(change){corpsFormes=cle;corpsCourant=formeReelle(corpsReel,corps);fil.position.array.set(corpsCourant.position);fil.normal.array.set(corpsCourant.normale);fil.position.needsUpdate=fil.normal.needsUpdate=true}
+ corpsReglage=corps;const cle=JSON.stringify(corps||null)+'/'+couVu,t=tenueDe(modele),change=cle!==corpsFormes||!corpsCourant,compo=tenueVoulue?JSON.stringify(tenueVoulue.pieces):'',autre=compo!==tenueCle;
+ if(change){corpsFormes=cle;corpsCourant=corpsNu=formeReelle(corpsReel,corps,couPorte);jointsDoigts=articulations(doigts,corpsNu.position);envoyerCorps()}
  if(!change&&!autre&&t===tenuePortee)return;tenuePortee=t;tenueCle=compo;composeeU.neuf.value=tenueVoulue?1:0;composeeU.epais.value.set(...tenueVoulue?epaisseursTenue(tenueVoulue):[0,0]);
  if(tenueVoulue)composer(tenueVoulue,change,cle);
- else{coupeCle='';const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;jupeVivante.porter(t.jupe?[JUPE_MODELE]:[],corpsCourant,cle)}
+ else{coupeCle='';corpsCourant=epaissir(colDuModele(t.c.image));envoyerCorps();const {position:p,normal:n}=t.g.attributes;t.o.placer(corpsCourant,p.array,n.array);p.needsUpdate=n.needsUpdate=true;suivreDoigts(t.g);tenueU.tenueC.value=t.c;tenueU.tenueM.value=t.m;geometrieOrne=t.g;jupeVivante.porter(t.jupe?[JUPE_MODELE]:[],corpsCourant,cle)}
  for(const c of corpsPoses)c.vetir();
 }
 const JUPE_MODELE={k:-1,cle:'modele',coudre:c=>{const a=coudreJupe(JUPES.petales,c);return {couper:q=>({...a.couper(q),long:JUPES.petales.longueur}),tisser:a.tisser}}};
@@ -39,16 +75,20 @@ function composer(t,change,cleCorps){
  const coupe=JSON.stringify(Object.entries(t.pieces).map(([k,p])=>[k,p.forme,p.cote,p.longueur,p.ampleur,p.illusion,(k==='col'||k==='relief')&&p.matiere,p.strass&&[p.strass.motif,p.strass.densite,p.strass.taille]]));
  if(coupe!==coupeCle){
   coupeCle=coupe;const B=bordsTenue(corpsReel,t);for(let v=0;v<corpsReel.total;v++)for(let e=0;e<3;e++){bordsA.array[3*v+e]=B[PEINTES*v+e];bordsB.array[3*v+e]=B[PEINTES*v+3+e];bordsC.array[3*v+e]=B[PEINTES*v+6+e]}bordsA.needsUpdate=bordsB.needsUpdate=bordsC.needsUpdate=true;
+  // Un col a une épaisseur : il passe devant le cou, et son bord s'y referme.
+  colPorte=new Float32Array(corpsReel.total);for(let v=0;v<corpsReel.total;v++)if(corpsNu.position[3*v+2]>.515)colPorte[v]=epaisseurCol(corpsNu.position[3*v+1],corpsNu.position[3*v+2],B[PEINTES*v]);
   strassPoses=taillerStrass(corpsReel,t,B);ornesPoses=taillerOrnes(corpsReel,t);const m0=strassPoses.m,m=m0+ornesPoses.m,fini=new Float32Array(3*m).fill(-1),os=new Float32Array(4*m),poids=new Float32Array(4*m);fini.set(ornesPoses.finition,3*m0);os.set(strassPoses.os);os.set(ornesPoses.os,4*m0);poids.set(strassPoses.poids);poids.set(ornesPoses.poids,4*m0);pierres?.dispose();pierres=new T.BufferGeometry();
   for(const [k,v,n] of [['position',new Float32Array(3*m),3],['normal',new Float32Array(3*m),3],['tint',new Float32Array(3*m),3],['finish',fini,3],['os',os,4],['poids',poids,4]])pierres.setAttribute(k,new T.BufferAttribute(v,n));change=true;
  }
+ if(change){corpsCourant=epaissir(colPorte);envoyerCorps()}
  const a=pierres.attributes;if(change&&a.position.count){const d=3*strassPoses.m;strassPoses.placer(corpsCourant,a.position.array,a.normal.array);ornesPoses.placer(corpsCourant,a.position.array.subarray(d),a.normal.array.subarray(d));a.position.needsUpdate=a.normal.needsUpdate=true}
+ if(change||!a.osDoigt)suivreDoigts(pierres,strassPoses.m);
  for(let i=0;i<strassPoses.m;i++)a.tint.array.set(q.G[strassPoses.qui[Math.floor(i/18)]],3*i);ornesPoses.teindre(q,a.tint.array.subarray(3*strassPoses.m));a.tint.needsUpdate=true;geometrieOrne=pierres;
  jupeVivante.porter(tissusTenue(t),corpsCourant,cleCorps);
 }
 const corpsV=`
 #ifndef ORNE
-attribute vec3 repos,bordA,bordB,bordC;attribute vec2 qui;uniform vec2 epais;varying vec3 r,bA,bB,bC;varying vec2 q2;varying vec3 nr;
+attribute vec3 repos,bordA,bordB,bordC,pente;attribute vec2 qui;uniform vec2 epais;varying vec3 r,bA,bB,bC;varying vec2 q2;varying vec3 nr;
 #else
 attribute vec3 tint,finish;varying vec3 tc,tf;
 #endif
@@ -56,29 +96,26 @@ attribute vec3 tint,finish;varying vec3 tc,tf;
 varying vec3 p,n;
 void main(){p=position;n=normal;tc=tint;tf=finish;
 #else
-attribute vec4 os,poids;uniform vec4 qr[${NOS_CORPS}],qd[${NOS_CORPS}];uniform vec3 ech[${NOS_CORPS}],pivots[${NOS_CORPS}];uniform vec2 grip;varying vec3 p,n;
+attribute vec4 os,poids;uniform vec4 qr[${NOS_CORPS}],qd[${NOS_CORPS}];uniform vec3 ech[${NOS_CORPS}],pivots[${NOS_CORPS}];attribute vec4 osDoigt,partDoigt;uniform vec4 dq[30];uniform vec3 dt[30];varying vec3 p,n;varying float souple;
 void main(){
  vec3 x=position,m=normal;int b=int(os.x+.5);
  #ifndef ORNE
  // Veste et jambières ont une épaisseur.
  x+=m*max(epais.x*smoothstep(0.,.006,bordC.x),epais.y*smoothstep(0.,.006,bordC.z));
  #endif
- // Doigts refermés sur la lame, avant la pose du poignet.
- float curl=b==${OS.cotes[0].main}?grip.x:b==${OS.cotes[1].main}?grip.y:0.;
- // Main libre : doigts souples, l'index plus tendu que l'auriculaire.
- if(b==${OS.cotes[0].main}||b==${OS.cotes[1].main})curl=max(curl,.24*(1.+11.*x.y));
- if(curl>.001){float cote=x.x<0.?-1.:1.,ax=cote*float(${Math.abs(info.rest[OS.cotes[0].main][0]).toFixed(5)});vec2 rp=vec2(cos(${(-assets.corps.anatomie.poignet).toFixed(5)}),cote*sin(${(-assets.corps.anatomie.poignet).toFixed(5)}));mat2 paume=mat2(rp.x,rp.y,-rp.y,rp.x);
-  x.xy=paume*(x.xy-vec2(ax,0.))+vec2(ax,0.);m.xy=paume*m.xy;
-  float palm=${info.rest[OS.cotes[0].main][2].toFixed(5)}-.079,u=palm-x.z;if(u>0.){float l=.032/curl,a=u/l,c=cos(a),s=sin(a);x=vec3(x.x,(l+x.y)*c-l,palm-(l+x.y)*s);m.yz=mat2(c,-s,s,c)*m.yz;}
-  x.xy=(x.xy-vec2(ax,0.))*paume+vec2(ax,0.);m.xy=m.xy*paume;}
- vec4 A=vec4(0.),B=vec4(0.);vec3 y=vec3(0.),e=vec3(0.),droit=vec3(0.);
- for(int i=0;i<4;i++){float w=poids[i];if(w<=0.)continue;int j=int(os[i]+.5);A+=w*qr[j];B+=w*qd[j];vec3 z=pivots[j]+ech[j]*(x-pivots[j]);vec4 a=qr[j],d=qd[j];y+=w*z;droit+=w*(z+2.*cross(a.xyz,cross(a.xyz,z)+a.w*z)+2.*(a.w*d.xyz-d.w*a.xyz+cross(a.xyz,d.xyz)));e+=w*ech[j];}
+ souple=smoothstep(0.,.12,dot(partDoigt,vec4(1.)));
+ // Doigts pliés à leurs articulations, avant la pose du poignet (mains.js).
+ if(partDoigt.x>0.){vec3 dx=vec3(0.),dm=vec3(0.);for(int i=0;i<4;i++){float w=partDoigt[i];if(w<=0.)continue;int j=int(osDoigt[i]+.5);vec4 a=dq[j];dx+=w*(2.*cross(a.xyz,cross(a.xyz,x)+a.w*x)+dt[j]);dm+=w*2.*cross(a.xyz,cross(a.xyz,m)+a.w*m);}x+=dx;m=normalize(m+dm);}
+ vec4 A=vec4(0.),B=vec4(0.);vec3 y=vec3(0.),e=vec3(0.),droit=vec3(0.),avecTete=vec3(0.);float tete=0.;
+ for(int i=0;i<4;i++){float w=poids[i];if(w<=0.)continue;int j=int(os[i]+.5);A+=w*qr[j];B+=w*qd[j];vec3 z=pivots[j]+ech[j]*(x-pivots[j]);vec4 a=qr[j],d=qd[j];y+=w*z;vec3 la=z+2.*cross(a.xyz,cross(a.xyz,z)+a.w*z)+2.*(a.w*d.xyz-d.w*a.xyz+cross(a.xyz,d.xyz));droit+=w*la;e+=w*ech[j];if(j==16){tete=w;avecTete=la;}}
  float l=length(A);A/=l;B/=l;
  p=y+2.*cross(A.xyz,cross(A.xyz,y)+A.w*y)+2.*(A.w*B.xyz-B.w*A.xyz+cross(A.xyz,B.xyz));
  // Les quaternions duaux gonflent les plis, le mélange droit les creuse : à parts presque égales, l'articulation garde sa forme.
  p=mix(p,droit,.45);
  m=normalize(m/e);n=m+2.*cross(A.xyz,cross(A.xyz,m)+A.w*m);
  #ifndef ORNE
+ // Cou plié : la surface s'incline là où la part de la tête change vite, la lumière doit suivre.
+ if(tete>.002&&tete<.995){vec3 g=pente+2.*cross(A.xyz,cross(A.xyz,pente)+A.w*pente),ec=(avecTete-droit)/(1.-tete);n=normalize(n-g*dot(ec,n)/max(.3,1.+dot(ec,g)));}
  r=repos;q2=qui;nr=normal;bA=bordA;bB=bordB;bC=bordC;
  #else
  tc=tint;tf=finish;
@@ -93,7 +130,7 @@ void main(){
 const corpsF=eclairage+`
 uniform sampler2D grain,tenueC,tenueM;uniform vec3 peau;uniform float argile;varying vec3 p,n;
 #ifndef ORNE
-varying vec3 r,bA,bB,bC;varying vec2 q2;varying vec3 nr;
+varying vec3 r,bA,bB,bC;varying vec2 q2;varying vec3 nr;varying float souple;
 #else
 varying vec3 tc,tf;
 #endif
@@ -200,14 +237,16 @@ vec3 bosse(vec3 q,vec3 w){vec2 a=texture2D(grain,q.yz).xy-.5,b=texture2D(grain,q
 vec2 lieu(){
  bool g=r.x>0.;float k=q2.y>.5?(g?3.:4.):q2.x>.5?(g?1.:2.):0.;float ax=k>2.5?(g?.175:-.175):k>.5?(g?.085:-.085):0.;vec2 h=k>2.5?vec2(-.10,.52):k>.5?vec2(-.92,.12):vec2(-.12,.60);
  float u=atan(r.y,r.x-ax)/6.2831853+.5;return vec2((k*256.+1.5+u*253.)/1280.,(r.z-h.x)/(h.y-h.x));}
+// Ombre de la tête sur le cou et les épaules, la même que celle du visage. Elle s'efface au bord de sa carte.
+float ombreTete(vec3 N){vec3 s=(versOmbre*vec4(p+N*.0016,1.)).xyz*.5+.5,m=min(s,1.-s);float f=smoothstep(0.,.10,min(m.x,m.y))*step(0.,m.z);return f>0.?mix(1.,eclaire(p,N,.0032),f):1.;}
 vec3 chair(vec3 N,vec3 V){
  vec3 w=pow(abs(nr),vec3(4.));w/=w.x+w.y+w.z;vec3 g=bosse(r*42.,w)+.55*bosse(r*17.+.3,w);vec4 nu=trois(r*9.,w),nl=trois(r*2.7+.2,w),np=trois(r*42.,w);
  vec3 Nd=normalize(N-g*.30),Nm=normalize(mix(N,Nd,.55));
- vec3 c=mix(vec3(dot(peau,vec3(.3,.59,.11))),peau,.80)*1.16*(1.+.42*(nu.a-.48)+.30*(nl.a-.48));c=mix(c,peau*vec3(1.05,.76,.72),clamp(.12+.35*(nl.a-.5),0.,1.));c*=.90+.10*smoothstep(.25,.6,np.b);
+ vec3 c=mix(vec3(dot(peau,vec3(.3,.59,.11))),peau,.80)*1.16*(1.+.42*(nu.a-.48)+.30*(nl.a-.48));c=mix(c,peau*vec3(1.05,.76,.72),clamp(.12*(1.-smoothstep(.44,.54,r.z)*(1.-q2.y))+.35*(nl.a-.5),0.,1.));c*=.90+.10*smoothstep(.25,.6,np.b);
  vec3 W=vec3(.46,.20,.13),kd=clamp((vec3(dot(N,K),dot(Nm,K),dot(Nd,K))+W)/(1.+W),0.,1.),fd=clamp((vec3(dot(N,F),dot(Nm,F),dot(Nd,F))+W)/(1.+W),0.,1.),bd=clamp((vec3(dot(N,B),dot(Nm,B),dot(Nd,B))+W)/(1.+W),0.,1.);
- vec3 L=cK*pow(kd,vec3(1.25))+(cF*fd+cB*bd)+ambiance(N);float ru=.54,nv=max(.02,dot(Nd,V)),fr=.026+.40*pow(1.-nv,5.);vec3 h1=normalize(K+V),h2=normalize(F+V),h3=normalize(B+V);
+ float s=ombreTete(N);vec3 L=cK*pow(kd,vec3(1.25))*pow(vec3(s),vec3(.62,.9,1.))+(cF*fd+cB*bd)+ambiance(N);float ru=.54,nv=max(.02,dot(Nd,V)),fr=.026+.40*pow(1.-nv,5.);vec3 h1=normalize(K+V),h2=normalize(F+V),h3=normalize(B+V);
  #define LOBE(h,l) (.70*ggx(max(0.,dot(Nd,h)),ru)+.30*ggx(max(0.,dot(Nd,h)),ru*.62))*(.026+.97*pow(1.-max(0.,dot(V,h)),5.))*smoothstep(0.,.25,dot(N,l))*.34
- vec3 sp=cK*LOBE(h1,K)+cF*LOBE(h2,F)+cB*LOBE(h3,B)+decor(reflect(-V,Nd),.75)*fr*.8;float vo=pow(max(0.,dot(N,h1)),6.)+.45*pow(max(0.,dot(N,h2)),6.)+.85;
+ vec3 sp=cK*s*LOBE(h1,K)+cF*LOBE(h2,F)+cB*LOBE(h3,B)+decor(reflect(-V,Nd),.75)*fr*.8;float vo=pow(max(0.,dot(N,h1)),6.)*s+.45*pow(max(0.,dot(N,h2)),6.)+.85;
  return c*L*mix(1.36,1.10,smoothstep(.08,.24,dot(peau,vec3(.3,.59,.11))))+vec3(.034,.032,.029)*vo+sp*smoothstep(.10,.55,np.b);}
 #endif
 void main(){
@@ -216,8 +255,8 @@ void main(){
  V=normalize(vec3(cameraPosition.xy,-cameraPosition.z)-p);
  #endif
  #ifndef ORNE
- // Sous un bras levé, la normale calculée s'écarte de la vraie surface : elle y revient.
- vec3 G=normalize(cross(dFdx(p),dFdy(p)));if(dot(G,V)<0.)G=-G;if(dot(N,G)<0.)N=-N;N=normalize(mix(N,G,smoothstep(.12,.45,1.-dot(N,G))));
+ // Sous un bras levé, la normale calculée s'écarte de la vraie surface : elle y revient. Pas sur les doigts : leurs petites facettes se verraient.
+ vec3 G=normalize(cross(dFdx(p),dFdy(p)));if(dot(G,V)<0.)G=-G;if(dot(N,G)<0.)N=-N;N=normalize(mix(N,G,(1.-souple)*smoothstep(.12,.45,1.-dot(N,G))));
  #endif
  if(dot(N,V)<0.)N=-N;float opaque=1.;
  #ifdef JUPE
@@ -239,30 +278,55 @@ void main(){
    vec3 M=N;Habit q=habit(k,r,k==0||k==4||k==5||(k==6&&br<.5)?atan(r.x,-r.y)*.125:an*R0,clamp((tH[k].x-r.z)/(tH[k].x-tH[k].y),0.,1.),max(b,0.),M,V);float p=v*q.op;
    // La veste et les jambières font de l'ombre sur ce qu'elles recouvrent.
    if(k!=6&&k!=8)q.c*=mix(.62,1.,smoothstep(0.,.007,-bC.x))*mix(.7,1.,smoothstep(0.,.007,-bC.z));z+=reste*p*ecran(tissu(q.c,q.f,M,V,1.));reste*=1.-p;}
+  // Au-dessus du col, c'est la peau de la tête qu'on voit.
+  if(reste>.5&&r.z>${COUPE_COL}&&br<.5&&bA.x>-.03)discard;
   // Le tissu fait une petite ombre sur la peau, juste à côté de lui.
   if(reste>.01)z+=reste*film(chair(N,V))*mix(.80,1.,smoothstep(0.,.005,-proche));
  }else{
  vec2 l=lieu();vec4 c=texture2D(tenueC,l);vec3 f=texture2D(tenueM,l).rgb;float nu=r.z<${(info.rest[OS.cotes[0].main][2]+.012).toFixed(4)}&&q2.y>.5?1.:1.-smoothstep(.35,.65,c.a);
- if(nu>0.)z+=nu*film(chair(N,V));if(nu<1.)z+=(1.-nu)*ecran(tissu(c.rgb*c.rgb,f,N,V,1.));}
+ if(r.z>${HAUT_NUQUE}&&q2.y<.5)discard;if(nu>0.)z+=nu*film(chair(N,V));if(nu<1.)z+=(1.-nu)*ecran(tissu(c.rgb*c.rgb,f,N,V,1.));}
  #endif
  #ifdef MIROIR
  z=mix(vec3(.27,.46,.58),z,.6);
  #endif
  gl_FragColor=vec4(z,opaque);
 }`;
+// La carte graphique met plusieurs secondes à préparer tous les motifs de tissu. Au départ, seuls ceux de la tenue
+// portée sont préparés ; les autres le sont en arrière-plan, puis remplacent la version légère sans rien changer à l'image.
+const motifsDuCorps=[...corpsF.matchAll(/^ if\(m==(\d+)\)/gm)].filter(m=>m.index<corpsF.indexOf('// Couleur, matière et transparence')).map(m=>+m[1]);
+function corpsLeger(motifs){
+ const [debut,suite]=corpsF.split('t2=0.;vec2 q=vec2(a,R.z);\n'),fin=suite.indexOf('\n}\n'),blocs=suite.slice(0,fin).split(/\n(?= if\(m==|  ?\/\/ | float n=nuage)/),garde=[];
+ for(const b of blocs){const m=/^ if\(m==(\d+)\)/.exec(b);if(m?motifs.has(+m[1]):!b.startsWith(' float n=')||motifs.has(11))garde.push(b)}
+ return debut+'t2=0.;vec2 q=vec2(a,R.z);\n'+garde.join('\n')+(motifs.has(11)?'':'\n return 0.;')+suite.slice(fin);
+}
+const matieresCorps=[];let corpsActuel=corpsF;
+function matiereCorps(defines,uniforms){
+ const m=new T.ShaderMaterial({defines,uniforms,vertexShader:corpsV,fragmentShader:corpsActuel,side:T.DoubleSide});matieresCorps.push(m);return m;
+}
+function ecrireMatieres(f){corpsActuel=f;for(const m of matieresCorps){m.fragmentShader=f;m.needsUpdate=true}}
+const allegerCorps=()=>ecrireMatieres(corpsLeger(new Set(composeeU.tM.value.map(v=>Math.round(v.y)))));
+async function completerCorps(){
+ const monde=new T.Scene(),copies=[];
+ scene.traverse(o=>{if(!matieresCorps.includes(o.material))return;const {defines,uniforms,transparent,depthWrite}=o.material,m=new T.ShaderMaterial({defines,uniforms,transparent,depthWrite,vertexShader:corpsV,fragmentShader:corpsF,side:T.DoubleSide});copies.push(m);monde.add(new T.Mesh(o.geometry,m))});
+ try{await renderer.compileAsync(monde,camera)}finally{ecrireMatieres(corpsF);dirty=true}
+ // Les copies gardent les effets prêts jusqu'au premier dessin des vraies matières.
+ requestAnimationFrame(()=>requestAnimationFrame(()=>copies.forEach(m=>m.dispose())));
+}
 const corpsPoses=[];
 // Les 17 os d'un rendu : rotation, place du pivot, échelle.
 const osLus=rig=>{const t=new V(),q=new Q(),s=new V();return Array.from({length:17},(_,j)=>{rig[j].decompose(t,q,s);t.fromArray(info.rest[j]).applyMatrix4(rig[j]);return {q:q.toArray(),t:t.toArray(),s:s.toArray()}})};
 // rig : matrices des 17 os. Un corps par rendu : la patinoire, puis l'aperçu.
-function creerCorps(monde,rig,avecMiroir){
- const u={qr:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4(0,0,0,1))},qd:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4())},ech:{value:Array.from({length:NOS_CORPS},()=>new V(1,1,1))},pivots:{value:Array.from({length:NOS_CORPS},(_,j)=>new V(...info.rest[PARENT_OS[j]]))},grip:{value:avecMiroir?gripAmount:new T.Vector2()},grain:{value:grainPeau},peau:couleursVisage.peau,argile:couleursVisage.argile,...tenueU,...composeeU};
- const pieces=[];for(const m of avecMiroir?[{},{MIROIR:1}]:[{}])for(const orne of [false,true]){const o=new T.Mesh(orne?geometrieOrne:geometriePeau,new T.ShaderMaterial({defines:{...m,...(orne?{ORNE:1}:{})},uniforms:u,vertexShader:corpsV,fragmentShader:corpsF,side:T.DoubleSide}));o.frustumCulled=false;o.renderOrder=m.MIROIR?1:2;monde.add(o);pieces.push([o,orne]);
+function creerCorps(monde,rig,avecMiroir,lumiere){
+ const u={...lumiere,qr:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4(0,0,0,1))},qd:{value:Array.from({length:NOS_CORPS},()=>new T.Vector4())},ech:{value:Array.from({length:NOS_CORPS},()=>new V(1,1,1))},pivots:{value:Array.from({length:NOS_CORPS},(_,j)=>new V(...pivotsCorps(info.rest)[j]))},dq:{value:Array.from({length:30},()=>new T.Vector4(0,0,0,1))},dt:{value:Array.from({length:30},()=>new V())},grain:{value:grainPeau},peau:couleursVisage.peau,argile:couleursVisage.argile,...tenueU,...composeeU};
+ const pieces=[];for(const m of avecMiroir?[{},{MIROIR:1}]:[{}])for(const orne of [false,true]){const o=new T.Mesh(orne?geometrieOrne:geometriePeau,matiereCorps({...m,...(orne?{ORNE:1}:{})},u));o.frustumCulled=false;o.renderOrder=m.MIROIR?1:2;monde.add(o);pieces.push([o,orne]);
   // Les os sont relus juste avant chaque dessin : la pose vient d'être calculée.
   if(!orne)o.onBeforeRender=()=>lire()}
  const t=new V(),q=new Q(),s=new V(),r=new V();
  function lire(){
   const poser=(j,q,t,s)=>{r.copy(u.pivots.value[j]).applyQuaternion(q);const x=.5*(t.x-r.x),y=.5*(t.y-r.y),z=.5*(t.z-r.z);u.qr.value[j].set(q.x,q.y,q.z,q.w);u.qd.value[j].set(x*q.w+y*q.z-z*q.y,y*q.w+z*q.x-x*q.z,z*q.w+x*q.y-y*q.x,-x*q.x-y*q.y-z*q.z);u.ech.value[j].copy(s)};
-  osDuCorps(osLus(rig),assets.corps.anatomie,u.grip.value.toArray().map(v=>Math.min(1,v*2))).forEach((o,j)=>poser(j,q.fromArray(o.q),t.fromArray(o.t),s.fromArray(o.s)));
+  const etat=avecMiroir?mainsPiste:null,os=osDuCorps(osLus(rig),assets.corps.anatomie,etat?etat.prises.map(v=>Math.min(1,v*2)):undefined);
+  gesteMains(os,doigts,etat).forEach((g,n)=>poserDoigts(doigts.cotes[n],jointsDoigts[n],g).forEach((d,k)=>{u.dq.value[15*n+k].set(...d.q);u.dt.value[15*n+k].set(...d.t)}));
+  os.forEach((o,j)=>poser(j,q.fromArray(o.q),t.fromArray(o.t),s.fromArray(o.s)));
  }
  jupeVivante.montrer(monde,rig,avecMiroir,u);
  const moi={lire,montrer(v){for(const [o] of pieces)o.visible=v},vetir(){for(const [o,orne] of pieces)if(orne)o.geometry=geometrieOrne}};corpsPoses.push(moi);return moi;

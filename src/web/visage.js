@@ -346,9 +346,11 @@ vec3 ambiance(vec3 N){return mix(vec3(.44,.47,.50),vec3(.54,.57,.63),N.z*.5+.5);
 #define SORTIE(c) gl_FragColor=vec4(film(c),1.);
 #endif
 `;
+// Le corps porte le cou à partir de la couture (corpsReel.js) : la tête n'en garde rien dessous, sinon il ressort quand elle penche.
+const cacherCou=z=>`{vec2 c=r.xy+vec2(0.,${PIVOT_TETE[1]});if((length(c)<.052||c.y>-.012)&&haut+${PIVOT_TETE[2]}<${z}-.024*smoothstep(.2,.9,c.y/max(length(c),1e-4)))discard;}`;
 const peauV=commun+`
-attribute vec3 repos;attribute vec4 m1,m2;varying vec3 p,n,r;varying vec4 a1,a2;
-void main(){float w=m2.w>1.5?1.:m2.y;p=poser(position,w);n=tourner(normal,w);r=repos;a1=m1;a2=m2;
+attribute vec3 repos;attribute vec4 m1,m2;varying vec3 p,n,r;varying vec4 a1,a2;varying float haut;
+void main(){float w=m2.w>1.5?1.:m2.y;haut=position.z;p=poser(position,w);n=tourner(normal,w);r=repos;a1=m1;a2=m2;
  vec3 q=p;
  #ifdef MIROIR
  q.z=-q.z;
@@ -356,7 +358,7 @@ void main(){float w=m2.w>1.5?1.:m2.y;p=poser(position,w);n=tourner(normal,w);r=r
  gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`;
 const peauF=eclairage+`
 uniform sampler2D grain;uniform mat4 osTete;uniform vec3 peau,levres,irisA[2],irisB[2],irisC[2],cheveux,sourcils,barbe;uniform vec4 irisM[2];uniform sampler2D rides,fardC,fardM;uniform float fard;uniform vec4 grainsBeaute[16],cicatrice[3];uniform float rousseur,barbeRase,maquillage,argile,ride,tache,grisCheveux,grisBarbe;const vec3 ARGILE=vec3(.46,.38,.33);
-varying vec3 p,n,r;varying vec4 a1,a2;
+varying vec3 p,n,r;varying vec4 a1,a2;varying float haut;
 vec4 trois(vec3 q,vec3 w){return texture2D(grain,q.yz)*w.x+texture2D(grain,q.xz)*w.y+texture2D(grain,q.xy)*w.z;}
 vec3 bosse(vec3 q,vec3 w){vec2 a=texture2D(grain,q.yz).xy-.5,b=texture2D(grain,q.xz).xy-.5,c=texture2D(grain,q.xy).xy-.5;return vec3(0.,a.x,a.y)*w.x+vec3(b.x,0.,b.y)*w.y+vec3(c.x,c.y,0.)*w.z;}
 // Couleur de l'iris en un point : A principale, B autour de la pupille, C bord. Motifs dans l'ordre de iris.js.
@@ -396,6 +398,7 @@ void oeil(vec3 N,vec3 V,float s){
 vec3 pigment(vec3 h){vec3 y=min(h,vec3(1.))*.93,a=1.9-1.91*y,b=.14-.59*y;return (sqrt(b*b+.88*a*y)-b)/(3.7*a);}
 float segment(vec3 q,vec3 a,vec3 b){vec3 d=b-a;return length(q-a-d*clamp(dot(q-a,d)/dot(d,d),0.,1.));}
 void main(){
+ ${cacherCou('.538')}
  vec3 N=normalize(n),V=normalize(cameraPosition-p);
  #ifdef MIROIR
  V=normalize(vec3(cameraPosition.xy,-cameraPosition.z)-p);
@@ -535,7 +538,7 @@ function creerVisage(rendu,monde,rig,oeil,avecMiroir){
   o.frustumCulled=false;o.renderOrder=defines.MIROIR?1:2;cible.add(o);return o;
  };
  const vide='void main(){gl_FragColor=vec4(1.);}';
- lot(nuit,{OMBRE:1},peauV,vide,peauVisage,{});
+ lot(nuit,{OMBRE:1},peauV,`varying vec3 r;varying float haut;void main(){${cacherCou('.556')}gl_FragColor=vec4(1.);}`,peauVisage,{});
  lot(nuit,{OMBRE:1},commun+'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(poser(position,1.),1.);}',vide,geometrieParure,{});
  // Matières : nom, teinte, brillance, largeur minimale à l'écran, douceur, finesse du pied, reflet dans la glace.
  const brins=[['cheveux','cheveux',1.,.55,.003,.16,1],['duvet','cheveux',.5,.12,0,.12],['sourcils','sourcils',.25,.16,.016,.12],['barbe','barbe',.30,.16,.010,.10,1],['moustache','barbe',.45,.16,.008,.10,1],['cils','sombre',.2,.14,0,.001]],rien=new T.BufferGeometry(),poils=[];let vu=true;
@@ -552,10 +555,10 @@ function creerVisage(rendu,monde,rig,oeil,avecMiroir){
   for(const {nom,l,largeur,racine,pied} of poils){const b=portes[nom];racine.value=b?.souples.length?pied*.06:pied;largeur.value=b?b.largeur*(poilsVisage.epaisseur[nom]??(nom==='duvet'?.5:1)):0;for(const o of l){o.geometry=b?b.g:rien;o.visible=vu&&!!b}}
  }
  const centre=new V(),k=new V(.4393,-.5674,.6964);
- const moi={coiffer,
+ const moi={coiffer,lumiere:{versOmbre:u.versOmbre,ombre:u.ombre,tailleOmbre:u.tailleOmbre},
   // e : état de cheveux.js, ou null pour la coiffure au repos.
   animer(e){u.vivant.value=e?1:0;if(e){u.guides.value=e.guides;u.elan.value.set(...e.elan)}},
-  montrer(v){vu=v;for(const o of jour)o.visible=v;coiffer()},
+  montrer(v){vu=v;if(!v)u.versOmbre.value.makeTranslation(9,9,9);for(const o of jour)o.visible=v;coiffer()},
   preparer(vue=oeil,haut=rendu.domElement.height){
    if(!jour[0].visible)return;
    u.osTete.value.copy(rig[osTete.tete]);u.osBuste.value.copy(rig[osTete.buste]);

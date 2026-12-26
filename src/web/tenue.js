@@ -18,16 +18,16 @@ const cotesNus=(x,z)=>(Math.hypot((Math.abs(x)-.145)/.055,(z-.165)/.048)-1)*.048
 const FORMES_TENUE={
  haut:[
   {id:'rond',nom:'Col rond',devant:(x,z)=>ell(x,z,.085,.095,.55),dos:DOS_ROND},
-  {id:'montant',nom:'Col montant',devant:(x,z)=>.572-z,dos:(x,z)=>.572-z},
+  {id:'montant',nom:'Col montant',devant:(x,z)=>hautDuCol(x)-z,dos:(x,z)=>HAUT_NUQUE-z},
   {id:'bateau',nom:'Col bateau',devant:(x,z)=>ell(x,z,.135,.062,.555),dos:(x,z)=>ell(x,z,.135,.062,.555)},
   {id:'v',nom:'Col en V',devant:(x,z)=>pointeV(x,z,.30,.085),dos:DOS_ROND},
   {id:'coeur',nom:'Bustier',devant:bustier,dos:(x,z)=>.335-z},
   {id:'bretelles',nom:'Bretelles',devant:(x,z)=>Math.max(bustier(x,z),.011-Math.abs(Math.abs(x)-.092)),dos:(x,z)=>Math.max(.31-z,.011-Math.abs(Math.abs(x)-.092))},
   {id:'epaule',nom:'Une épaule',devant:(x,z)=>.80*x-.60*(z-.445)+.045,dos:(x,z)=>.80*x-.60*(z-.445)+.045,cote:true},
-  {id:'dosnu',nom:'Dos nu',devant:(x,z)=>.572-z,dos:(x,z)=>Math.min(.572-z,(Math.hypot(x/.088,(z-.35)/.165)-1)*.088)},
+  {id:'dosnu',nom:'Dos nu',devant:(x,z)=>hautDuCol(x)-z,dos:(x,z)=>Math.min(HAUT_NUQUE-z,(Math.hypot(x/.088,(z-.35)/.165)-1)*.088)},
   {id:'ajoure',nom:'Taille ajourée',devant:(x,z)=>Math.min(ell(x,z,.085,.095,.55),cotesNus(x,z)),dos:(x,z)=>Math.min(DOS_ROND(x,z),cotesNus(x,z))},
   {id:'lanieres',nom:'Dos croisé',devant:(x,z)=>ell(x,z,.085,.095,.55),dos:lanieres},
-  {id:'goutte',nom:'Ouverture en goutte',devant:(x,z)=>Math.min(.572-z,(Math.hypot(x/(.030-.10*(z-.415)),(z-.415)/.050)-1)*.030),dos:(x,z)=>.572-z},
+  {id:'goutte',nom:'Ouverture en goutte',devant:(x,z)=>Math.min(hautDuCol(x)-z,(Math.hypot(x/(.030-.10*(z-.415)),(z-.415)/.050)-1)*.030),dos:(x,z)=>HAUT_NUQUE-z},
   {id:'chemise',nom:'Chemise ample',ample:true,devant:(x,z)=>pointeV(x,z,.36,.075),dos:DOS_ROND,tissu:{h0:.345,h1:.112,fin:true,tendu:1.10,ample:(o,v)=>(.012+.040*Math.sin(Math.PI*Math.min(1,v*1.05)))*(1-.45*Math.abs(o)),S:44,rangs:12}},
   {id:'tunique',nom:'Tunique ample',ample:true,devant:(x,z)=>ell(x,z,.085,.095,.55),dos:DOS_ROND,tissu:{h0:.345,h1:-.13,ample:(o,v)=>(.004+.055*v)*(1-.25*Math.abs(o)),S:44,rangs:19}}
  ],
@@ -156,7 +156,7 @@ function bordsTenue(c,t){
    if(haut.illusion)B[o+5]=Math.min(.566-z,-b,sous);
    if(veste){
     // Le bras suit la manche ; le buste, l'encolure, l'ouverture et l'ourlet.
-    const col=fv.montant?.572-z:q>.5||z>.52?DOS_ROND(x,z)+.012:.55-z,ouvre=(ax-Math.max(-.02,fv.ouvre(z)))*.92,ourlet=z-(sousJupe?Math.max(.098,fv.ourlet(x,q)):fv.ourlet(x,q));
+    const col=fv.montant?(hautDuCol(x)-z)*(1-q)+(HAUT_NUQUE-z)*q:q>.5||z>.52?DOS_ROND(x,z)+.012:.55-z,ouvre=(ax-Math.max(-.02,fv.ouvre(z)))*.92,ourlet=z-(sousJupe?Math.max(.098,fv.ourlet(x,q)):fv.ourlet(x,q));
     B[o+6]=fv.fin!==undefined&&b>0?z-fv.fin:Math.min(col,ouvre*(1-q)+.12*q,ourlet,fv.fin!==undefined?1:-b-.006);
    }
    if(collants&&porte(collants,s)){let d=Math.min((fc.haut??.085)-z,z-fc.fin,-b);if(collants.cote&&!fc.haut)d=Math.min(d,ax);B[o+7]=d}

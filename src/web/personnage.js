@@ -11,7 +11,7 @@ let modeleBrut=skater,perso=lirePersonnage({},piecesTete),assemblage=0;
 try{perso=lirePersonnage(JSON.parse(localStorage.getItem(CLE_TETE)),piecesTete)||perso}catch{}
 const brut=g=>({array:g.getAttribute('position').data.array,index:g.index.array,zones:g.userData.zones});
 // Tête réaliste : le corps garde son maillage, ses triangles de tête sont retirés.
-const visagePiste=creerVisage(renderer,scene,bones,camera,true),corpsPiste=creerCorps(scene,bones,true);
+const visagePiste=creerVisage(renderer,scene,bones,camera,true),corpsPiste=creerCorps(scene,bones,true,visagePiste.lumiere);
 function sansTete(g){
  const a=g.getAttribute('position').data.array,idx=g.index.array,garde=[],tete=i=>a[15*i+12]===osTete.tete||(a[15*i+12]===osTete.buste&&a[15*i+2]>.512&&peauDe.has(i));
  const peauDe=new Set();let d=0;for(const [z,n] of g.userData.zones||[]){if(z==='peau'||z==='peau2')for(let i=d;i<d+n;i++)peauDe.add(i);d+=n}
@@ -44,7 +44,7 @@ function habillerVisage(p,nu=voitForme()){
  couleursVisage.barbe.value.set(...(p.couleurs.barbe?lineaire(p.couleurs.barbe):couleursVisage.cheveux.value.toArray()));
  for(const k of ['rousseur','maquillage'])couleursVisage[k].value=q(k);
  couleursVisage.barbeRase.value=zones.length||moustache||barbe?.8*pousse:0;
- reglerPoils();parure.porter(p,nu);
+ reglerPoils();recoudre();parure.porter(p,nu);
 }
 // Couleurs et motif de chaque œil. Sans réglage propre, l'œil droit copie le gauche.
 function reglerIris(p){
@@ -94,7 +94,7 @@ function creerApercu(){
  const repos=osDebout(info.names.map(()=>new M()),gabaritApercu,false);
  const matiere=shade({SKATE:1});matiere.uniforms={rig:{value:repos},grip:{value:new T.Vector2()}};
  const forme=new T.Mesh(actor.geometry,matiere);forme.frustumCulled=false;monde.add(forme);
- const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));parure.brancher(monde,repos,false);creerCorps(monde,repos,false);
+ const visageApercu=creerVisage(rendu,monde,repos,oeil,false);visageApercu.montrer(estReel(perso));parure.brancher(monde,repos,false);creerCorps(monde,repos,false,visageApercu.lumiere);
  apercu={forme,repos,entier:false,visage:visageApercu,az:.5,el:.04,zoom:1,sale:true,ouvert:false};
  const doigts=new Map(),rond=element('div',{id:'anneauFard',hidden:true});toile.parentNode.append(rond);
  // Le cercle montre la taille du pinceau sur le visage.
