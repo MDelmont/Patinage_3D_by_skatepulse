@@ -230,9 +230,14 @@ class Saut:
         self.id=fiche['id']
         self.tours,self.decollage,self.vol=fiche['tours'],fiche['appel'],fiche['vol']
         self.gestes=fusionner(gestes,fiche.get('gestes',{}))
-        T=self.gestes;v=V((0,T['vitesse'],0))
-        elan=physique.Appui(lambda t:appel(T,t),-physique.ELANCE,0,apres=v)
-        glisse=physique.Appui(lambda t:reception(T,t,V((0,0,0))),0,physique.REJOINT,avant=v)
+        T=self.gestes
+        # Vitesses du poids du corps aux deux bouts du vol, données par sa durée.
+        c=lambda d:physique.centre(physique.masses(d)).z
+        ecart=(c(reception(T,0,V((0,0,0))))-c(appel(T,0)))/self.vol
+        monte=V((0,T['vitesse'],4.905*self.vol+ecart))
+        tombe=V((0,T['vitesse'],-4.905*self.vol+ecart))
+        elan=physique.Appui(lambda t:appel(T,t),-physique.ELANCE,0,apres=monte)
+        glisse=physique.Appui(lambda t:reception(T,t,V((0,0,0))),0,physique.REJOINT,avant=tombe)
         self.appel=lambda T,t:elan(appel(T,t),t)
         self.reception=lambda T,t,point:glisse(reception(T,t,point),t)
         self.commune=reception is globals()['reception']
@@ -255,7 +260,7 @@ class Saut:
         """Pose à t secondes de la réception."""
         d=self.reception(self.gestes,t,self.arrivee())
         # Tomber de plus haut demande de plier davantage.
-        if self.commune:physique.amortir(d,t,.11*4.905*self.vol**2/4,self.sortie)
+        if self.commune:physique.amortir(d,t,.08*4.905*self.vol**2/4,self.sortie)
         return d
     def arrivee(self):
         p=self.appel(self.gestes,0)['Bassin'].translation

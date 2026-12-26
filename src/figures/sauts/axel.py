@@ -15,9 +15,9 @@ GESTES = {
     'fermeture': None,
     'pointe': (-.123,.042,0),
     # Vitesse (m/s) et rayon (m) de la courbe.
-    'courbe_appel': (3.58,9.6),
+    'courbe_appel': (3.95,10.6),
     'courbe_sortie': (3.58,9.6),
-    'vitesse': 3.58,             # vitesse horizontale en vol, m/s
+    'vitesse': 3.95,             # vitesse horizontale en vol, m/s
     # Écart, croisement et levée de la bottine libre au début du vol, m.
     'bottine': (.068,.079,.019),
     # Silhouette plus ouverte des simples.

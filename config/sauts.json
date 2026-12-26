@@ -6,6 +6,7 @@
     "default": "lutz",
     "start": "LBO",
     "end": "RBO",
+    "entree": {"pas":"courbe","depart":"LBO","duree":1.1,"reprise":1.2,"elan":0.6,"reperes":[[0,"Longue courbe arrière extérieure"]]},
     "profils": {"entree": "triple", "sortie": "triple"}
   },
   "T": {
@@ -15,6 +16,7 @@
     "default": "toe",
     "start": "RBO",
     "end": "RBO",
+    "entree": {"pas":"threeEdge","depart":"RFI","duree":1.94,"reprise":0.6,"elan":0.5,"reperes":[[0,"Avant intérieur droit"],[1.5,"Virage trois"],[1.84,"Arrière extérieur"]]},
     "profils": {"entree": "toe", "sortie": "triple"},
     "link": {"from": "RBO", "lead": 0.24, "duration": 0.26}
   },
@@ -25,6 +27,7 @@
     "default": "2S",
     "start": "LBI",
     "end": "RBO",
+    "entree": {"pas":"mohawk","depart":"RFI","duree":1.98,"reprise":0.6,"elan":0.5,"reperes":[[0,"Avant intérieur droit"],[1.2,"Mohawk"],[1.7,"Arrière intérieur"]]},
     "profils": {"entree": "1S", "sortie": "triple"},
     "link": {"from": "LBI", "lead": 0.38, "duration": 0.24}
   },
@@ -35,6 +38,7 @@
     "default": "2Lo",
     "start": "RBO",
     "end": "RBO",
+    "entree": {"pas":"cross","depart":"RBO","duree":2.4,"reprise":0.6,"elan":0.5,"reperes":[[0,"Arrière extérieur"],[1.1,"Croisé arrière"],[2.2,"Arrière extérieur"]]},
     "profils": {"entree": "1Lo", "sortie": "triple"},
     "link": {"from": "RBO", "lead": 0.27, "duration": 0.22}
   },
@@ -45,6 +49,7 @@
     "default": "2F",
     "start": "LBI",
     "end": "RBO",
+    "entree": {"pas":"threeEdge","depart":"LFO","duree":1.94,"reprise":0.6,"elan":0.5,"reperes":[[0,"Avant extérieur"],[1.5,"Virage trois"],[1.84,"Arrière intérieur"]]},
     "profils": {"entree": "1F", "sortie": "triple"},
     "link": {"from": "LBI", "lead": 0.29, "duration": 0.21}
   },
@@ -55,6 +60,7 @@
     "default": "2A",
     "start": "LFO",
     "end": "RBO",
+    "entree": {"pas":"mohawk","depart":"RBO","duree":1.98,"reprise":0.6,"elan":0.5,"reperes":[[0,"Arrière extérieur"],[1.2,"Pas vers l'avant"],[1.7,"Avant extérieur"]]},
     "profils": {"entree": "1A", "sortie": "triple"},
     "link": {"from": "RBO", "lead": 0.34, "duration": 0.55, "step": true, "alternative": {"from": "LBI", "duration": 0.82, "three": true}}
   },

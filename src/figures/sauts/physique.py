@@ -13,8 +13,10 @@ BRAS = .17                       # durée de fermeture des bras, s
 SERRE = .388                     # dernier temps des tables où le corps est serré
 POUSSEE, FREIN = .045, .055      # fin de poussée de la pointe, puis frein de la lame, s
 SUITE = .035                     # durée pendant laquelle le geste d'appel se prolonge, s
+DETENTE = .014                   # la jambe qui a poussé finit de se tendre en l'air, s
 ELANCE, REJOINT = .34, .46       # le poids du corps rejoint le vol, puis la lame, s
 ETALE = .06                     # descente du bassin répartie autour d’une jambe tendue, s
+IMPULSION, AMORTI = .24, .34    # durée de la poussée vers le haut, puis de l'amorti, s
 AXE = 3.5                        # inclinaison du corps en vol, degrés
 
 # Masses relatives. Les volumes larges sont coupés en deux points écartés,
@@ -71,8 +73,12 @@ class Elan:
             d[k]=tr(m.translation,M.Rotation(radians(v*t),3,axe)@m.to_3x3())
         for s,k in SIDES:
             A=X*(s*H);m=self.pose['Patin'+k]
-            # Le pied qui vient de pousser quitte la glace : lui s'arrête là.
-            f=m.translation+self.pas['Patin'+k]*(t if k in self.libres else 0)
+            # Le pied qui vient de pousser quitte la glace en finissant de se tendre.
+            if k in self.libres:f=m.translation+self.pas['Patin'+k]*t
+            else:
+                long=(m.translation-A).length;place=max(.004,.858-long)
+                pousse=max(0,-self.pas['Patin'+k].z)*DETENTE*(1-exp(-x/DETENTE))
+                f=m.translation-Z*(place*(1-exp(-pousse/place)))
             if (f-A).length>.858:f=A+(f-A).normalized()*max(.858,(m.translation-A).length)
             leg(d,s,k,f,d['Patin'+k].to_3x3(),self.pose['Jambe'+k].translation-A)
         return d
@@ -171,6 +177,9 @@ def deplacer(d, pas, tendue=.8605):
         m=d['Patin'+k];hanche=d['Cuisse'+k].translation
         leve=m.translation.z-floor(m.to_3x3())
         F=m.translation+pas*sm(0,.09,leve)
+        # Un pied libre qui descend avec le corps reste au-dessus de la glace.
+        marge,bas=max(0,leve-.012),m.translation.z-F.z
+        if bas>0:F.z=m.translation.z-(marge*(1-exp(-bas/marge)) if marge>1e-6 else 0)
         pieds.append((s,k,F,m.to_3x3(),d['Jambe'+k].translation-hanche))
         # Une jambe ne s'étire pas : le bassin descend si elle est trop loin.
         A=e['Cuisse'+k].translation
@@ -186,6 +195,9 @@ class Appui:
     Les tables donnent la forme. Seules, elles faisaient avancer puis reculer le
     poids du corps de plus de 1 m/s autour des contacts : le corps tremblait.
     La correction est nulle aux deux bouts de l'intervalle de `debut` à `fin`.
+
+    En hauteur, les tables sont gardées, mais la vitesse au contact devient celle du
+    vol. Un quadruple plie et pousse donc plus qu'un simple, et s'amortit plus bas.
     """
     GRILLE = .005
     def __init__(self, pose, debut, fin, avant=None, apres=None):
@@ -195,26 +207,37 @@ class Appui:
         # Vitesse du poids du corps aux deux bouts : celle du vol, ou celle des tables.
         v0=avant or (c(debut+h)-c(debut-h))/(2*h)
         v1=apres or (c(fin+h)-c(fin-h))/(2*h)
+        e=.0025
+        def haut(t):
+            if apres:
+                x=t-fin
+                return manque*x*(1+x/IMPULSION)**2 if x>-IMPULSION else 0
+            x=t-debut
+            return manque*x*(1-x/AMORTI)**2 if x<AMORTI else 0
+        manque=apres.z-(b-c(fin-e)).z/e if apres else avant.z-(c(debut+e)-a).z/e
         poses=[pose(debut+i*h) for i in range(n+1)];buts=[]
         for i in range(n+1):
             u=i/n
             buts.append(a+(b-a)*(10*u**3-15*u**4+6*u**5)+v0*(T*(u-6*u**3+8*u**4-3*u**5))+v1*(T*(-4*u**3+7*u**4-3*u**5)))
-        def suivre(bas):
+            buts[-1].z=centre(masses(poses[i])).z+haut(debut+i*h)
+        def suivre(bas, monter=False):
             pas=[V((0,0,z)) for z in bas]
             for i in range(1,n):
                 for _ in range(5):
                     g=centre(masses(deplacer(poses[i],pas[i])))
-                    pas[i]+=V((buts[i].x-g.x,buts[i].y-g.y,0))
+                    pas[i]+=V((buts[i].x-g.x,buts[i].y-g.y,buts[i].z-g.z if monter else 0))
             return pas
-        self.pas=suivre([0]*(n+1))
+        # Au plus près du contact, une jambe déjà tendue ne peut pas monter plus.
+        self.pas=suivre([0]*(n+1),True)
+        z=[q.z for q in self.pas]
         # Une jambe presque tendue fait descendre le bassin. L'étaler évite que le genou claque.
-        bas=[deplacer(d,q,.852)['Bassin'].translation.z-d['Bassin'].translation.z for d,q in zip(poses,self.pas)]
+        bas=[deplacer(d,q,.852)['Bassin'].translation.z-d['Bassin'].translation.z-q.z for d,q in zip(poses,self.pas)]
         if min(bas)<-.0005:
             r=round(ETALE/h)
             creux=[min(bas[max(0,i-r):i+r+1]) for i in range(n+1)]
             w=[(1-(k/(r+1))**2)**2 for k in range(-r,r+1)]
             doux=[sum(a*creux[clamp_i(i+k,n)] for a,k in zip(w,range(-r,r+1)))/sum(w) for i in range(n+1)]
-            self.pas=suivre([z*sm(0,.10,i*h)*(1-sm(T-.10,T,i*h)) for i,z in enumerate(doux)])
+            self.pas=suivre([z[i]+q*sm(0,.10,i*h)*(1-sm(T-.10,T,i*h)) for i,q in enumerate(doux)])
     def __call__(self, d, t):
         x=(t-self.debut)/self.GRILLE
         if x<=0 or x>=self.n:return d

@@ -12,21 +12,25 @@ def jump(family, spec, fiche):
     """Transformer la fiche d'un saut en figure. Les repères suivent l'appel et le vol."""
     inconnus = set(fiche)-CHAMPS
     assert not inconnus, (fiche['id'],'champs inconnus',inconnus)
-    take = fiche['appel']
+    # L'entrée s'ajoute devant le saut. Les temps de la fiche partent toujours du décollage.
+    entree = spec.get('entree')
+    ajout = round(entree['duree']+entree['reprise']+entree['elan']-fiche['appel'],2) if entree else 0
+    take = round(fiche['appel']+ajout,2)
     land = round(take+fiche['vol'],2)
     base = dict(debut=0,appel=take,reception=land)
     pick = fiche.get('pique')
     item = dict(id=fiche['id'], label=fiche['label'], code=fiche['code'],
                 type="Saut piqué" if pick else "Saut de carre",
                 fn=spec['module']+'.creer', saut=fiche,
-                start=spec['start'], end=spec['end'], landing=spec['end'],
+                start=entree['depart'] if entree else spec['start'], carre=spec['start'], end=spec['end'], landing=spec['end'],
                 duration=round(land+fiche['sortie'],2), flight=[[take,land]],
-                still=fiche['still'],
-                phases=[[round(base[repere]+t,2) if repere!='debut' else t,label]
-                        for repere,t,label in fiche['reperes']],
+                still=[round(fiche['still'][0]+ajout,2),*fiche['still'][1:]],
+                phases=(entree['reperes'] if entree else [])+[[round(base[repere]+t,2) if repere!='debut' else t,label]
+                        for repere,t,label in fiche['reperes'] if not entree or repere!='debut'],
                 family=family, turns=fiche['tours']+(.5 if spec['start'][1]=='F' else 0))
     if pick:
         item['hits'] = [[round(take-.16,2),pick]]
+    if entree:item['entree'] = entree
     if spec.get('link'):
         item['directEntry'] = spec['link']['from']
     return item
@@ -57,6 +61,6 @@ def load():
     for spec in families.values():
         for key in spec["ids"]:
             partage = cards[key]['saut'].get('profils',spec['profils'])
-            profiles[key] = [partage['entree'],partage['sortie']]
+            profiles[key] = ['pas'+spec['entree']['depart'] if 'entree' in spec else partage['entree'],partage['sortie']]
     catalog.update(figures=list(cards.values()), families=families, profiles=profiles)
     return catalog

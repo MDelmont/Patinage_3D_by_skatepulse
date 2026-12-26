@@ -12,6 +12,7 @@ Le catalogue contient six familles de sauts à quatre niveaux, l’Euler et huit
 | src/engine/geometry.py et src/models/ | Géométries, poids de peau et patinoire |
 | src/figures/ | Gestes de base |
 | src/figures/sauts/ | Un module autonome par famille de sauts. moteur.py contient la mécanique commune, sans réglage de saut |
+| src/figures/entrees.py | Entrée de chaque famille de sauts, montée à partir des pas du catalogue |
 | config/sauts/ | Une fiche par saut, avec ses temps et ses retouches de geste |
 | src/engine/membres.py | Géométrie des bras et des jambes, sans données de mouvement |
 | src/engine/socle_pirouette.py | Entrée, appui et sortie communs aux pirouettes |

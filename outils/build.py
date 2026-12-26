@@ -17,6 +17,7 @@ from basses import KNEE, FLANK
 import coiffer, pack, catalogue, appuis_pirouettes, positions, footwork, envol, cambree, extensions, appuis_pas, appuis_glisses
 from functools import partial
 from reprises import Reprise
+from entrees import Entree
 B=ROOT/'generated'
 B.mkdir(exist_ok=True)
 opts=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -140,7 +141,9 @@ def compile_all():
         item=entry.copy();k=item.pop('id')
         assert k.isalnum() and k not in moves
         mod=item.pop('fn');fn=resolve(mod)
+        carre=item.pop('carre',item['start']);entree=item.pop('entree',None)
         if 'saut' in item:fn=sauts[k]=fn(item.pop('saut'))
+        if entree:fn=Entree(sauts[k],entree,carre)
         if 'args' in item:fn=partial(fn,**item.pop('args'))
         dur=item.pop('duration')
         if isinstance(dur,str):dur=resolve(mod.split('.')[0]+'.'+dur)
@@ -161,7 +164,7 @@ def compile_all():
             family=jumps[k]['family']
             spec=families[family]['link']
             cut=round(item['flight'][0][0]-spec['lead'],2)
-            anchor=Anchor(fn,cut,a.state)
+            anchor=Anchor(fn,cut,state(carre))
             item['catch']=dict(t=cut,anchor=anchor.props())
             name=adapt(departures,family,anchor,k)
             targets.setdefault(name,(family,k))

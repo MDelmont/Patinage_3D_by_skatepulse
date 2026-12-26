@@ -108,15 +108,16 @@ function contactLabel(surfaces){
 function suivreEnvols(parts,frames){
  const envols=[];
  for(const {c,start} of parts)for(const [out,landing] of c.flight||[]){
-   const last=envols[envols.length-1];
-   if(last&&start+out-last[1]<1.2)last[1]=start+landing;
-   else envols.push([start+out,start+landing]);
+   // Le recul suit la hauteur, donc le carré de la durée du vol. Au-dessus de 0,62 s, il grandit.
+   const last=envols[envols.length-1],haut=Math.max(1,((landing-out)/.62)**2);
+   if(last&&start+out-last[1]<1.2){last[1]=start+landing;last[2]=Math.max(last[2],haut)}
+   else envols.push([start+out,start+landing,haut]);
  }
- for(const [out,landing] of envols){
-   const end=Math.min(frames.length-1,Math.ceil(100*(landing+.42)));
-   for(let i=Math.max(0,Math.floor(100*(out-.46)));i<=end;i++){
+ for(const [out,landing,haut] of envols){
+   const end=Math.min(frames.length-1,Math.ceil(100*(landing-.12+.54*haut)));
+   for(let i=Math.max(0,Math.floor(100*(out+.10-.56*haut)));i<=end;i++){
      const t=i/100;
-     frames[i].air=Math.max(frames[i].air,fade(out-.46,out+.10,t)*(1-fade(landing-.12,landing+.42,t)));
+     frames[i].air=Math.max(frames[i].air,haut*fade(out+.10-.56*haut,out+.10,t)*(1-fade(landing-.12,landing-.12+.54*haut,t)));
    }
  }
 }

@@ -37,6 +37,7 @@ class Reprise:
     def __init__(self,a,b,spec,avant,apres):
         """« avant » et « apres » donnent la pose des deux sauts, t depuis le début de la reprise."""
         self.duration=spec['duration']
+        self.dos=180 if a.sign==-1 else 0
         self.quantum=round(self.duration*100)
         def suivre(pose,ancre):
             pied='Patin'+side(ancre.foot)
@@ -90,7 +91,7 @@ class Reprise:
         elif not self.step:d=interpolate(self.a(t),self.b(t),sm(0,1,f))
         elif f<.5:d=interpolate(self.a(t),self.open,sm(0,.465,f))
         else:d=interpolate(self.open,self.b(t),sm(.535,1,f))
-        return rotate_pose(d,180+self.hdg[i]+spin,rot(z=180)@self.path[i])
+        return rotate_pose(d,self.dos+self.hdg[i]+spin,rot(z=180)@self.path[i])
     def props(self):
         if self.three:return dict(kind='three',pivot=self.duration/2,curve=self.hdg[-1])
         return dict(kind='sequence' if self.step else 'direct',

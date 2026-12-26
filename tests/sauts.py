@@ -19,7 +19,7 @@ def check(lib,rig,load):
         j=stride*i+10*rig['names'].index(name)
         x,y,z,w=pose[j+3:j+7]
         return atan2(2*(w*z+x*y),1-2*(y*y+z*z)),2*(w*y-z*x)
-    codes=set()
+    codes=set();entrees=set()
     piques={'Lz':'D','T':'G','F':'D'}
     for family,spec in lib['families'].items():
         for level,k in enumerate(spec['ids']):
@@ -41,7 +41,8 @@ def check(lib,rig,load):
                 assert contact(m,take-16)=='LR' and c['hits'][0][1]==piques[family],code
                 assert contact(m,take)==('L' if piques[family]=='G' else 'R'),code
             else:
-                assert all(contact(m,i)==support for i in range(take+1)),code
+                debut=round(100*(spec['entree']['duree']+spec['entree']['reprise'])) if 'entree' in spec else 0
+                assert all(contact(m,i)==support for i in range(debut,take+1)),code
             _,tilt=orientation(p,take-20,'Patin.'+('G' if support=='L' else 'D'))
             assert (tilt>0)==(spec['start'] in ('LBO','LFO')),code
             # Include the rotation of the pelvis on the tracing at lift-off
@@ -51,8 +52,23 @@ def check(lib,rig,load):
             assert abs(sum(steps)/tau-count)<.08,(code,sum(steps)/tau)
             assert min(steps[18:-8])>0,code
             if 'link' in spec:
-                assert c['catch']['anchor']['state']==c['start']['state']
+                assert c['catch']['anchor']['state']==[1 if x in 'LFO' else -1 for x in spec['start']]
+            # L'entrée : le bon pied, une lame toujours sur la glace, aucun à-coup avant l'appel.
+            entree=spec.get('entree')
+            if entree:
+                assert c['start']['state']==[1 if x in 'LFO' else -1 for x in entree['depart']],code
+                assert contact(m,0)==entree['depart'][0] and all(contact(m,i) for i in range(take+1)),(code,'entrée en l\'air')
+                fin=round(100*(entree['duree']+entree['reprise']))
+                assert contact(m,fin)==support,code
+                assert 'catch' not in c or c['catch']['t']>=fin/100,(code,'une combinaison ne doit pas couper l\'entrée')
+                for nom,limite in (('Bassin',4),('Tête',4),('Patin.G',12),('Patin.D',12)):
+                    j=10*rig['names'].index(nom)
+                    q=[p[stride*i+j:stride*i+j+3] for i in range(fin+1)]
+                    pire=max(1000*sum((x-2*y+z)**2 for x,y,z in zip(*t))**.5 for t in zip(q,q[1:],q[2:]))
+                    assert pire<limite,(code,'à-coup dans l\'entrée',nom,round(pire,1))
+                entrees.add((entree['pas'],entree['depart']))
             assert c['release']['anchor']['state']==c['end']['state']
+    assert len(entrees)==6,('deux familles ont la même entrée',entrees)
     expected={'@RBO-T':'R','@RBO-Lo':'R','@RBO-Eu':'R','@LBI-S':'L',
               '@LBI-F':'L','@RBO-A':'step','@LBI-A':'three'}
     assert set(expected)<=set(lib['transfers'])
@@ -98,13 +114,14 @@ def check(lib,rig,load):
             i,j=round(100*ca['release']['t']),round(100*cb['catch']['t'])
             fin=len(r)//stride-1
             def vz(p,i):return 100*(p[stride*(i+1)+2]-p[stride*i+2])
-            ecart=max(abs(vz(r,0)-vz(poses[a],i-1)),abs(vz(poses[b],j)-vz(r,fin-1)))
+            # Même instant des deux côtés : le freinage normal d'une réception haute ne compte pas.
+            ecart=max(abs(vz(r,0)-vz(poses[a],i)),abs(vz(poses[b],j-1)-vz(r,fin-1)))
             pire=max(pire,ecart)
             if load(lib['transfers'][nom])['kind']=='direct':
                 pas=allures(poses[a],i-8,i)+allures(r,0,fin)+allures(poses[b],j,round(100*cb['flight'][0][0]))
                 pas=[sum(pas[n:n+4])/4 for n in range(len(pas)-3)]
                 k=max(abs(v-u) for u,v in zip(pas,pas[3:]));secousse=max(secousse,k)
                 assert k<.35,('Tremblement dans la combinaison',ca['code'],cb['code'],round(k,2))
-            assert ecart<.25,('Arrêt brusque dans la combinaison',ca['code'],cb['code'],round(ecart,2))
+            assert ecart<.15,('Arrêt brusque dans la combinaison',ca['code'],cb['code'],round(ecart,2))
     print('OK',paires,'combinaisons sans arrêt, écart de vitesse au pire %.2f m/s, secousse %.2f'%(pire,secousse))
     print('OK',len(codes),'sauts, rotations, vols et appuis')

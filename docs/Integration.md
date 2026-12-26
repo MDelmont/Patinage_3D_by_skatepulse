@@ -175,15 +175,36 @@ Un objet modifie ou ajoute les temps cités, `null` retire un temps et une liste
 - **Rotation.** L’élan reste constant en l’air. Serrer les bras et les jambes accélère, les ouvrir ralentit. L’élan est calculé pour finir exactement au bon cap. La pointe pousse encore 45 millièmes de seconde et la lame freine sur les 55 derniers.
 - **Trajectoire.** Le centre de masse suit la parabole, et non plus le bassin. Les masses des segments sont des estimations.
 - **Contacts.** Le poids du corps rejoint le vol pendant les 0,34 s d'appel, puis la lame pendant les 0,46 s qui suivent la réception, d'un seul mouvement. Les tables seules le faisaient avancer puis reculer de plus de 1 m/s : le corps tremblait. Voir `Appui`.
-- **Amorti.** Le genou plie davantage quand le saut est haut. La jambe libre et les bras s’allongent ensuite. Les poses à 0,08 s et à la fin ne changent pas : les liaisons communes restent valables.
+- **Poussée.** La durée du vol fixe la vitesse verticale au décollage et à la réception. Le corps l'atteint sur les 0,24 s qui précèdent le décollage et la perd sur les 0,34 s qui suivent la réception (`IMPULSION`, `AMORTI`). Un quadruple plie donc plus qu'un simple, sans réglage en plus.
+- **Amorti.** Le genou plie davantage quand le saut est haut. La jambe libre et les bras s’allongent ensuite. La pose de fin ne change pas : les liaisons ordinaires restent communes. La pose à 0,08 s dépend de la hauteur : chaque durée de vol a ses propres reprises de combinaison.
+- **Durées.** Repères mesurés : 0,68 à 0,76 s pour les triples Axels et quadruples boucles piqués des Jeux de 1998 ; 59 cm et 2,83 m en moyenne pour le triple Axel masculin, 40 cm et 2,24 m pour le double Axel féminin aux Mondiaux 2019. Les autres durées sont des estimations placées entre ces repères.
 
-[independance.py](../tests/independance.py) contrôle l’élan, la parabole, l’écart des bottines et l’absence de secousse aux contacts.
+[independance.py](../tests/independance.py) contrôle l’élan, la parabole, l’écart des bottines et l’absence de secousse aux contacts. Il refuse aussi une vitesse verticale coupée au décollage ou à la réception, une rotation moyenne de plus de 5,8 tours par seconde et un amorti identique d’un niveau à l’autre.
 
 ### Raccords après une retouche
 
 Les sauts dont la pose est identique partagent leurs liaisons. Quand une retouche change une pose d’entrée ou de réception, la compilation crée les liaisons et les reprises propres à ce saut et affiche **Profil propre**. Rien n’est à déclarer. Chaque nouveau profil ajoute environ 20 fichiers de liaison et 2 Mo à index.html.
 
-L’approche arrière des pirouettes part des poses initiales du 2Lz et du 3T. Elle est recalculée si ces poses changent.
+L’approche arrière des pirouettes part des poses initiales du 2Lz et du 2Lo. Elle est recalculée si ces poses changent.
+
+### Entrée d’un saut
+
+Chaque famille a une entrée différente, décrite par `entree` dans [sauts.json](../config/sauts.json) et montée par [entrees.py](../src/figures/entrees.py).
+
+| Saut | Entrée |
+| --- | --- |
+| Lutz | Longue courbe arrière extérieure gauche |
+| Flip | Trois avant extérieur gauche |
+| Salchow | Mohawk avant intérieur droit |
+| Boucle piqué | Trois avant intérieur droit |
+| Boucle | Croisé arrière, puis arrière extérieur droit |
+| Axel | Pas de l’arrière extérieur droit vers l’avant extérieur gauche |
+
+- `pas` et `depart` choisissent le pas et sa carre de départ. `courbe` tient simplement la carre.
+- `duree` est le moment où le pas laisse la place à l’appel, `reprise` la durée du passage et `elan` le temps restant avant le décollage. `elan` doit dépasser tous les `lead`, car une combinaison commence après l’entrée.
+- `reperes` donne les noms affichés. Les temps des fiches ne changent pas : le compilateur ajoute la durée de l’entrée.
+
+L’Euler n’a pas d’entrée, car il sert de liaison entre deux sauts. Ces choix sont des entrées courantes, pas les seules possibles.
 
 ### Ajouter un niveau ou une famille
 

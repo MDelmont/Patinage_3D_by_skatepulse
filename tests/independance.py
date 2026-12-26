@@ -23,9 +23,10 @@ for path in [*(root/'src').rglob('*.py')]:
         assert not found&FAMILLES,(path.name,found&FAMILLES)
 
 # Entre les autres figures, seuls ces liens sont admis. La cambrée, la Biellmann,
-# le Y et le I sont des variations de la debout. Tout autre partage passe par
+# le Y et le I sont des variations de la debout. Les entrées des sauts reprennent les pas. Tout autre partage passe par
 # le moteur, sans tables de geste.
-LIENS={('cambree','debout'),('extensions','debout'),('aeriens','elan_aerien'),('spirales','gestes_spirale')}
+LIENS={('cambree','debout'),('extensions','debout'),('aeriens','elan_aerien'),('spirales','gestes_spirale'),
+       ('entrees','pas'),('entrees','suite'),('entrees','croises')}
 figures={p.stem:p for p in (root/'src/figures').glob('*.py')}
 liens=set()
 for folder in ('figures','engine'):
@@ -89,6 +90,7 @@ for faux in [{'bras':1},{'main_G':{'0.2':[1,2]}},{'main_G':{'0.3':None}},{'bassi
 # 5. Vol physique : élan constant une fois lancé, parabole, bottines séparées, reprises inchangées.
 from sauts.physique import POUSSEE,FREIN,PAS,masses,centre
 from rig import V
+from math import degrees
 physiques=0
 for key,card in cards.items():
     saut=modules[card['family']].creer(card['saut']);vol=saut.physique;physiques+=1
@@ -118,6 +120,23 @@ for key,card in cards.items():
     for nom,l in (('appel',[saut(A+i*.01) for i in range(-34,3)]),('réception',[saut(B+i*.01) for i in range(-3,60)])):
         c=choc(l);pire=max(pire,c)
         assert c<.4,(key,nom,'secousse de %.2f m/s en 30 ms'%c)
+# 7. L'appel donne exactement l'élan du vol, et la réception le reçoit. Aucune poussée invisible.
+# Un saut plus haut se pousse et s'amortit plus profondément. La rotation reste humaine.
+def genou(d,k):return degrees((d['Jambe'+k].translation-d['Cuisse'+k].translation).angle(d['Patin'+k].translation-d['Jambe'+k].translation))
+saute=0;plis={}
+for key,card in cards.items():
+    saut=modules[card['family']].creer(card['saut']);A=saut.decollage;B=A+saut.vol
+    z=lambda t:centre(masses(saut(t))).z
+    for nom,t in (('appel',A),('réception',B)):
+        v=[(z(t+i*.02+.02)-z(t+i*.02))/.02 for i in (-1,0)]
+        # La pesanteur seule change déjà la vitesse de 0,2 m/s entre ces deux mesures.
+        e=abs(v[1]-v[0]);saute=max(saute,e)
+        assert e<.5,(key,nom,'vitesse verticale coupée de %.2f m/s'%e)
+    assert (saut.tours-.2+(.5 if card['family']=='A' else 0))/saut.vol<5.8,(key,'rotation trop rapide')
+    plis.setdefault(card['family'],[]).append((saut.vol,max(genou(saut(B+i*.02),'.D') for i in range(5,25)) if key!='Eu' else 0))
+for famille,l in plis.items():
+    l.sort();assert all(b[1]-a[1]>2 for a,b in zip(l,l[1:])),(famille,'même amorti quel que soit le saut',l)
+print('OK élan continu à l\'appel et à la réception, écart de %.2f m/s au pire, amorti selon la hauteur'%saute)
 print('OK aucun tremblement aux contacts, %.2f m/s en 30 ms au pire'%pire)
 print('OK',physiques,'vols physiques, élan, parabole et bottines')
 print('OK',len(figures),'modules de figures, liens admis',len(liens))
