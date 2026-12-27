@@ -17,6 +17,7 @@ DETENTE = .014                   # la jambe qui a poussé finit de se tendre en 
 ELANCE, REJOINT = .34, .46       # le poids du corps rejoint le vol, puis la lame, s
 ETALE = .06                     # descente du bassin répartie autour d’une jambe tendue, s
 IMPULSION, AMORTI = .24, .34    # durée de la poussée vers le haut, puis de l'amorti, s
+OUVERTURE_LIBRE = 10             # genou libre tourné vers l'extérieur à la réception, degrés
 AXE = 3.5                        # inclinaison du corps en vol, degrés
 
 # Masses relatives. Les volumes larges sont coupés en deux points écartés,
@@ -274,7 +275,7 @@ def amortir(d, t, effort, sortie):
     if (F-A).length>.8585:F=A+(F-A).normalized()*.8585
     F.z=max(F.z,floor(R)+.018)
     # Même plan de genou que les tables.
-    pole=rot(z=sm(-.07,.13,t)*(1-sm(.23,.63,t))*32)@hip@V((.145,-1,0))
+    pole=rot(z=sm(-.07,.13,t)*(1-sm(.23,.63,t))*OUVERTURE_LIBRE)@hip@V((.145,-1,0))
     leg(d,1,'.G',F,R,pole)
     if tenue:
         back=d['Buste'].to_3x3()

@@ -204,7 +204,9 @@ Chaque famille a une entrée différente, décrite par `entree` dans [sauts.json
 - `duree` est le moment où le pas laisse la place à l’appel, `reprise` la durée du passage et `elan` le temps restant avant le décollage. `elan` doit dépasser tous les `lead`, car une combinaison commence après l’entrée.
 - `reperes` donne les noms affichés. Les temps des fiches ne changent pas : le compilateur ajoute la durée de l’entrée.
 
-Le mohawk et le pas vers l’avant de l’Axel (`avance`) partagent `open_step` dans [pas.py](../src/figures/pas.py). Leurs réglages sont dans la table `OUVERTURE` : place du second patin, flexion des genoux, vitesse d’ouverture des hanches et lever du pied. Les genoux se déplient au passage et suivent en partie le bassin, pour éviter une position en grenouille.
+Le choctaw, le mohawk et le pas vers l’avant de l’Axel (`avance`) partagent `open_step` dans [pas.py](../src/figures/pas.py). Leurs réglages sont dans la table `OUVERTURE` : place du second patin, flexion des genoux, vitesse d’ouverture des hanches et lever du pied. Les genoux se déplient au passage et suivent en partie le bassin, pour éviter une position en grenouille.
+
+Le grand aigle et l’Ina Bauer s’ouvrent aussi haut que les deux jambes le permettent, sans passer par un squat. Voir `doux_min` dans [glisses.py](../src/figures/glisses.py). À la réception d’un saut, le pied libre passe près de la jambe d’appui avant de partir derrière. Son trajet est dans la table `patin_G` de chaque famille et l’ouverture de son genou dans `OUVERTURE_LIBRE` de [physique.py](../src/figures/sauts/physique.py).
 
 L’Euler n’a pas d’entrée, car il sert de liaison entre deux sauts. Ces choix sont des entrées courantes, pas les seules possibles.
 

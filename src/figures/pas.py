@@ -162,7 +162,7 @@ def blade_turn(curve,t):
 # hanches : début et fin du demi-tour ; leve : durée du lever ; pres : place du pied levé ;
 # monte : hauteur du pied levé ; suite : retour vers la jambe libre ; tourne : fin de son demi-tour.
 OUVERTURE={
-    'choctaw':dict(appui=(-.109,.215),flexion=18,hauteur=0,genou=0,hanches=(-.61,.61),leve=.307,pres=(.23,.177,.163),monte=.164,suite=(.36,1.09),tourne=.76),
+    'choctaw':dict(appui=(-.109,.170),flexion=6,hauteur=16,genou=.36,hanches=(-.50,.50),leve=.22,pres=(.13,.15,.12),monte=.10,suite=(.24,.98),tourne=.70),
     'mohawk':dict(appui=(-.109,.170),flexion=6,hauteur=16,genou=.36,hanches=(-.50,.50),leve=.22,pres=(.13,.15,.12),monte=.10,suite=(.24,.98),tourne=.70),
     # Pas de l'arrière vers l'avant : le pied se pose devant, l'autre part aussitôt derrière.
     'avance':dict(appui=(-.070,.270),flexion=4,hauteur=19,genou=.55,hanches=(-.56,.34),leve=.16,pres=(.08,.26,.08),monte=.06,suite=(.05,.66),tourne=.50)}

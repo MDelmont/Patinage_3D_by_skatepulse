@@ -10,6 +10,9 @@ from transitions import aof
 from membres import *
 from sauts import physique
 
+# Genou de la jambe libre tourné vers l'extérieur à la réception, degrés.
+OUVERTURE_LIBRE = physique.OUVERTURE_LIBRE
+
 def approche(T, t):
     v,r=T.get('elan',(3.86,10.6))
     s=t*v
@@ -76,7 +79,7 @@ def geste(T, t):
                 foot=blend(P+hip@V((x,y,z)),b+rot(z=bz)@V((sin(radians(edge))*.145,0,0))+Z*floor(r),f)
         if foot.z<floor(r): foot.z=floor(r)
         pole=hip@V((.145*s,-1,0))
-        if s==1:pole=rot(z=sm(.45,.65,t)*(1-sm(.75,1.15,t))*32)@pole
+        if s==1:pole=rot(z=sm(.45,.65,t)*(1-sm(.75,1.15,t))*OUVERTURE_LIBRE)@pole
         J=ik(A,foot,pole,TH,SH)
         for part,u,v,l in [('Cuisse',A,J,TH),('Jambe',J,foot,SH)]:
             d=v-u

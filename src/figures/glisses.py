@@ -7,7 +7,10 @@ from transitions import side
 def stretch(hip,foot,flex):
     dx=hip.x-foot.x
     dy=hip.y-foot.y
-    return foot.z+sqrt(TH**2+SH**2+2*TH*SH*cos(radians(flex))-dx*dx-dy*dy)
+    return foot.z+sqrt(max(.01,TH**2+SH**2+2*TH*SH*cos(radians(flex))-dx*dx-dy*dy))
+
+def doux_min(a,b,k=.03):
+    return .5*(a+b-sqrt((a-b)**2+k*k))
 
 def pose(t,kind,entry='LFO',arch=False):
     """Le pied avant reste sur la même carre pendant l'ouverture et la sortie."""
@@ -22,7 +25,8 @@ def pose(t,kind,entry='LFO',arch=False):
     bauer=kind=='bauer'
     assert eagle or squat or bauer
     opened=sm(.28,1.48,u)
-    settle=sm(1.09,2.,u)
+    # Le grand aigle s'ouvre plus tôt, sans passer par un squat.
+    settle=sm(.72,1.86,u) if eagle else sm(1.09,2.,u)
     bend=sm(.24,.91,u)*(1-sm(1.05,1.75,u))
     # Les deux contacts ont la même vitesse angulaire. Le second
     # cercle possède un rayon distinct uniquement pour l'Ina Bauer.
@@ -46,8 +50,8 @@ def pose(t,kind,entry='LFO',arch=False):
         goal=midpoint+rot(z=-lag*.5)@V((e*(.031 if squat else .126),0,0))
     root=base.lerp(middle,opened).lerp(goal,settle)
     cross=rot(z=hips)@X*H
-    rest=height(e)-.066*bend
-    root.z=blend(rest,.842,opened)
+    rest=height(e)-(.066 if squat else .03)*bend
+    if squat:root.z=blend(rest,.842,opened)
     if squat:
         # Cuisses horizontales, genoux ouverts dans le prolongement des lames.
         outer=rot(z=-90-lag*.5)@X
@@ -58,7 +62,13 @@ def pose(t,kind,entry='LFO',arch=False):
         target=stretch(goal-cross,second,9)
     else:
         target=min(stretch(goal+cross,ankle,10),stretch(goal-cross,second,10))
-    root.z=blend(root.z,target,settle)
+    if not squat:
+        # Rester aussi haut que les deux jambes le permettent pendant l'ouverture.
+        haut=blend(rest,target-.02,opened) if eagle else rest
+        haut=doux_min(haut,stretch(root+cross,ankle,12))
+        root.z=doux_min(haut,stretch(root-cross,second,12)+1.2*(1-sm(.78,1.395,u)))
+        root.z=blend(blend(rest,root.z,sm(0,.35,u)),target,settle)
+    else:root.z=blend(root.z,target,settle)
     # La seconde pointe contourne la première cheville au-dessus de la glace.
     end=root-cross
     extended=free_leg(end,-1,rot(z=.47*hips),32+9*bend,12,10,19)
