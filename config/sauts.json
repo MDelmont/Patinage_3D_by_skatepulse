@@ -60,7 +60,7 @@
     "default": "2A",
     "start": "LFO",
     "end": "RBO",
-    "entree": {"pas":"mohawk","depart":"RBO","duree":1.98,"reprise":0.6,"elan":0.5,"reperes":[[0,"Arrière extérieur"],[1.2,"Pas vers l'avant"],[1.7,"Avant extérieur"]]},
+    "entree": {"pas":"avance","depart":"RBO","duree":1.98,"reprise":0.6,"elan":0.5,"reperes":[[0,"Arrière extérieur"],[1.2,"Pas vers l'avant"],[1.7,"Avant extérieur"]]},
     "profils": {"entree": "1A", "sortie": "triple"},
     "link": {"from": "RBO", "lead": 0.34, "duration": 0.55, "step": true, "alternative": {"from": "LBI", "duration": 0.82, "three": true}}
   },

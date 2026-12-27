@@ -9,7 +9,7 @@ from rig import *
 from carres import RATE, SPEED, body, envelope, free_leg, limb, support
 
 LENGTH={'bracket':3.64,'rocker':3.64,'counter':3.64,'loop':4.54,'choctaw':3.88,
-        'mohawk':3.88,'changeedge':3.20,'chasse':2.96}
+        'mohawk':3.88,'avance':3.88,'changeedge':3.20,'chasse':2.96}
 class Path:
     hz=400
     def __init__(self,kind,f,e):
@@ -37,8 +37,8 @@ class Path:
             x=abs(u)/.32
             smooth=abs(u) if x>1 else .32*(.375+.75*x*x-.125*x**4)
             return direction*RATE*(self.mid-smooth),0,SPEED
-        h=RATE*(t if self.kind in ('bracket','mohawk','chasse') else self.mid-abs(u))
-        if self.kind in ('choctaw','mohawk','chasse'):return direction*h,0,SPEED
+        h=RATE*(t if self.kind in ('bracket','mohawk','avance','chasse') else self.mid-abs(u))
+        if self.kind in ('choctaw','mohawk','avance','chasse'):return direction*h,0,SPEED
         p=sm(-.145,.145,u)
         sign=1 if self.kind=='rocker' else -1
         return direction*h,sign*direction*180*p,SPEED*cos(pi*p)
@@ -156,21 +156,34 @@ def blade_turn(curve,t):
     limb(d,-1,free,j,q,skate,(axis@X).lerp(B@X,tuck))
     return d
 
+# Passage d'un pied à l'autre en ouvrant les hanches.
+# appui : place du second patin ; flexion et hauteur : genoux autour du passage ;
+# genou : part du genou tournée vers le bassin plutôt que vers le patin ;
+# hanches : début et fin du demi-tour ; leve : durée du lever ; pres : place du pied levé ;
+# monte : hauteur du pied levé ; suite : retour vers la jambe libre ; tourne : fin de son demi-tour.
+OUVERTURE={
+    'choctaw':dict(appui=(-.109,.215),flexion=18,hauteur=0,genou=0,hanches=(-.61,.61),leve=.307,pres=(.23,.177,.163),monte=.164,suite=(.36,1.09),tourne=.76),
+    'mohawk':dict(appui=(-.109,.170),flexion=6,hauteur=16,genou=.36,hanches=(-.50,.50),leve=.22,pres=(.13,.15,.12),monte=.10,suite=(.24,.98),tourne=.70),
+    # Pas de l'arrière vers l'avant : le pied se pose devant, l'autre part aussitôt derrière.
+    'avance':dict(appui=(-.070,.270),flexion=4,hauteur=19,genou=.55,hanches=(-.56,.34),leve=.16,pres=(.08,.26,.08),monte=.06,suite=(.05,.66),tourne=.50)}
+
 def open_step(curve,t):
     f,e=curve.f,curve.e
+    o=OUVERTURE[curve.kind]
     u=t-curve.mid
     h=curve.motion(t)[0]
     B=rot(z=h)
     center=curve.xy(t)
     step=sm(-.46,.46,u)
     load=sm(-.39,.39,u)
-    open_hips=sm(-.61,.61,u)
+    open_hips=sm(*o['hanches'],u)
+    haut=envelope(u,-.72,-.05,.05,.72)
     lower=envelope(u,-1.38,-.24,.24,1.38)
     edge=e*(9+4*lower)
     # La seconde lame regarde dans l'autre sens. En mohawk la carre
     # reste de même nature, ce qui inverse le roulis dans le repère du pied.
-    roll=-1 if curve.kind=='mohawk' else 1
-    link=V((-.109,.215,0))
+    roll=1 if curve.kind=='choctaw' else -1
+    link=V((*o['appui'],0))
     a,r=support(0,edge,-.012)
     b,r2=support(0,roll*edge,-.012)
     # Les deux talons se rapprochent. Les lames déjà orientées en sens
@@ -181,7 +194,7 @@ def open_step(curve,t):
     off=V((e*(.083+.029*lower),.044,0))
     dest=V((off.x*roll,off.y,0))
     root=(center+B@off).lerp(center+shift-B@dest,load)
-    knee=36+18*lower
+    knee=36+o['flexion']*lower-o['hauteur']*haut
     span2=TH*TH+SH*SH+2*TH*SH*cos(radians(knee))
     def height(s):
         normal=(off-a if s==1 else dest-b)+X*(H*s)
@@ -195,7 +208,7 @@ def open_step(curve,t):
     for s in (1,-1):
         hip=root+rot(z=hips)@X*(s*H)
         out=s*u
-        weight=1-sm(.015,.307,out)
+        weight=1-sm(.015,o['leve'],out)
         foot=left if s==1 else right
         forward=rot(z=h-(0 if s==1 else 180))
         skate=forward@(r if s==1 else r2)
@@ -204,19 +217,22 @@ def open_step(curve,t):
         if out>.015:
             other=rot(z=h-(180 if s==1 else 0))
             base=right if s==1 else left
-            reach=sm(.36,1.09,out)
-            opening=sm(.035,.76,out)
+            reach=sm(*o['suite'],out)
+            opening=sm(.035,o['tourne'],out)
             wide=envelope(out,.32,.63,.94,1.43)
             ext,R,Q=free_leg(hip,s,other,32+6*wide,12,10+3*wide,19+4*wide)
             # Déplier la jambe au-dessus de la glace après le passage des talons.
-            end=base+other@V((s*.23,.177,.163))
+            x,y,z=o['pres'];end=base+other@V((s*x,y,z))
             foot=foot.lerp(end,1-weight).lerp(ext,reach)
             face=rot(z=h-(0 if s==1 else 180)-s*180*opening)
             lifted=face@rot(16*opening,edge*weight*(1 if s==1 else roll))
             skate=lifted.to_quaternion().slerp(R.to_quaternion(),reach).to_matrix()
-            foot.z=floor(skate)+blend(.164*(1-weight),ext.z-floor(R),reach)
+            foot.z=floor(skate)+blend(o['monte']*(1-weight),ext.z-floor(R),reach)
             pole=(face@(-Y)).lerp(Q@(-Y),reach)
             axis=(face@X).lerp(Q@X,reach)
+        if o['genou']:
+            # Le genou suit en partie le bassin : la hanche n'ouvre pas à 90 degrés.
+            pole=pole.lerp(rot(z=hips)@(-Y),o['genou']*envelope(u,-.6,-.1,.1,.6))
         j=ik(hip,foot,pole,TH,SH)
         limb(d,s,hip,j,foot,skate,axis)
     return d
@@ -274,5 +290,5 @@ def pose(t,kind,entry='LFO'):
     c=path(kind,f,e)
     t=max(0,min(t,LENGTH[kind]))
     if kind=='chasse':return chasse(c,t)
-    if kind in ('choctaw','mohawk'):return open_step(c,t)
+    if kind in OUVERTURE:return open_step(c,t)
     return blade_turn(c,t)

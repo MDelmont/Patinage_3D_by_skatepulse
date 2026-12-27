@@ -10,7 +10,7 @@ from reprises import Reprise
 import croises, pas, suite
 
 RYTHME, LANCEMENT = 1.25, .6    # le pas s'accélère jusqu'à la vitesse de l'appel, s
-MODULES = {'threeEdge':suite,'mohawk':pas,'cross':croises}
+MODULES = {'threeEdge':suite,'mohawk':pas,'avance':pas,'cross':croises}
 
 def etat(code):return tuple(1 if c in 'LFO' else -1 for c in code)
 
